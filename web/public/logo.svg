@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Aufgaben">
+  <rect width="512" height="512" rx="112" fill="#003460"/>
+  <path d="M256 64 L408 118 V244 C408 346 342 408 256 442 C170 408 104 346 104 244 V118 Z" fill="#447c92"/>
+  <path d="M256 64 L408 118 V244 C408 346 342 408 256 442 Z" fill="#4f879d"/>
+  <rect x="172" y="146" width="168" height="208" rx="14" fill="#d6e9e2"/>
+  <rect x="172" y="146" width="28" height="208" rx="10" fill="#67a1b8"/>
+  <line x1="222" y1="194" x2="312" y2="194" stroke="#447c92" stroke-width="13" stroke-linecap="round"/>
+  <line x1="222" y1="234" x2="292" y2="234" stroke="#447c92" stroke-width="13" stroke-linecap="round"/>
+  <path d="M206 290 L242 326 L330 226" fill="none" stroke="#ffb81c" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

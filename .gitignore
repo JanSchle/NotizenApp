@@ -1,0 +1,17 @@
+# Daten nie einchecken
+data/
+*.db
+*.sqlite*
+uploads/
+backups/
+.env
+.env.*
+*.pem
+*.key
+node_modules/
+dist/
+.DS_Store
+druck/
+# Lokale Betriebsdaten (eigener Server, Adresse) nie einchecken
+.deploy.env
+deploy/lokal/

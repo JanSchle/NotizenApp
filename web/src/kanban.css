@@ -1,0 +1,307 @@
+/* Kanban (#/kanban und Dashboard-Baustein). Nur Variablen aus styles.css, damit hell und dunkel passen. */
+
+/* Die Seite braucht die volle Breite statt der Lesebreite der Listen */
+.inhalt:has(.kanban-seite) {
+  max-width: none;
+}
+
+.kanban-schalter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 12px;
+}
+.kanban-schalter-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.kanban-suche {
+  max-width: 520px;
+}
+.kanban-filter {
+  align-items: center;
+  margin-bottom: 14px;
+}
+select.kanban-auswahl {
+  width: auto;
+  min-width: 140px;
+  max-width: 220px;
+  min-height: 36px;
+  padding: 4px 8px;
+}
+
+/* ---------- Board ---------- */
+
+.kanban-board {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  overscroll-behavior-x: contain;
+}
+.kanban-spalte {
+  flex: 1 0 185px;
+  min-width: 185px;
+  max-width: 420px;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--flaeche-2);
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  transition: background 0.12s, border-color 0.12s;
+}
+.kanban-spalte.ziel {
+  background: var(--blau-20);
+  border-color: var(--blau);
+  outline: 2px dashed var(--blau);
+  outline-offset: -4px;
+}
+.kanban-spalte-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kanban-spalte-kopf h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--link);
+}
+.kanban-spalte-kopf h2 span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kanban-spalte-hinweis {
+  margin: -6px 0 0;
+  font-size: 0.78rem;
+}
+.kanban-leer {
+  margin: 4px 2px;
+  font-size: 0.88rem;
+}
+.kanban-karten {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Karte: eine Zeile der Listen, als Karte gerahmt */
+.kanban-karte {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+.kanban-karte .liste {
+  box-shadow: var(--schatten);
+}
+.kanban-karte .zeile {
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 4px 8px 10px;
+}
+.kanban-karte .haken {
+  margin-top: 2px;
+}
+.kanban-karte .zeile-text {
+  cursor: inherit;
+}
+.kanban-karte:hover .liste {
+  border-color: var(--blau);
+}
+.kanban-karte.gezogen {
+  opacity: 0.35;
+}
+.kanban-aktionen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+.kanban-aktionen .stern {
+  padding: 4px;
+}
+
+/* Mitgezogene Kopie unter dem Finger bzw. Mauszeiger */
+.kanban-geist {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  margin: 0;
+  pointer-events: none;
+  list-style: none;
+  opacity: 0.95;
+  will-change: transform;
+}
+.kanban-geist .liste {
+  box-shadow: var(--schatten-gross);
+  border-color: var(--blau);
+}
+body.kanban-zieht,
+body.kanban-zieht * {
+  cursor: grabbing !important;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.kanban-weitere {
+  align-self: flex-start;
+}
+
+/* ---------- Verschieben nach … ---------- */
+
+.kanban-ziele {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kanban-ziel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1px solid var(--linie);
+  border-radius: 8px;
+  background: var(--flaeche);
+  text-align: left;
+  cursor: pointer;
+}
+.kanban-ziel:hover:not(:disabled) {
+  background: var(--blau-20);
+  border-color: var(--blau);
+}
+.kanban-ziel.hier {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.kanban-delegieren .chip {
+  font-size: 0.9rem;
+  padding: 2px 10px;
+}
+.kanban-delegieren-knoepfe {
+  margin-top: 4px;
+}
+
+/* ---------- Sprungleiste (nur schmal) ---------- */
+
+.kanban-sprung {
+  display: none;
+}
+
+/* ---------- Kompakt (Dashboard-Baustein) ---------- */
+
+.kanban-kompakt .kanban-board {
+  gap: 8px;
+}
+.kanban-kompakt .kanban-spalte {
+  flex: 1 0 180px;
+  min-width: 180px;
+  min-height: 90px;
+  padding: 8px;
+  gap: 6px;
+}
+.kanban-kompakt .kanban-spalte-kopf h2 {
+  font-size: 0.72rem;
+}
+.kanban-kompakt .kanban-karten {
+  gap: 6px;
+}
+.kanban-kompakt .zeile {
+  font-size: 0.88rem;
+  padding: 6px 2px 6px 8px;
+}
+.kanban-kompakt .zeile .chip {
+  font-size: 0.72rem;
+}
+.kanban-kompakt .haken {
+  width: 22px;
+  height: 22px;
+}
+.kanban-kompakt .kanban-leer {
+  font-size: 0.82rem;
+}
+
+/* ---------- iPhone: Spalten seitlich wischen ---------- */
+
+@media (max-width: 860px) {
+  .kanban-sprung {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    margin: 0 -14px 10px;
+    padding: 0 14px 2px;
+    scrollbar-width: none;
+  }
+  .kanban-sprung-knopf {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    min-height: 34px;
+    padding: 4px 10px;
+    border: 1px solid var(--linie);
+    border-radius: 999px;
+    background: var(--flaeche);
+    font-size: 0.85rem;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .kanban-board {
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* Auf der Seite bis an den Bildschirmrand, im Dashboard-Baustein innerhalb der Kachel */
+  .kanban-seite .kanban-board {
+    margin: 0 -14px;
+    padding: 0 14px 8px;
+    scroll-padding: 0 14px;
+  }
+  .kanban-board.zieht {
+    scroll-snap-type: none;
+  }
+  .kanban-spalte,
+  .kanban-kompakt .kanban-spalte {
+    flex: 0 0 85%;
+    min-width: 0;
+    max-width: none;
+    scroll-snap-align: start;
+  }
+  select.kanban-auswahl {
+    flex: 1 1 140px;
+    max-width: none;
+  }
+  .kanban-suche {
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kanban-spalte {
+    transition: none;
+  }
+}

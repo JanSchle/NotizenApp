@@ -1,0 +1,331 @@
+/* Sammel-Nachhaken, Gesprächsmodus, Runden und Chef-Mappe. Nur Variablen aus styles.css, damit hell und dunkel passen. */
+
+/* ---------- Sammel-Nachhaken ---------- */
+
+.sammel-nachhaken {
+  margin: 0 0 10px;
+}
+.nachhak-person {
+  border-top: 1px solid var(--linie);
+  padding-top: 14px;
+  margin-top: 14px;
+}
+.nachhak-person:first-child {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: 0;
+}
+.nachhak-person h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+}
+.nachhak-punkte {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+}
+.nachhak-punkte .schalter {
+  margin-bottom: 8px;
+}
+.nachhak-hinweis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.nachhak-block textarea {
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.nachhak-knoepfe {
+  flex-wrap: wrap;
+}
+
+/* ---------- Chef-Mappe ---------- */
+
+.mappe-gruppe {
+  margin-bottom: 12px;
+}
+.gruppen-titel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 4px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- Gesprächsmodus ---------- */
+
+.gespraech-kopf {
+  /* unter der Kopfzeile der App (.kopf, ebenfalls sticky) stehen bleiben */
+  position: sticky;
+  top: calc(env(safe-area-inset-top) + 60px);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 8px 0;
+  background: var(--hg);
+  border-bottom: 1px solid var(--linie);
+}
+.gespraech-kopf-text {
+  flex: 1;
+  min-width: 0;
+}
+.gespraech-kopf h1 {
+  font-size: 1.35rem;
+  font-weight: 400;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gespraech-kopf p {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+}
+.gespraech-teilnehmer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 16px;
+}
+.gespraech-schalter {
+  margin: 6px 0 0;
+  flex-basis: 100%;
+}
+.gespraech-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gespraech-karte {
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  background: var(--flaeche);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gespraech-karte.fertig {
+  background: var(--flaeche-2);
+}
+.gespraech-karte.fertig.besprochen .gespraech-karte-titel,
+.gespraech-karte.fertig.erledigt .gespraech-karte-titel {
+  text-decoration: line-through;
+  color: var(--text-2);
+}
+.gespraech-karte p {
+  margin: 0;
+}
+.gespraech-karte-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.gespraech-karte-titel {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.gespraech-karte textarea {
+  min-height: 44px;
+}
+.gespraech-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gespraech-knoepfe .knopf {
+  min-height: 44px;
+}
+.gespraech-weiter {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.gespraech-weiter input[type='date'] {
+  width: auto;
+  min-width: 0;
+}
+.gespraech-stand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.gespraech-stand-notiz {
+  flex: 1 1 200px;
+  color: var(--text-2);
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+}
+.gespraech-faellig {
+  color: var(--textblau);
+  font-weight: 700;
+}
+.gespraech-zusage {
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.gespraech-wer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.gespraech-zusage .erfassung-zeile input {
+  min-width: 0;
+}
+select.gespraech-rolle {
+  width: auto;
+  max-width: 9rem;
+}
+.gespraech-neu {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.gespraech-neu li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+}
+.gespraech-notizen {
+  min-height: 120px;
+}
+.gespraech-ende {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 40px;
+  text-align: center;
+}
+.gespraech-ende .knopf.primaer {
+  min-height: 48px;
+}
+.gespraech-protokoll {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  margin-bottom: 12px;
+}
+
+/* ---------- Runden und Protokolle im Personen-Detail ---------- */
+
+.runde-chip {
+  cursor: pointer;
+  border: 1px solid var(--linie);
+  min-height: 34px;
+  padding: 2px 12px;
+  font-size: 0.9rem;
+}
+.runde-in {
+  margin: -6px 0 18px;
+}
+.protokoll-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.protokoll-liste > li {
+  border-bottom: 1px solid var(--linie);
+}
+.protokoll-zeile {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.protokoll-inhalt {
+  padding: 0 0 12px;
+}
+.protokoll-inhalt pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+  font-size: 0.9rem;
+  background: var(--flaeche-2);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 0 0 8px;
+}
+
+/* ---------- Personen-Formular: Mitglieder einer Runde ---------- */
+
+.mitglieder-auswahl {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid var(--linie);
+  border-radius: 8px;
+}
+.mitglieder-auswahl li {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--linie);
+}
+.mitglieder-auswahl li:last-child {
+  border-bottom: 0;
+}
+.mitglieder-auswahl .schalter {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .gespraech-knoepfe .knopf {
+    flex: 1 1 auto;
+  }
+  .gespraech-weiter {
+    flex: 1 1 100%;
+  }
+  .gespraech-weiter input[type='date'] {
+    flex: 1;
+  }
+  .gespraech-zusage .erfassung-zeile {
+    flex-wrap: wrap;
+  }
+  .gespraech-zusage .erfassung-zeile input {
+    flex: 1 1 calc(100% - 40px);
+  }
+  select.gespraech-rolle {
+    flex: 1;
+    max-width: none;
+  }
+}
+
+/* Nachhak-Sheet: Datumsfeld breit genug für TT.MM.JJJJ */
+.nachhak-datum {
+  max-width: 190px;
+}

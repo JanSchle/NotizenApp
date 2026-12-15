@@ -1,0 +1,183 @@
+/* Zuweisungen an Kollegen in der App. Nur Variablen aus styles.css, damit hell und dunkel passen. */
+
+/* Dezente Chips in Listen: „von Max“, „in Martinas App“ (.chip.… gegen die Reihenfolge der Stylesheets im Bundle) */
+.chip.chip-zuweisung {
+  background: transparent;
+  border: 1px solid var(--linie);
+  color: var(--text-2);
+}
+.chip.chip-zuweisung-offen {
+  border-style: dashed;
+  border-color: var(--blau);
+}
+.chip.chip-zuweisung-abgelehnt {
+  border-color: var(--text-2);
+  text-decoration: none;
+}
+
+/* Heute: Neu zugewiesen */
+.zuweisung-liste {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.zuweisung-karte {
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.zuweisung-inhalt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.zuweisung-titel {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.zuweisung-notiz {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-2);
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.zuweisung-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.zuweisung-abstand {
+  flex: 1;
+}
+.zuweisung-rolle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+.zuweisung-rolle select {
+  width: auto;
+  min-width: 9em;
+}
+.zuweisung-ablehnen {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.zuweisung-ablehnen label {
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+.zuweisung-ablehnen .zuweisung-knoepfe {
+  justify-content: flex-end;
+}
+
+/* Aufgaben-Detail */
+.zuweisung-panel {
+  background: var(--flaeche-2);
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin: -4px 0 14px;
+}
+.zuweisung-panel .schalter {
+  margin-bottom: 6px;
+}
+.zuweisung-panel .hinweis {
+  margin: 4px 0 0;
+}
+.zuweisung-panel .zuweisung-knoepfe {
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.zuweisung-stand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.9rem;
+}
+.zuweisung-stand.abgelehnt b {
+  color: var(--text);
+}
+.zuweisung-von {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--blau);
+  background: var(--flaeche-2);
+  border-radius: 0 8px 8px 0;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+.zuweisung-von .icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* Personen-Detail: verknüpfter App-Benutzer */
+.zuweisung-verknuepft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  background: var(--flaeche);
+}
+.zuweisung-verknuepft > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.zuweisung-verknuepft .leise {
+  font-size: 0.85rem;
+}
+
+/* iPhone: Knöpfe in voller Breite, Rolle in eigener Zeile */
+@media (max-width: 600px) {
+  .zuweisung-knoepfe .zuweisung-rolle {
+    flex: 1 1 100%;
+  }
+  .zuweisung-rolle select {
+    flex: 1;
+  }
+  .zuweisung-abstand {
+    display: none;
+  }
+  .zuweisung-knoepfe .knopf {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+/* Konto: Zusammenarbeit */
+.zusammenarbeit-liste {
+  margin: -6px 0 14px;
+  padding-left: 18px;
+}
+.zusammenarbeit-liste li + li {
+  margin-top: 4px;
+}

@@ -1,0 +1,9 @@
+node_modules
+web/dist
+data
+.git
+.git-sha1-sicherung
+*.db
+*.db-*
+.env*
+deploy/secrets

@@ -1,0 +1,220 @@
+<!doctype html>
+<!--
+  Kurzschrift-Karte DIN A6 (105 × 148 mm), Vorder- und Rückseite.
+  Maßeinheit: 1 CSS-px = 1 pt, eine Seite = 297.64 × 419.53 px.
+  PDF erzeugen: swift scripts/karte-pdf.swift  (setzt die Personen aus data/personen.json ein)
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Kurzschrift-Karte A6</title>
+<style>
+  :root {
+    --blau: #68a2b9;      /* Petrol hell */
+    --textblau: #447c92;  /* Petrol dunkel, für Text */
+    --grau: #6f6f6f;      /* Grau */
+    --gelb: #ffb81c;      /* gelber Akzent, sparsam, immer mit schwarzer Schrift */
+    --linie: #d9e4e8;
+    --rolle-K: #447c92; --rolle-P: #68a2b9; --rolle-C: #6f6f6f; --rolle-S: #2c5a6c; --rolle-X: #a9a9a9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #fff; }
+  body {
+    width: 297.64px;
+    font-family: Aptos, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: #1d1d1d;
+    font-size: 7.2px;
+    line-height: 1.32;
+    -webkit-font-smoothing: antialiased;
+  }
+  .seite {
+    width: 297.64px;
+    height: 419.53px;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .kopf {
+    background: linear-gradient(100deg, #003460 0%, #67a1b8 42%, #d6e9e2 100%);
+    color: #fff;
+    padding: 11px 14px 9px;
+  }
+  .kopf h1 { font-size: 13.5px; font-weight: 700; letter-spacing: 0.2px; }
+  .kopf p { font-size: 7px; opacity: 0.92; margin-top: 1px; }
+  .inhalt { padding: 8px 14px 0; flex: 1; display: flex; flex-direction: column; gap: 6.5px; }
+  h2 {
+    font-size: 7.4px; font-weight: 700; color: var(--textblau);
+    text-transform: uppercase; letter-spacing: 0.5px;
+    border-bottom: 0.6px solid var(--linie); padding-bottom: 1.5px; margin-bottom: 2.5px;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  td { vertical-align: top; padding: 1.3px 0; }
+  td.z { width: 64px; padding-right: 6px; white-space: nowrap; }
+  code, .z {
+    font-family: "SF Mono", Menlo, monospace; font-size: 7.4px; font-weight: 600; color: #000;
+  }
+  .beispiel {
+    background: #eef5f8; border-left: 2.2px solid var(--blau);
+    padding: 4px 6px; font-family: "SF Mono", Menlo, monospace; font-size: 7.3px; line-height: 1.5;
+  }
+  .beispiel span { color: var(--grau); font-family: Aptos, "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 6.4px; }
+  .rollen { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; }
+  .rolle { display: flex; align-items: center; gap: 4px; }
+  .rolle b {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 11px; height: 11px; border-radius: 2.5px; color: #fff; font-size: 7px;
+  }
+  .rK b { background: var(--rolle-K); } .rP b { background: var(--rolle-P); }
+  .rC b { background: var(--rolle-C); } .rS b { background: var(--rolle-S); }
+  .rX b { background: var(--rolle-X); }
+  .stern { background: var(--gelb); color: #000; border-radius: 2px; padding: 0 2.5px; }
+  .hinweis { color: var(--grau); font-size: 6.4px; }
+  .fuss {
+    padding: 5px 14px 8px; color: var(--grau); font-size: 6.2px;
+    border-top: 0.6px solid var(--linie); margin: 0 14px; padding-left: 0; padding-right: 0;
+  }
+  /* Rückseite */
+  .seitenkopf {
+    border: 0.8px solid #c5d6dc; border-radius: 3px; padding: 4px 6px;
+    font-family: "Bradley Hand", "Noteworthy", "Marker Felt", cursive; font-size: 9px; color: #22313a;
+    line-height: 1.45;
+  }
+  .seitenkopf .titel { border-bottom: 0.6px solid #c5d6dc; margin-bottom: 2px; padding-bottom: 1px; }
+  .seitenkopf .durch { text-decoration: line-through; color: #555; }
+  .seitenkopf .marke { font-family: "SF Mono", Menlo, monospace; font-size: 9px; font-weight: 600; color: #000; display: inline-block; width: 15px; }
+  .liste { list-style: none; }
+  .liste li { display: flex; gap: 5px; padding: 1.2px 0; }
+  .liste li .z { flex: 0 0 64px; }
+  .gross { font-size: 9.5px; line-height: 1; }
+  .seitenkopf .titel { display: flex; justify-content: space-between; align-items: baseline; }
+  .seitenkopf .kasten { border: 0.8px solid #22313a; border-bottom-width: 1.4px; padding: 0 4px; }
+  .seitenkopf .unter { padding-left: 15px; }
+  .seitenkopf .rot, .z.rot { color: #c8372d; }
+  .frage {
+    display: inline-block; font-size: 5.8px; font-weight: 700; color: #000; background: var(--gelb);
+    border-radius: 2px; padding: 0 2px; vertical-align: 1px;
+  }
+  .vorschlag {
+    display: inline-block; font-size: 5.8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+    color: var(--textblau); border: 0.6px solid var(--textblau); border-radius: 2px; padding: 0 2.5px; margin-left: 4px;
+    vertical-align: 1px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ VORDERSEITE ============ -->
+<section class="seite">
+  <div class="kopf">
+    <h1>Kurzschrift</h1>
+    <p>Eine Zeile = eine Aufgabe · gilt im Notizbuch und in der App</p>
+  </div>
+  <div class="inhalt">
+    <div class="beispiel">
+      S Firewall-Review Kunde X !! bis fr #audit<br>
+      &gt;Mar Playbook prüfen +3 <span>delegiert, nachhaken in 3 Tagen</span><br>
+      +Chef Budget 2027 <span>Thema für den Jour fixe</span>
+    </div>
+
+    <div>
+      <h2>Rolle · erstes Zeichen der Zeile</h2>
+      <div class="rollen">
+        <div class="rolle rK"><b>K</b> Kaufmännisch</div>
+        <div class="rolle rS"><b>S</b> Security-Experte</div>
+        <div class="rolle rP"><b>P</b> Personal</div>
+        <div class="rolle rX"><b>X</b> Privat</div>
+        <div class="rolle rC"><b>C</b> für den Chef</div>
+        <div class="hinweis">fehlt sie: Rolle aus der Person</div>
+      </div>
+    </div>
+
+    <div>
+      <h2>Personen</h2>
+      <table>
+        <tr><td class="z">&gt;Name  →Name</td><td>delegiert · „wartet auf“, nachhaken in 3 Werktagen oder am genannten Datum</td></tr>
+        <tr><td class="z">+Name</td><td>Thema fürs nächste 1:1 bzw. den Jour fixe</td></tr>
+        <tr><td class="z">@Name</td><td>betrifft die Person</td></tr>
+      </table>
+    </div>
+
+    <div>
+      <h2>Wichtigkeit</h2>
+      <table>
+        <tr><td class="z">!   !!</td><td>hoch · sehr hoch</td></tr>
+        <tr><td class="z"><span class="stern">*</span></td><td>Top 3 für heute</td></tr>
+        <tr><td class="z">#wort</td><td>Schlagwort, z. B. #audit #budget</td></tr>
+      </table>
+    </div>
+
+    <div>
+      <h2>Termin · optional mit „bis“</h2>
+      <table>
+        <tr><td class="z">heute  morgen</td><td>auch übermorgen</td></tr>
+        <tr><td class="z">mo … so</td><td>nächster dieser Wochentag</td></tr>
+        <tr><td class="z">15.1.</td><td>Datum</td></tr>
+        <tr><td class="z">+3   +2w</td><td>in 3 Tagen · in 2 Wochen</td></tr>
+        <tr><td class="z">kw3</td><td>Kalenderwoche 3</td></tr>
+      </table>
+    </div>
+
+    <div>
+      <h2>Namen</h2>
+      <div><!--PERSONEN--></div>
+      <div class="hinweis">Der Anfang reicht, wenn er eindeutig ist, z. B. &gt;Mar für Martina. Bei gleichem Anfang mehr Buchstaben schreiben.</div>
+    </div>
+  </div>
+  <div class="fuss">Aufgaben-App · Kurzschrift-Karte</div>
+</section>
+
+<!-- ============ RÜCKSEITE ============ -->
+<section class="seite">
+  <div class="kopf">
+    <h1>Notizbuch-Seite</h1>
+    <p>So erkennt der Scan deine Seite am zuverlässigsten</p>
+  </div>
+  <div class="inhalt">
+    <div class="seitenkopf">
+      <div class="titel">12.12. · Jour fixe Chef</div>
+      <div><span class="marke">☐</span>Budget 2027 Entwurf bis fr !</div>
+      <div class="unter">↳ Zahlen aus Q3 übernehmen</div>
+      <div><span class="marke">→</span>Max Lagebild kw51</div>
+      <div><span class="marke">☒</span><span class="durch">Freigabe Angebot</span></div>
+      <div><span class="marke">Re</span>Awareness: Termin steht</div>
+      <div><span class="marke">?</span>Rufbereitschaft Feiertage</div>
+      <div><span class="marke"></span>Kunde Y wechselt den Ansprechpartner</div>
+    </div>
+
+    <div>
+      <h2>Kopfzeile</h2>
+      <table>
+        <tr><td class="z">Datum · Termin</td><td>z. B. „12.12. · 1:1 Max“. Ohne Rollenzeichen gilt die Rolle des Termins (Jour fixe → C, 1:1 → P), „morgen“ zählt ab diesem Datum. Querstrich: neuer Termin.</td></tr>
+      </table>
+    </div>
+
+    <div>
+      <h2>Am Zeilenanfang</h2>
+      <ul class="liste">
+        <li><span class="z"><span class="gross">☐</span>  –</span><span>Aufgabe</span></li>
+        <li><span class="z"><span class="gross">☒</span>  ✓  <s>Text</s></span><span>erledigt, auch nachträglich angekreuzt oder durchgestrichen</span></li>
+        <li><span class="z">→Name</span><span>delegiert, wie &gt;Name</span></li>
+        <li><span class="z">Re Stichwort:</span><span>Nachtrag zu einer bestehenden Aufgabe, kommt in deren Verlauf</span></li>
+        <li><span class="z">?</span><span>offene Frage, wird Aufgabe „klären“</span></li>
+        <li><span class="z">↳</span><span>Unterpunkt, gehört zur Zeile darüber</span></li>
+        <li><span class="z">ohne Zeichen</span><span>Notiz, wird keine Aufgabe</span></li>
+      </ul>
+    </div>
+
+    <div>
+      <h2>Scannen</h2>
+      <table>
+        <tr><td class="z">abends</td><td>App → Seite scannen. Seite flach und hell, ganz im Bild, ein Foto pro Seite.</td></tr>
+        <tr><td class="z">prüfen</td><td>Jede erkannte Zeile wird erst übernommen, wenn du sie bestätigst.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="fuss">Kritzeleien und Kreuz-Kästchen am Rand ignoriert der Scan.</div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,694 @@
+/* Dashboards mit Assistent. Raster per Container-Abfrage: 4 Spalten am Mac, 2 am Tablet, 1 am iPhone.
+   Diagrammfarben der Oberfläche (Hellblau, Textblau, Navy-Grün), im dunklen Modus aufgehellt. */
+
+.dashboards {
+  --dg-1: #447c92;
+  --dg-2: #68a2b9;
+  --dg-3: #2c5a6c;
+  --dg-4: #a9a9a9;
+  --dg-5: #6f6f6f;
+  --dg-6: #5e8c7a;
+  --dg-7: #b07a2a;
+  --dg-8: #003460;
+  --dg-ohne: #c9d2d6;
+  --dg-rot: #b3261e;
+  --dg-rot-hg: #fbe9e7;
+}
+/* Container nur um das Raster: Containment macht das Element sonst zum Bezugsrahmen für
+   position: fixed, und die Sheets (Assistent, Drill-down) lägen hinter den Bausteinen. */
+.db-raster-huelle {
+  container-type: inline-size;
+}
+[data-theme='dunkel'] .dashboards {
+  --dg-1: #6fa3b8;
+  --dg-2: #9cc6d6;
+  --dg-3: #4f8aa1;
+  --dg-4: #8a8f93;
+  --dg-5: #b5b5b5;
+  --dg-6: #86b5a2;
+  --dg-7: #d9a55a;
+  --dg-8: #c6dbe6;
+  --dg-ohne: #3a444b;
+  --dg-rot: #f2867e;
+  --dg-rot-hg: #3a1f1d;
+}
+
+/* Dashboards dürfen breiter sein als die übrigen Ansichten */
+.inhalt:has(> .dashboards) {
+  max-width: 1320px;
+}
+
+.db-kopf {
+  align-items: center;
+}
+.db-kopf h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.db-reiter {
+  margin-bottom: 8px;
+}
+.db-reiter-knopf {
+  padding: 6px 12px;
+  min-height: 36px;
+  color: var(--text);
+}
+.db-reiter-knopf .icon {
+  color: var(--gelb);
+  fill: var(--gelb);
+}
+.db-reiter-neu {
+  color: var(--link);
+  border-style: dashed;
+}
+.db-werkzeug {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.db-werkzeug .knopf.an .icon {
+  fill: var(--gelb);
+  color: #8a6100;
+}
+[data-theme='dunkel'] .db-werkzeug .knopf.an .icon {
+  color: var(--gelb);
+}
+.db-anordnen-hinweis {
+  margin-top: -4px;
+}
+
+/* ---------- Raster ---------- */
+
+.db-raster {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.db-karte {
+  grid-column: span 1;
+  min-width: 0;
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  box-shadow: var(--schatten);
+  display: flex;
+  flex-direction: column;
+}
+.db-karte.g-halb {
+  grid-column: span 2;
+}
+.db-karte.g-voll {
+  grid-column: 1 / -1;
+}
+@container (max-width: 820px) {
+  .db-raster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .db-karte.g-halb {
+    grid-column: 1 / -1;
+  }
+}
+/* iPhone: Viertel-Bausteine (meist Kennzahlen) zu zweit nebeneinander, alles andere volle Breite */
+@container (max-width: 520px) {
+  .db-raster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .db-karte.g-halb,
+  .db-karte.g-voll {
+    grid-column: 1 / -1;
+  }
+}
+
+.db-karte-kopf {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 6px 6px 2px 12px;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.db-karte-titel {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--link);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.db-karte-knoepfe {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.db-karte-knoepfe .icon-knopf:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.db-karte-inhalt {
+  padding: 4px 12px 12px;
+  min-width: 0;
+  overflow-x: auto;
+}
+.db-karte.art-liste .db-karte-inhalt,
+.db-karte.art-kanban .db-karte-inhalt,
+.db-karte.art-kalender .db-karte-inhalt {
+  padding: 4px 8px 8px;
+}
+.db-karte.art-kanban .db-karte-inhalt,
+.db-karte.art-kalender .db-karte-inhalt {
+  max-height: 480px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.db-karte-inhalt .liste {
+  border: 0;
+}
+
+/* Anordnen: Kopf zum Ziehen, ohne Scrollen per Wischen auf dem Kopf */
+.db-raster.bearbeiten .db-karte {
+  border-style: dashed;
+  border-color: var(--blau);
+}
+.db-raster.bearbeiten .db-karte-kopf {
+  cursor: grab;
+  touch-action: none;
+  background: var(--flaeche-2);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.db-raster.bearbeiten .g-viertel .db-karte-kopf {
+  flex-wrap: wrap;
+}
+.db-raster.bearbeiten .g-viertel .db-karte-titel {
+  flex-basis: calc(100% - 24px);
+}
+.db-raster.bearbeiten .g-viertel .db-karte-knoepfe {
+  margin-left: auto;
+}
+.db-griff {
+  color: var(--text-2);
+  font-size: 1.1rem;
+  line-height: 1;
+  margin-left: -4px;
+}
+.db-raster.zieht {
+  cursor: grabbing;
+}
+.db-karte.gezogen {
+  position: relative;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0.92;
+  box-shadow: var(--schatten-gross);
+}
+
+.db-leer,
+.db-leer-start .db-leer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 18px;
+  border: 1px dashed var(--linie);
+  border-radius: var(--radius);
+  color: var(--text-2);
+}
+.db-leer p {
+  margin: 0;
+}
+.db-zwischentitel {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--link);
+  margin: 22px 0 8px;
+}
+
+/* ---------- Vorlagen ---------- */
+
+.db-vorlagen {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+.db-vorlage {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+}
+.db-vorlage b {
+  margin-right: 6px;
+}
+.db-vorlage p {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+}
+.db-vorlage-bausteine {
+  color: var(--text-2);
+  font-size: 0.8rem !important;
+}
+.db-vorlage .knopf {
+  align-self: flex-start;
+}
+
+/* ---------- Diagramme ---------- */
+
+.db-kennzahl {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding: 4px 8px 8px;
+  margin: 0 -8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--link);
+  cursor: pointer;
+  text-align: left;
+}
+.db-kennzahl:hover:not(:disabled) {
+  background: var(--flaeche-2);
+}
+.db-kennzahl b {
+  font-size: 2.6rem;
+  font-weight: 300;
+  line-height: 1.1;
+}
+.db-kennzahl span {
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+.db-kennzahl.warn {
+  background: var(--dg-rot-hg);
+  color: var(--dg-rot);
+  margin: 0;
+  width: 100%;
+}
+.db-kennzahl.warn b {
+  font-weight: 600;
+}
+.db-kennzahl.warn span {
+  color: var(--dg-rot);
+}
+
+.db-balken {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.db-balken-zeile {
+  display: grid;
+  grid-template-columns: minmax(64px, min(40%, 13em)) 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  font-size: 0.86rem;
+}
+.db-balken-zeile:hover {
+  background: var(--flaeche-2);
+}
+.db-balken-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.db-balken-spur {
+  width: 100%;
+  height: 12px;
+  display: block;
+}
+.db-spur {
+  fill: var(--flaeche-2);
+}
+.db-balken-zahl {
+  min-width: 2ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.db-verlauf {
+  width: 100%;
+  min-width: 0;
+}
+.db-verlauf svg {
+  display: block;
+  overflow: visible;
+}
+.db-linie {
+  stroke: var(--dg-1);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.db-flaeche {
+  fill: var(--dg-2);
+  opacity: 0.28;
+}
+.db-punkt {
+  fill: var(--flaeche);
+  stroke: var(--dg-1);
+  stroke-width: 1.6;
+}
+.db-achse {
+  stroke: var(--linie);
+}
+.db-hilfslinie {
+  stroke: var(--linie);
+  stroke-dasharray: 3 3;
+}
+.db-achsentext {
+  fill: var(--text-2);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.db-unterzeile {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+.db-laden {
+  min-height: 120px;
+  border-radius: 8px;
+  background: var(--flaeche-2);
+}
+
+.db-ring {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.db-ring-svg {
+  width: 120px;
+  height: 120px;
+  flex-shrink: 0;
+}
+.db-spur-ring {
+  stroke: var(--flaeche-2);
+}
+.db-segment {
+  cursor: pointer;
+  transition: stroke-width 0.12s;
+}
+.db-segment:hover {
+  stroke-width: 19;
+}
+.db-ring-zahl {
+  fill: var(--text);
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.db-ring-text {
+  fill: var(--text-2);
+  font-size: 10px;
+}
+.db-legende {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  min-width: 120px;
+}
+.db-legende button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  font-size: 0.86rem;
+}
+.db-legende button:hover:not(:disabled) {
+  background: var(--flaeche-2);
+}
+.db-legende button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.db-legende-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.db-mehr {
+  margin: 4px 0 0 6px;
+}
+
+/* ---------- Assistent ---------- */
+
+.db-assistent {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.db-schritte {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 6px;
+}
+.db-schritte li {
+  flex: 1;
+}
+.db-schritt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid var(--linie);
+  border-radius: 999px;
+  background: var(--flaeche);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+.db-schritt-nr {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--flaeche-2);
+  font-size: 0.8rem;
+}
+.db-schritt.an {
+  border-color: var(--blau);
+  background: var(--blau-20);
+}
+.db-schritt.an .db-schritt-nr,
+.db-schritt.fertig .db-schritt-nr {
+  background: var(--akzent);
+  color: var(--akzent-text);
+}
+.db-assistent-raster {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.db-feld {
+  margin-bottom: 14px;
+}
+.db-feld-titel {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+.db-feld .hinweis {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+}
+.db-feld > input + input,
+.db-feld > select + input {
+  margin-top: 8px;
+}
+.db-wahl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.db-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 4px 12px;
+  font-size: 0.86rem;
+}
+.db-select {
+  width: auto;
+  min-height: 34px;
+  padding: 4px 8px;
+  font-size: 16px;
+}
+.db-select.breit {
+  width: 100%;
+}
+.db-tag-eingabe {
+  width: 140px !important;
+  min-height: 34px !important;
+  padding: 4px 8px !important;
+}
+.db-zwei {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0 16px;
+}
+.db-arten {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+.db-art {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  min-height: 64px;
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  background: var(--flaeche);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.db-art .icon {
+  color: var(--link);
+}
+.db-art span {
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+.db-art.an {
+  border-color: var(--blau);
+  background: var(--blau-20);
+}
+.db-vorschau {
+  min-width: 0;
+}
+.db-vorschau-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+}
+.db-vorschau-kopf .chip {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.82rem;
+}
+.db-karte-vorschau {
+  border-color: var(--blau);
+  max-height: 420px;
+  overflow: auto;
+}
+.db-assistent-fuss {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--linie);
+  position: sticky;
+  bottom: 0;
+  background: var(--flaeche);
+}
+
+@media (min-width: 861px) {
+  .db-assistent-raster {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .db-vorschau {
+    position: sticky;
+    top: 0;
+  }
+}
+
+@media (max-width: 860px) {
+  /* iPhone: Vorschau oben, damit sie beim Einstellen sichtbar bleibt */
+  .db-vorschau {
+    order: -1;
+  }
+  .db-karte-vorschau {
+    max-height: 240px;
+  }
+  .db-art span {
+    display: none;
+  }
+  .db-art {
+    min-height: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .db-karte-knoepfe .icon-knopf.leise {
+    width: 38px;
+    height: 38px;
+  }
+  .db-balken-zeile,
+  .db-legende button {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .db-segment {
+    transition: none;
+  }
+}
+
+/* Reihenfolge der Dashboards */
+.db-reihenfolge {
+  display: inline-flex;
+  gap: 6px;
+}

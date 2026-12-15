@@ -1,0 +1,163 @@
+/* Wochenplanung und Liegengebliebenes. Nur Variablen aus styles.css, damit hell und dunkel passen. */
+
+/* Listen mit Entscheidungs-Knöpfen: Knöpfe in eigener Zeile unter dem Titel */
+.wp-liste .zeile {
+  flex-wrap: wrap;
+}
+.wp-liste .zeile-text {
+  flex: 1 1 60%;
+}
+.wp-seit {
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.wp-aktionen {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding-left: 36px;
+}
+.wp-aktionen input[type='date'],
+.wp-aktionen select {
+  width: auto;
+  min-width: 0;
+  padding: 4px 8px;
+  font-size: 0.86rem;
+}
+.wp-fuss {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+.liegen-tage .segment {
+  padding: 4px 8px;
+  font-size: 0.82rem;
+}
+
+/* Seite #/wochenplanung */
+.wp-kopf-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin: -4px 0 16px;
+}
+.wp-erledigt {
+  color: var(--link);
+  font-weight: 600;
+}
+.wp-person {
+  margin: 0 0 16px;
+}
+.wp-person-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  margin: 0 0 6px;
+}
+.wp-person-kopf h4 {
+  margin: 0;
+  font-size: 1rem;
+}
+.wp-gespraeche {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  background: var(--flaeche);
+}
+.wp-gespraeche li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--linie);
+}
+.wp-gespraeche li:first-child {
+  border-top: 0;
+}
+.wp-gespraeche .wp-name {
+  flex: 1;
+  min-width: 8em;
+  font-weight: 600;
+}
+.wp-ziel-stern {
+  flex: none;
+  background: none;
+  border: 1px solid var(--linie);
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.wp-ziel-stern.an {
+  background: var(--gelb);
+  border-color: var(--gelb);
+  color: #000;
+}
+.wochenziel-zeile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wochenziel-zeile > .wochenziel {
+  flex: 1;
+  min-width: 0;
+}
+.wochenziel-zeile .wochenziel-rolle {
+  width: auto;
+  min-width: 140px;
+}
+.wochenziel.wp-schwerpunkt input {
+  border-color: var(--gelb);
+  box-shadow: inset 3px 0 0 var(--gelb);
+}
+.wp-zusammenfassung {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+.wp-zusammenfassung li {
+  padding: 6px 0;
+  border-top: 1px solid var(--linie);
+}
+.wp-zusammenfassung li:first-child {
+  border-top: 0;
+}
+.wp-ziel-liste {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.wp-ziel-liste li {
+  padding: 3px 0;
+}
+.wp-rolle {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 0.7rem;
+}
+.wp-hinweis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+.wp-hinweis p {
+  margin: 0;
+}

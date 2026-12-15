@@ -1,0 +1,7 @@
+{
+  "name": "aufgaben",
+  "version": "1.0.0",
+  "description": "Aufgaben-App in Claude Code: MCP-Server, Notizbuch-Leser, Sicherung und geführte Einrichtung (/aufgaben:einrichten).",
+  "author": { "name": "Aufgaben-App" },
+  "keywords": ["aufgaben", "notizbuch", "mcp"]
+}

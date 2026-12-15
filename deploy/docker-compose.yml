@@ -1,0 +1,38 @@
+# Betrieb mit Docker Compose. Verzeichnis auf dem Server (Beispiel /opt/aufgaben):
+#   releases/<stand>     Quellcode je Version (per scripts/deploy.sh übertragen)
+#   app                  Verweis auf die aktuelle Version
+#   data                 Datenbank und tägliche Sicherungen (Inhalte verschlüsselt)
+#   secrets/master_key   Hauptschlüssel: getrennt von den Daten, separat sichern!
+#   .env                 OEFFENTLICHE_ADRESSE=https://aufgaben.example.org (Pflicht), optional CONTAINER_NAME
+services:
+  notizen:
+    build: ./app
+    image: aufgaben:latest
+    container_name: ${CONTAINER_NAME:-aufgaben}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4310:4310" # nur lokal, nach außen über den Reverse Proxy
+    environment:
+      - OEFFENTLICHE_ADRESSE=${OEFFENTLICHE_ADRESSE:?OEFFENTLICHE_ADRESSE in .env setzen}
+    volumes:
+      - ./data:/data
+    secrets:
+      - master_key
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 100
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+secrets:
+  master_key:
+    file: ./secrets/master_key

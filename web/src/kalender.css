@@ -1,0 +1,562 @@
+/* Kalender (#/kalender) und kompakter Kalender als Dashboard-Baustein. Hell und dunkel über die
+   Variablen aus styles.css; Rollenfarben kommen als style-Objekt aus Kalender.tsx. */
+
+.kalender-seite,
+.kal-kompakt,
+.kal-abbild {
+  --kal-rot: #b3261e;
+  --kal-we: rgba(104, 162, 185, 0.07);
+  --kal-termin: var(--text-2);
+}
+[data-theme='dunkel'] .kalender-seite,
+[data-theme='dunkel'] .kal-kompakt,
+[data-theme='dunkel'] .kal-abbild {
+  --kal-rot: #f2b8b5;
+  --kal-we: rgba(255, 255, 255, 0.035);
+}
+
+/* Die Monatsansicht braucht mehr Breite als die Listen */
+.inhalt:has(> .kalender-seite) {
+  max-width: 1280px;
+}
+
+/* ---------- Kopf, Leiste, Filter ---------- */
+
+.kal-kopf {
+  flex-wrap: wrap;
+}
+.kal-kopf h1 {
+  font-variant-numeric: tabular-nums;
+}
+.kal-leiste {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -4px 0 12px;
+}
+.kal-filter-aktiv {
+  border-color: var(--blau);
+  background: var(--blau-20);
+}
+.kal-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  background: var(--flaeche-2);
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+}
+.kal-filter-gruppe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+select.kal-person {
+  width: auto;
+  min-width: 170px;
+  max-width: 100%;
+}
+.kal-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  min-height: 36px;
+}
+.kal-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--akzent);
+}
+.kal-hinweis {
+  margin-top: 14px;
+  font-size: 0.82rem;
+}
+
+/* ---------- Einträge (Monat, Woche) ---------- */
+
+.kal-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 1px 6px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.76rem;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.kal-chip > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kal-chip-lang {
+  white-space: normal;
+  align-items: flex-start;
+  padding: 3px 7px;
+}
+.kal-chip-lang > span {
+  overflow-wrap: anywhere;
+}
+.kal-chip-lang .icon {
+  margin-top: 2px;
+}
+.kal-chip.kal-nachhaken {
+  background: var(--flaeche);
+  border-width: 1px 1px 1px 3px;
+}
+.kal-chip.kal-termin {
+  color: var(--kal-termin);
+  background: var(--flaeche-2);
+  border-color: var(--linie);
+  border-style: dashed;
+}
+.kal-chip:hover {
+  filter: brightness(1.06);
+}
+.kal-chip:focus-visible,
+.kal-tag-nummer:focus-visible,
+.kal-mehr:focus-visible,
+.kal-wtag-kopf:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
+}
+.kal-erledigt {
+  opacity: 0.55;
+}
+.kal-chip.kal-erledigt > span {
+  text-decoration: line-through;
+}
+.kal-chip.kal-ueberfaellig {
+  box-shadow: 0 0 0 2px var(--kal-rot);
+}
+.kal-gezogen {
+  opacity: 0.35;
+}
+.kal-mehr {
+  display: block;
+  width: 100%;
+  margin: 1px 0 0;
+  padding: 1px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--link);
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.kal-mehr:hover {
+  background: var(--blau-20);
+}
+
+/* ---------- Monat ---------- */
+
+.kal-monat {
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--flaeche);
+}
+.kal-kopfzeile,
+.kal-zeile-woche {
+  display: grid;
+  grid-template-columns: 30px repeat(7, minmax(0, 1fr));
+}
+.kal-kopfzeile {
+  background: var(--flaeche-2);
+  border-bottom: 1px solid var(--linie);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.kal-kopfzeile > span {
+  padding: 6px 8px;
+}
+.kal-kopfzeile > .kal-kw-kopf {
+  padding: 6px 0;
+  text-align: center;
+  font-weight: 400;
+}
+.kal-we-kopf {
+  background: var(--kal-we);
+}
+.kal-zeile-woche + .kal-zeile-woche {
+  border-top: 1px solid var(--linie);
+}
+.kal-kw {
+  padding-top: 7px;
+  text-align: center;
+  font-size: 0.7rem;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  background: var(--flaeche-2);
+}
+.kal-tag {
+  position: relative;
+  min-width: 0;
+  min-height: 118px;
+  padding: 4px 4px 6px;
+  border-left: 1px solid var(--linie);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+}
+.kal-we {
+  background: var(--kal-we);
+}
+.kal-fremd .kal-tag-nummer {
+  color: var(--text-2);
+  opacity: 0.6;
+}
+.kal-tag-nummer {
+  align-self: flex-start;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+button.kal-tag-nummer:hover {
+  background: var(--blau-20);
+}
+.kal-heute .kal-tag-nummer {
+  background: var(--akzent);
+  color: var(--akzent-text);
+  opacity: 1;
+}
+.kal-ziel {
+  outline: 2px dashed var(--blau);
+  outline-offset: -3px;
+  background: var(--blau-20);
+}
+
+/* iPhone: Monat kompakt mit Punkten */
+.kal-monat-kompakt {
+  margin-bottom: 16px;
+}
+.kal-monat-kompakt .kal-kopfzeile,
+.kal-monat-kompakt .kal-zeile-woche {
+  grid-template-columns: 22px repeat(7, minmax(0, 1fr));
+}
+.kal-monat-kompakt .kal-kopfzeile > span {
+  padding: 5px 0;
+  text-align: center;
+}
+.kal-monat-kompakt .kal-kw {
+  padding-top: 10px;
+  font-size: 0.62rem;
+}
+.kal-tag-kompakt {
+  min-height: 52px;
+  padding: 5px 0 4px;
+  align-items: center;
+  gap: 3px;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.kal-tag-kompakt.kal-we {
+  background: var(--kal-we);
+}
+.kal-tag-kompakt .kal-tag-nummer {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0;
+}
+.kal-tag-kompakt.kal-gewaehlt .kal-tag-nummer {
+  box-shadow: inset 0 0 0 2px var(--akzent);
+}
+.kal-tag-kompakt.kal-heute.kal-gewaehlt .kal-tag-nummer {
+  box-shadow: 0 0 0 2px var(--flaeche), 0 0 0 4px var(--akzent);
+}
+.kal-tag-kompakt.kal-ziel {
+  background: var(--blau-20);
+}
+.kal-punkte {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 8px;
+}
+.kal-punkte b {
+  font-size: 0.66rem;
+  line-height: 1;
+  color: var(--text-2);
+}
+.kal-punkt {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-2);
+}
+.kal-punkt.kal-nachhaken {
+  background: transparent;
+  border: 2px solid var(--blau);
+}
+.kal-punkt.kal-termin {
+  background: transparent;
+  border: 1.5px dashed var(--text-2);
+}
+.kal-punkt.kal-ueberfaellig {
+  box-shadow: 0 0 0 1.5px var(--kal-rot);
+}
+
+/* ---------- Woche ---------- */
+
+.kal-woche {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--flaeche);
+}
+.kal-wtag {
+  min-width: 0;
+  min-height: 360px;
+  padding: 6px 5px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+}
+.kal-wtag + .kal-wtag {
+  border-left: 1px solid var(--linie);
+}
+.kal-wtag-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 4px;
+  padding: 2px 2px 6px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--linie);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.kal-wtag-kopf .kal-tag-nummer {
+  display: grid;
+  place-items: center;
+  letter-spacing: 0;
+}
+.kal-vergangen:not(.kal-heute) .kal-wtag-kopf,
+.kal-vergangen:not(.kal-heute) > .kal-tag-nummer {
+  opacity: 0.7;
+}
+
+/* ---------- Listen je Tag (Agenda, Woche auf dem iPhone, gewählter Tag) ---------- */
+
+.kal-tagliste {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.kal-tagabschnitt {
+  border-radius: var(--radius);
+  padding: 2px 0 4px;
+  cursor: pointer;
+}
+.kal-tagabschnitt.kal-ziel {
+  outline-offset: 2px;
+}
+.kal-tagabschnitt-kopf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--link);
+}
+.kal-tagabschnitt.kal-we .kal-tagabschnitt-kopf {
+  color: var(--text-2);
+}
+.kal-tagabschnitt.kal-heute .kal-tagabschnitt-kopf > span:first-child {
+  background: var(--akzent);
+  color: var(--akzent-text);
+  border-radius: 999px;
+  padding: 1px 9px;
+}
+.kal-tagabschnitt-kopf .kal-neu {
+  margin-left: auto;
+}
+.kal-ueber {
+  cursor: default;
+}
+.kal-ueber .kal-tagabschnitt-kopf,
+.kal-ueber h4 {
+  color: var(--kal-rot);
+}
+.kal-frei {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--linie);
+  border-radius: var(--radius);
+  color: var(--text-2);
+  font-size: 0.86rem;
+}
+.kal-liste {
+  cursor: default;
+}
+.kal-griff {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.kal-art-chip {
+  border: 1px solid transparent;
+}
+.kal-art-termin {
+  background: var(--flaeche-2);
+  border: 1px dashed var(--linie);
+  color: var(--kal-termin);
+}
+.kal-chip-rot {
+  background: transparent;
+  border: 1px solid var(--kal-rot);
+  color: var(--kal-rot);
+  font-weight: 600;
+}
+
+/* ---------- Tag als Sheet ---------- */
+
+.kal-sheet-hinweis {
+  margin: 10px 0 0;
+}
+.kal-sheet-neu {
+  margin-top: 12px;
+}
+
+/* ---------- Abbild beim Ziehen ---------- */
+
+body.kal-zieht,
+body.kal-zieht * {
+  cursor: grabbing !important;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.kal-abbild {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 70;
+  pointer-events: none;
+  max-width: 240px;
+  margin: -34px 0 0 14px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--flaeche);
+  color: var(--text);
+  border: 1px solid var(--blau);
+  box-shadow: var(--schatten-gross);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kal-abbild small {
+  display: block;
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+/* ---------- Kompakt (Dashboard) ---------- */
+
+.kal-kompakt {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kal-kompakt h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--link);
+}
+.kal-kompakt-tag.kal-heute h4 {
+  color: var(--text);
+}
+.kal-kompakt .zeile {
+  padding: 6px 10px;
+}
+
+/* ---------- Schmal (iPhone) ---------- */
+
+@media (max-width: 860px) {
+  .kal-kopf {
+    align-items: center;
+  }
+  .kal-ansichten {
+    width: 100%;
+  }
+  .kal-ansichten .segment {
+    flex: 1;
+    justify-content: center;
+  }
+  .kal-filter .rollen-wahl,
+  .kal-filter .segment {
+    min-height: 36px;
+  }
+  .kal-tagliste {
+    gap: 12px;
+  }
+}
+
+@media (pointer: coarse) {
+  .kal-chip {
+    padding: 3px 6px;
+  }
+  .kal-tag-nummer {
+    min-width: 32px;
+    height: 32px;
+  }
+}

@@ -1,0 +1,38 @@
+/* Wiederkehrende Aufgaben: Feld im Detail und Kennzeichen in Listen. Nur Variablen aus styles.css (hell und dunkel). */
+
+.wiederholung-reihe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.wiederholung-reihe select {
+  width: auto;
+  min-width: 0;
+}
+.wiederholung-zahl {
+  width: 4.5em;
+}
+.wiederholung-ab {
+  margin-top: 8px;
+}
+.wiederholung-text {
+  margin: 8px 0 2px;
+  font-weight: 600;
+}
+.wiederholung-zeichen {
+  color: var(--link);
+}
+.wiederholung-serie {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+}
+.chip.chip-wiederholung {
+  color: var(--link);
+  font-weight: 700;
+}
+.chip.chip-nachgehakt {
+  background: transparent;
+  border: 1px solid var(--linie);
+  color: var(--text-2);
+}

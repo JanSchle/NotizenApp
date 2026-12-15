@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aufgaben.example.org/scan/schema.json",
+  "title": "Ergebnis der Erkennung einer Notizbuchseite",
+  "description": "Ein Objekt je fotografierter Seite. Felder, die auf der Seite nicht stehen, sind null bzw. leere Listen. Alle Felder sind Pflicht, damit das Format auch für strukturierte Ausgabe (strict) taugt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kopf", "zeilen", "seitenhinweis"],
+  "properties": {
+    "kopf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["datum", "termin", "rolle", "person"],
+      "properties": {
+        "datum": {
+          "type": ["string", "null"],
+          "description": "Datum der Seite bzw. des ersten Abschnitts als YYYY-MM-DD (meist oben rechts, TT.MM.JJ). Ohne Jahr: das Jahr, das dem Scan-Datum am nächsten liegt; bis 60 Tage nach dem Scan-Datum sind erlaubt."
+        },
+        "termin": {
+          "type": ["string", "null"],
+          "description": "Titel aus dem Kasten oben links: Termin, Person oder Thema."
+        },
+        "rolle": {
+          "type": ["string", "null"],
+          "description": "Rollen-Buchstabe des Benutzers, der für die ganze Seite naheliegt, sonst null."
+        },
+        "person": {
+          "type": ["string", "null"],
+          "description": "Person, um die es auf der Seite geht (z. B. bei einem 1:1), als Name aus der Personenliste, sonst wie geschrieben."
+        }
+      }
+    },
+    "zeilen": {
+      "type": "array",
+      "description": "Ein Eintrag je Hauptzeile in Lesereihenfolge: Abschnitt für Abschnitt, innerhalb eines Abschnitts linke Spalte vor rechter. Unterpunkte (↳) stehen in `unterpunkte` der Zeile darüber, nicht als eigene Zeile.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["roh", "abschnitt", "markierung", "farbe", "art", "aufgabe_id", "felder", "unterpunkte", "sicherheit", "hinweis"],
+        "properties": {
+          "roh": {
+            "type": "string",
+            "description": "Wörtliche Transkription der Hauptzeile ohne das Kästchen. Unleserliches als [?]."
+          },
+          "abschnitt": {
+            "type": ["string", "null"],
+            "description": "Titel des Abschnitts, zu dem die Zeile gehört (Kasten oder Überschrift über der Trennlinie), sonst null."
+          },
+          "markierung": {
+            "type": "string",
+            "enum": ["kaestchen_offen", "kaestchen_kreuz", "kaestchen_haken", "durchgestrichen", "strich", "nummer", "keine"],
+            "description": "Zeichen am Zeilenanfang. Durchgestrichen geht vor allen anderen."
+          },
+          "farbe": {
+            "type": "string",
+            "enum": ["blau", "schwarz", "rot", "gruen", "andere"],
+            "description": "Stiftfarbe der Zeile."
+          },
+          "art": {
+            "type": "string",
+            "enum": ["neu", "erledigt", "nachtrag", "delegiert", "frage", "notiz"],
+            "description": "neu: neue offene Aufgabe. erledigt: angekreuzt, gehört zu einer bestehenden oder ist neu und schon fertig. nachtrag: Information zu einer bestehenden Aufgabe (in den Verlauf). delegiert: Aufgabe geht an eine Person (→ Name). frage: offener Stand oder Frage (?). notiz: keine Aufgabe."
+          },
+          "aufgabe_id": {
+            "type": ["integer", "null"],
+            "description": "ID einer bestehenden Aufgabe aus dem Kontext, wenn die Zeile sie eindeutig betrifft, sonst null. Nie raten."
+          },
+          "felder": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["titel", "rolle", "person", "wartet_auf", "faellig", "prio", "tags"],
+            "properties": {
+              "titel": { "type": ["string", "null"], "description": "Kurzer, verständlicher Aufgabentitel (bei notiz null)." },
+              "rolle": { "type": ["string", "null"], "description": "Rollen-Buchstabe aus den Rollen des Benutzers." },
+              "person": { "type": ["string", "null"], "description": "Person, um die es geht (Bezug)." },
+              "wartet_auf": { "type": ["string", "null"], "description": "Person, an die delegiert ist (→ Name, auch „– Name“ am Zeilenende)." },
+              "faellig": { "type": ["string", "null"], "description": "Fälligkeit oder Nachhaken als YYYY-MM-DD." },
+              "prio": { "type": "integer", "enum": [0, 1, 2], "description": "0 normal, 1 wichtig (!), 2 sehr wichtig (!! oder unterstrichen und !)." },
+              "tags": { "type": "array", "items": { "type": "string" }, "description": "Schlagwörter in Kleinbuchstaben, z. B. Kunde oder Thema." }
+            }
+          },
+          "unterpunkte": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Wörtliche Unterpunkte (↳, eingerückt) zur Zeile, in Reihenfolge."
+          },
+          "sicherheit": {
+            "type": "number",
+            "description": "0 bis 1: wie sicher Lesung und Deutung zusammen sind. Unter 0,5 bei unleserlichem Text oder unklarer Markierung."
+          },
+          "hinweis": {
+            "type": ["string", "null"],
+            "description": "Ein kurzer Satz zur Begründung oder Unsicherheit, z. B. „Name unleserlich“ oder „passt zu Aufgabe 12“."
+          }
+        }
+      }
+    },
+    "seitenhinweis": {
+      "type": ["string", "null"],
+      "description": "Hinweis zur ganzen Seite, z. B. „unscharf“, „Seite angeschnitten“, „Gesprächsnotizen ohne Aufgaben“."
+    }
+  }
+}

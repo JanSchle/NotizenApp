@@ -1,0 +1,46 @@
+/* Siri und Kurzbefehle (Konto) und Push-Mitteilungen (Einstellungen) */
+
+.schnell-anleitung summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.schnell-schritte {
+  margin: 12px 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  line-height: 1.45;
+}
+.schnell-schritte ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.schnell-schritte code,
+.schnell-anleitung code {
+  overflow-wrap: anywhere;
+}
+
+.push-geraet .knopf-gruppe {
+  margin-bottom: 12px;
+}
+.push-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.push-punkt {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--linie);
+  flex: none;
+}
+.push-punkt.push-an {
+  background: #3f9b6a;
+}
+.push-zeit input {
+  max-width: 140px;
+}

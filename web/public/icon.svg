@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Aufgaben">
+  <rect width="512" height="512" rx="112" fill="#003460"/>
+  <path d="M256 64 L408 118 V244 C408 346 342 408 256 442 C170 408 104 346 104 244 V118 Z" fill="#447c92"/>
+  <path d="M256 64 L408 118 V244 C408 346 342 408 256 442 Z" fill="#4f879d"/>
+  <path d="M176 258 L232 314 L344 186" fill="none" stroke="#ffb81c" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

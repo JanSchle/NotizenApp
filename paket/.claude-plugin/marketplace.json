@@ -1,0 +1,5 @@
+{
+  "name": "aufgaben-app",
+  "owner": { "name": "Aufgaben-App" },
+  "plugins": [{ "name": "aufgaben", "source": "./", "description": "Aufgaben-App in Claude Code" }]
+}
