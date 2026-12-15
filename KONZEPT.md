@@ -25,7 +25,7 @@ Jede Aufgabe gehört genau einer Rolle. Die Rolle steuert Farbe, Filter und typi
 ## 3. Kernfunktionen (Meilenstein 1)
 
 **Aufgaben**
-- Titel, Notiz, Rolle, Status (offen · in Arbeit · wartet auf · erledigt), Priorität, Fälligkeit, Personen, Tags
+- Titel, Notiz, Rolle, Status (offen · wartet auf · erledigt · verworfen), Priorität, Fälligkeit, Personen, Tags
 - **„Wartet auf“ / delegiert**: an wen, seit wann, wann nachhaken. Für eine Führungskraft oft die wichtigste Liste.
 - Verlauf je Aufgabe: Ergänzungen mit Datum (auch aus Notizbuch-Scans)
 - Schnellerfassung in einer Zeile mit Kurzschrift, z. B.

@@ -26,6 +26,7 @@ In der App unter **Einstellungen → API-Zugänge**. Anlegen und Widerrufen geht
   - `schreiben`: anlegen, ändern, erledigen, löschen, Verlauf eintragen, Personen anlegen
   - `vertraulich`: vertrauliche Aufgaben im Klartext sehen und ändern
   - `sicherung`: verschlüsselte Sicherung herunterladen; einspielen nur zusammen mit `schreiben` und `vertraulich`
+  - `scan` (in der App „Notizbuch-Scan“): für den Leser; Seitenfotos abholen und Vorschläge ablegen, sonst nur lesen (siehe [Notizbuch-Scan](scan.md))
 - **Gültig** 30 Tage, 90 Tage, 1 Jahr oder unbegrenzt
 - Der Token wird **genau einmal** angezeigt (Knopf „Kopieren“). Danach ist nur noch der Anfang (`aufg_Ab3x…`) zu sehen.
 - Die Liste zeigt „angelegt“, „zuletzt benutzt“ und den Ablauf. „Widerrufen“ wirkt sofort.
@@ -63,13 +64,17 @@ Jede Anfrage mit `Authorization: Bearer aufg_…`. Mit diesem Header wertet der 
 | GET | `/api/sicherung/status` | lesen (letzte abgeholte Sicherung) |
 | POST | `/api/sicherung/pruefen` | sicherung (ändert nichts) |
 | POST | `/api/sicherung/einspielen` | sicherung + schreiben + vertraulich, Bestätigung `"ALLES ERSETZEN"` |
+| POST / GET | `/api/scans`, `/api/scans/:id` … | schreiben (Foto hochladen) bzw. lesen; Leser-Routen mit `scan`, siehe [Notizbuch-Scan](scan.md) |
+| verschieden | `/api/nachhaken/…`, `/api/gespraeche…`, `/api/personen/:id/akte…`, `/api/schnell`, `/api/push/…` | Alltagsfunktionen, siehe die Hilfe-Seiten unter `docs/funktionen/`; Push und Teile der Personalakte nur aus einer Sitzung |
+
+Die vollständige, immer aktuelle Liste mit Rechten liefert `GET /api/openapi.json`.
 
 Nicht mit Token: Anmeldung, Zwei-Faktor, Passwort, Verwaltung der API-Zugänge, Verwaltung (`/api/admin/…`, auch die Dashboard-Vorlagen) (403).
 
 **OpenAPI-Beschreibung:** `GET /api/openapi.json` (OpenAPI 3.1), nur nach Anmeldung, also mit Sitzung samt zweitem Faktor oder mit API-Token mit Recht `lesen`, sonst 401. In der Oberfläche verlinkt unter Einstellungen → API-Zugänge. Pfade, Methoden, Anmeldung und benötigtes Recht (`x-recht` bzw. `x-nur-sitzung`) werden aus den registrierten Routen erzeugt. Ein Test schlägt fehl, wenn eine Route ohne Beschreibung hinzukommt. Den MCP-Endpunkt nennt die Beschreibung bewusst nicht.
 
 ```bash
-curl -s http://127.0.0.1:14310/api/openapi.json -H "Authorization: Bearer $AUFGABEN_TOKEN"
+curl -s https://aufgaben.example.org/api/openapi.json -H "Authorization: Bearer $AUFGABEN_TOKEN"
 ```
 
 **Protokoll:** Aufgaben, die per Token angelegt werden, bekommen die Quelle `api` (REST) bzw. `mcp`. Änderungen per Token schreiben einen Eintrag in den Verlauf, z. B. „Geändert über MCP (Claude Code Mac): Status → erledigt, Notiz“. Inhalte werden dabei nur benannt, nicht wiederholt.
@@ -77,11 +82,11 @@ curl -s http://127.0.0.1:14310/api/openapi.json -H "Authorization: Bearer $AUFGA
 **Grenzen:** 120 Anfragen pro Minute je Token (429). Ungültige, abgelaufene oder widerrufene Tokens zählen für dieselbe Login-Bremse wie falsche Passwörter: nach 5 Fehlversuchen je IP wächst die Wartezeit (429), auch für die Passwort-Anmeldung von dieser IP.
 
 ```bash
-curl -s http://127.0.0.1:14310/api/zugang -H "Authorization: Bearer $AUFGABEN_TOKEN"
+curl -s https://aufgaben.example.org/api/zugang -H "Authorization: Bearer $AUFGABEN_TOKEN"
 ```
 
 ```bash
-curl -s -X POST http://127.0.0.1:14310/api/aufgaben -H "Authorization: Bearer $AUFGABEN_TOKEN" -H 'Content-Type: application/json' -d '{"titel":"Firewall-Review","rolle":"S","faellig":"2027-01-15"}'
+curl -s -X POST https://aufgaben.example.org/api/aufgaben -H "Authorization: Bearer $AUFGABEN_TOKEN" -H 'Content-Type: application/json' -d '{"titel":"Firewall-Review","rolle":"S","faellig":"2027-01-15"}'
 ```
 
 ### Personen, Unteraufgaben und Abhängigkeiten
@@ -107,7 +112,7 @@ Beim Anlegen und Ändern (POST, PATCH):
 - Änderungen per Token stehen mit Namen im Protokoll, z. B. „Geändert über MCP (Claude): Priorität → 1; Personen: Martina, Max; Hängt ab von: „Budget klären““.
 
 ```bash
-curl -s -X POST http://127.0.0.1:14310/api/aufgaben -H "Authorization: Bearer $AUFGABEN_TOKEN" -H 'Content-Type: application/json' -d '{"titel":"Raum buchen","parent_id":41,"personen":[3,7],"haengt_von":[40]}'
+curl -s -X POST https://aufgaben.example.org/api/aufgaben -H "Authorization: Bearer $AUFGABEN_TOKEN" -H 'Content-Type: application/json' -d '{"titel":"Raum buchen","parent_id":41,"personen":[3,7],"haengt_von":[40]}'
 ```
 
 Exporte: CSV hat die Spalten `Personen` (alle Namen), `Unteraufgabe von` und `Hängt ab von` (jeweils `#Id Titel`). Markdown rückt Unteraufgaben unter ihrer Eltern-Aufgabe ein, nennt alle Personen mit `@` und Voraussetzungen als „(nach „Titel“, blockiert)“.
@@ -140,8 +145,8 @@ Ein Dashboard besteht nur aus Filtern und Layout, nie aus Aufgabeninhalten. Es l
 - Vertrauliches zählt in allen Zahlen mit. Ohne Recht `vertraulich` sind die Aufgaben im Kalender verdeckt.
 
 ```bash
-curl -s "http://127.0.0.1:14310/api/statistik?wochen=12&nach=rolle" -H "Authorization: Bearer $AUFGABEN_TOKEN"
-curl -s "http://127.0.0.1:14310/api/kalender?von=2027-01-01&bis=2027-01-31" -H "Authorization: Bearer $AUFGABEN_TOKEN"
+curl -s "https://aufgaben.example.org/api/statistik?wochen=12&nach=rolle" -H "Authorization: Bearer $AUFGABEN_TOKEN"
+curl -s "https://aufgaben.example.org/api/kalender?von=2027-01-01&bis=2027-01-31" -H "Authorization: Bearer $AUFGABEN_TOKEN"
 ```
 
 **Vorlagen (Verwaltung, nur Sitzung mit Admin-Recht und frischer Bestätigung):**
@@ -178,7 +183,7 @@ Eine Person kann mit einem App-Benutzer (Kollege mit eigenem Konto) verknüpft s
 - **Sicherung:** Verknüpfungen mit App-Benutzern und Zuweisungen werden nicht mitgesichert. Beim Einspielen werden sie für dieses Konto gelöst (ausgehende zurückgezogen, angenommene eingehende beendet).
 
 ```bash
-curl -s -X PATCH http://127.0.0.1:14310/api/aufgaben/42 -H "Authorization: Bearer $AUFGABEN_TOKEN" -H 'Content-Type: application/json' -d '{"wartet_auf_id":3,"zuweisen":true}'
+curl -s -X PATCH https://aufgaben.example.org/api/aufgaben/42 -H "Authorization: Bearer $AUFGABEN_TOKEN" -H 'Content-Type: application/json' -d '{"wartet_auf_id":3,"zuweisen":true}'
 ```
 
 ## MCP-Server
@@ -335,6 +340,8 @@ Ohne ML-KEM am Reverse Proxy ergänzt du in `env` nach ausdrücklicher Entscheid
 
 Meldungen des Clients stehen auf stderr (in Claude Code: `claude --debug` bzw. die MCP-Logs).
 
-## Erweiterung für M2 (Scan-Eingang)
+## Für Entwickler: Rechte und neue Routen
 
-Rechte sind eine Liste benannter Rechte je Token (`RECHTE` in `server/tokens.ts`, gespeichert als JSON). Für den Scan-Eingang kommt ein neues Recht (z. B. `scan`) dazu. MCP-Werkzeuge wie `scans_abholen` oder `vorschlaege_speichern` nennen es in ihrer Definition (`recht`), REST-Routen als letzten Parameter von `voll(…)`. Bestehende Tokens erhalten neue Rechte nicht automatisch: unbekannte Rechte werden beim Lesen ignoriert, nie erweitert.
+Rechte sind eine Liste benannter Rechte je Token (`RECHTE` in `server/tokens.ts`, gespeichert als JSON): `lesen`, `schreiben`, `vertraulich`, `sicherung`, `scan`. MCP-Werkzeuge nennen ihr Recht in der Definition (`recht`), REST-Routen als letzten Parameter von `voll(…)`. Bestehende Tokens erhalten neue Rechte nie automatisch: unbekannte Rechte werden beim Lesen ignoriert, nie erweitert.
+
+Neue Funktionen hängen sich als Modul unter `server/alltag/` ein (`AlltagModul` in `server/alltag/basis.ts`): Routen mit OpenAPI-Beschreibung, MCP-Werkzeuge und ein Hintergrund-Job. Eine Route ohne Beschreibung lässt den Test für undokumentierte Routen fehlschlagen.

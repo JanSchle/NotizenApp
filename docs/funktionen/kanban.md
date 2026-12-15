@@ -17,7 +17,7 @@ Das Kanban zeigt deine Aufgaben als Karten in Spalten. So siehst du auf einen Bl
 | Ziel | Wirkung |
 |---|---|
 | Eingang | Fälligkeit wird entfernt |
-| Diese Woche | fällig am Freitag dieser Woche (am Wochenende: Sonntag) |
+| Diese Woche | fällig am Freitag dieser Woche; ab Freitag am Sonntag. Am Sonntag geht das nicht mehr: dann „Heute“ nehmen oder das Datum im Detail setzen |
 | Heute | fällig heute |
 | Wartet auf | die App fragt, an wen du delegierst, und setzt ein Nachhak-Datum |
 | Erledigt | Aufgabe erledigt |

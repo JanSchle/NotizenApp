@@ -52,7 +52,7 @@ Mit **Nur kopieren** bekommst du den Text, ohne dass sich etwas an den Aufgaben 
 - **Montagmorgen:** Auf „Heute“ stehen sieben fällige Nachhak-Punkte bei drei Personen. Über **Nachhak-Texte für 3 Personen** schickst du drei Nachrichten statt sieben und bist in zwei Minuten durch.
 - **Vor dem 1:1:** Bei Martina warten vier Punkte. Du schickst ihr am Vortag den Text, damit sie den Stand mitbringt, und vermerkst „nachgehakt“ mit Datum nach dem 1:1.
 - **Weekly mit Führungskräften:** Du hast einen Punkt an die Runde „Weekly Führungskräfte“ delegiert (`>Weekly`). Der Text beginnt mit „Hallo zusammen,“ und eignet sich für den Teams-Kanal der Runde.
-- **Förmlich:** Beim Chef steht unter **Person bearbeiten** die Anrede „Sie“. Sein Text lautet „Hallo Chef, … Geben Sie mir bitte kurz Bescheid …“.
+- **Förmlich:** Bei Max Beispiel steht unter **Person bearbeiten** die Anrede „Sie“. Sein Text lautet „Hallo Max Beispiel, … Geben Sie mir bitte kurz Bescheid …“.
 - **Zum dritten Mal:** Im Verlauf steht „Nachgehakt (3. Mal)“. Spätestens jetzt gehört der Punkt ins nächste 1:1 oder auf die Agenda.
 
 ## Kurzschrift

@@ -1,5 +1,7 @@
 # Aufgaben
 
+**Deutsch** · [English](README.en.md)
+
 Aufgaben-App für Führungskräfte mit vielen Terminen, die viel delegieren und Notizen gern von Hand schreiben. Rollen je Benutzer (Beispiel: Kaufmännisch, Personal, Chef, Security, Privat), Schnellerfassung in Kurzschrift, „Wartet auf“-Liste, Agenden für 1:1 und Jour fixe, Notizbuch-Scan, Tagesabschluss und Wochenrückblick. Läuft im Browser auf dem Mac und als Web-App auf dem iPhone. Konzept und Designentscheidungen: [KONZEPT.md](KONZEPT.md).
 
 **Stand:** M1 bis M1.7 (Betrieb im Container, API-Tokens, MCP-Server, verschlüsselte Sicherung, Benutzerverwaltung), M2 (Notizbuch-Scan), Kalender, Kanban, Dashboards, Zuweisungen an Kollegen und Alltagsfunktionen. In den Beispielen steht `https://aufgaben.example.org` für die Adresse deines Servers.
