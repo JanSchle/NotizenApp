@@ -529,7 +529,8 @@ Neun Verbesserungen für den täglichen Ablauf, alle in den Einstellungen je Ben
 | Funktion | Kern | Daten |
 |---|---|---|
 | Sammel-Nachhaken | fertiger Text je Person für Chat oder Mail, „als nachgehakt vermerken“ rückt das Nachhak-Datum weiter | `tasks.nachgehakt_at`, `nachgehakt_n`, Anrede je Person |
-| Gesprächsmodus und Runden | 1:1, Jour fixe und Runden (z. B. Weekly mit den Führungskräften) live führen, Protokoll zum Kopieren; Regeltermin je Person oder Runde (z. B. Weekly mittwochs 13:00), je Woche verschiebbar oder ausfallend | Runde = Person mit `mitglieder`; `persons.termin` (Regel und Abweichungen als JSON, Migration 9); Tabelle `gespraeche` (Protokoll verschlüsselt) |
+| Gesprächsmodus und Runden | 1:1, Jour fixe und Runden (z. B. Weekly mit den Führungskräften) live führen, Protokoll zum Kopieren; auf breiten Fenstern Agenda links, Erfassung und Notizen rechts | Runde = Person mit `mitglieder`; Tabelle `gespraeche` (Protokoll verschlüsselt) |
+| Regeltermine | eigener Bereich „Termine“ (z. B. Weekly mittwochs 13:00), optional mit Person oder Runde; je Woche verschiebbar oder ausfallend; auf „Heute“ mit Agenda, Start und Entfernen von Hand | Tabelle `termine` (Titel verschlüsselt, Regel und Abweichungen als JSON, `ausgeblendet_am`); Migration 10 übernimmt die frühere Spalte `persons.termin` (Migration 9) |
 | Chef-Mappe | Themen nach Entscheiden lassen, Eskalieren, Informieren | `tasks.mappe` |
 | Wiederkehrende Aufgaben | beim Erledigen legt der Server die nächste an; Kurzschrift `%w`, `%2w`, `%m`, `%q`, `%j`, `%t`, `%wt`, `%14t`, `%fr` (% statt ~, weil ~ auf deutschen Mac-Tastaturen schwer zu tippen ist) | `tasks.wiederholung` (Regel als JSON), `serie_id` |
 | Wochenplanung | geführte 15 Minuten in fünf Schritten, Planungstag Montag oder Freitag | Einstellungen `alltag:*` |

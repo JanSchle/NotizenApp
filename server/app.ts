@@ -58,6 +58,7 @@ import { agendaMarkdown, exportCsv, exportJson, exportMarkdown } from './export.
 import { legeTokenAn, listeTokens, pruefeToken, Ratenbegrenzung, widerrufeToken, type Recht, type TokenZugang } from './tokens.ts';
 import { MCP_PFAD, mcpVerarbeite } from './mcp.ts';
 import { ALLTAG } from './alltag/index.ts';
+import { listeTermine } from './alltag/termine.ts';
 import { openapiDokument, type RoutenInfo } from './openapi.ts';
 import { dokuLesen, dokuListe } from './doku.ts';
 import { einrichtungsPaket, PAKET_DATEINAME } from './paket.ts';
@@ -792,6 +793,7 @@ export function erstelleApp(opt: AppOptionen) {
         dashboards: leseDashboards(c.k),
         scans: { ...scanEingang.zaehleScans(c.k), leser_zuletzt: repo.einstellung(c.k, 'leser:zuletzt') },
         zuweisungen: zuweisung.offeneEingehende(c.k),
+        termine: listeTermine(c.k),
         stand: new Date().toISOString(),
       },
     };

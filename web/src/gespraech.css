@@ -329,3 +329,43 @@ select.gespraech-rolle {
 .nachhak-datum {
   max-width: 190px;
 }
+
+/* Gesprächsmodus: volle Fensterbreite, Agenda links, Erfassung und Notizen rechts (stehen beim Scrollen) */
+.inhalt:has(> .gespraech) {
+  max-width: none;
+}
+.gespraech-raster {
+  display: block;
+}
+@media (min-width: 1000px) {
+  .gespraech-raster {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .gespraech-seite {
+    position: sticky;
+    top: calc(env(safe-area-inset-top) + 140px);
+    max-height: calc(100vh - 160px);
+    overflow-y: auto;
+    padding-left: 4px;
+  }
+  .gespraech-seite {
+    overflow-x: hidden;
+  }
+  /* in der schmalen rechten Spalte: Eingabefeld auf eigener Zeile, darunter Rolle und Speichern */
+  .gespraech-seite .gespraech-zusage .erfassung-zeile {
+    flex-wrap: wrap;
+  }
+  .gespraech-seite .gespraech-zusage .erfassung-zeile input {
+    flex: 1 1 calc(100% - 40px);
+  }
+  .gespraech-seite select.gespraech-rolle {
+    flex: 1;
+    max-width: none;
+  }
+  .gespraech-ende {
+    max-width: 640px;
+  }
+}

@@ -11,6 +11,7 @@ export type FunktionKey =
   | 'prompts'
   | 'nachhaken'
   | 'gespraech'
+  | 'termine'
   | 'chefmappe'
   | 'wiederholung'
   | 'wochenplanung'
@@ -38,6 +39,7 @@ export const FUNKTIONEN: FunktionInfo[] = [
   { key: 'prompts', name: 'Prompts für Copilot', kurz: 'Vorlagen, um Aufgaben aus Teams und Outlook zu übernehmen.', hilfe: 'f-prompts', pfad: '/prompts' },
   { key: 'nachhaken', name: 'Sammel-Nachhaken', kurz: 'Fertiger Nachhak-Text je Person für Teams oder Outlook.', hilfe: 'f-nachhaken' },
   { key: 'gespraech', name: 'Gesprächsmodus und Runden', kurz: '1:1, Jour fixe und Runden wie ein Weekly live führen, mit Protokoll.', hilfe: 'f-gespraech' },
+  { key: 'termine', name: 'Regeltermine', kurz: 'Wiederkehrende Termine wie Weekly oder Jour fixe, je Woche anpassbar, mit Anzeige auf „Heute“.', hilfe: 'f-termine', pfad: '/termine' },
   { key: 'chefmappe', name: 'Chef-Mappe', kurz: 'Themen für den Chef nach Entscheiden, Eskalieren und Informieren.', hilfe: 'f-chefmappe' },
   { key: 'wiederholung', name: 'Wiederkehrende Aufgaben', kurz: 'Aufgaben, die sich nach dem Erledigen von selbst neu anlegen.', hilfe: 'f-wiederholung' },
   { key: 'wochenplanung', name: 'Wochenplanung', kurz: 'Geführte 15 Minuten zum Wochenstart oder -ende.', hilfe: 'f-wochenplanung', pfad: '/wochenplanung' },

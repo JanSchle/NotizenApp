@@ -1,6 +1,6 @@
 // Regeltermin einer Person oder Runde (z. B. Weekly mittwochs 13:00, Jour fixe donnerstags 9:30),
 // je Woche anpassbar: an einem anderen Tag bzw. zu einer anderen Uhrzeit, oder fällt aus.
-// Gespeichert als JSON in persons.termin (keine Inhalte, nur Wochentag und Uhrzeit).
+// Gespeichert als JSON in termine.regel (keine Inhalte, nur Wochentag, Uhrzeit und Abweichungen).
 
 import { ausIso, isoTag, plusTage, wochenStart } from './dates.ts';
 
@@ -26,7 +26,8 @@ export interface Regeltermin {
   abweichungen?: Record<string, Abweichung>;
 }
 
-export interface Termin {
+/** Ein konkretes Vorkommen eines Regeltermins. */
+export interface Vorkommen {
   datum: string;
   uhrzeit: string;
   /** diese Woche verschoben */
@@ -104,7 +105,7 @@ function inWoche(t: Regeltermin, montag: string): boolean {
 }
 
 /** Termin in der Woche, in der `tag` liegt (mit Abweichung); null, wenn er ausfällt oder nicht dran ist. */
-export function terminInWoche(t: Regeltermin, tag: string): Termin | null {
+export function terminInWoche(t: Regeltermin, tag: string): Vorkommen | null {
   const montag = wochenStart(tag);
   const a = t.abweichungen?.[montag];
   if (a?.ausfall) return null;
@@ -117,7 +118,7 @@ export function terminInWoche(t: Regeltermin, tag: string): Termin | null {
 }
 
 /** Nächster Termin ab `tag` (heute eingeschlossen), höchstens 26 Wochen voraus. */
-export function naechsterTermin(t: Regeltermin, tag: string): Termin | null {
+export function naechsterTermin(t: Regeltermin, tag: string): Vorkommen | null {
   for (let w = 0; w < 26; w++) {
     const x = terminInWoche(t, plusTage(tag, 7 * w));
     if (x && x.datum >= tag) return x;
@@ -126,8 +127,8 @@ export function naechsterTermin(t: Regeltermin, tag: string): Termin | null {
 }
 
 /** Alle Termine im Zeitraum [von, bis] (für Kalender und Wochenplanung). */
-export function termineIm(t: Regeltermin, von: string, bis: string): Termin[] {
-  const out: Termin[] = [];
+export function termineIm(t: Regeltermin, von: string, bis: string): Vorkommen[] {
+  const out: Vorkommen[] = [];
   for (let m = wochenStart(von); m <= bis; m = plusTage(m, 7)) {
     const x = terminInWoche(t, m);
     if (x && x.datum >= von && x.datum <= bis) out.push(x);
@@ -151,4 +152,25 @@ export function mitAbweichung(t: Regeltermin, woche: string, a: Abweichung | nul
   if (Object.keys(abw).length) neu.abweichungen = abw;
   else delete neu.abweichungen;
   return neu;
+}
+
+const TAG_KURZ: Record<string, number> = { mo: 1, di: 2, mi: 3, do: 4, fr: 5, sa: 6, so: 7 };
+
+/**
+ * Kurzform wie „mi 13:00“, „Mittwoch 13 Uhr“, „do 9:30 alle 2 Wochen“, „14-täglich fr 10“ → Regel;
+ * null, wenn Tag oder Uhrzeit fehlt.
+ */
+export function parseRegelKurz(s: string, heute?: string): Regeltermin | null {
+  const t = s.toLowerCase();
+  const tag = /\b(mo|di|mi|do|fr|sa|so)[a-zäöü]*\b/.exec(t);
+  if (!tag) return null;
+  const rest = t.replace(tag[0], ' ').replace(/alle\s*2\s*wochen|14[-\s]?täg\w*|zweiwöch\w*/g, ' ');
+  const zeit = /\b(\d{1,2})(?:[:.](\d{2}))?\s*(?:uhr)?\b/.exec(rest);
+  if (!zeit) return null;
+  const alle = /alle\s*2|14[-\s]?täg|zweiwöch/.test(t) ? 2 : 1;
+  try {
+    return pruefeRegeltermin({ wochentag: TAG_KURZ[tag[1]], uhrzeit: `${zeit[1]}:${zeit[2] ?? '00'}`, alle }, heute);
+  } catch {
+    return null;
+  }
 }

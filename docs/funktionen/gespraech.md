@@ -36,6 +36,8 @@ Runden enthalten nur einzelne Personen, keine anderen Runden. Wer selbst Mitglie
    - oder ein neues Nachhak-Datum wählen und **Läuft weiter** tippen. Der Stand geht in den Verlauf.
 7. **Neue Aufgaben und Zusagen:** Die Erfassung ist mit der Person vorbelegt (`>Martina `). Die Knöpfe darüber setzen schnell `>Name` für ein Mitglied, **Ich** für eine eigene Aufgabe oder `+Name` für ein Thema fürs nächste Mal.
 8. **Freie Notizen** für alles andere.
+
+   Auf breiten Fenstern (Mac, iPad quer) nutzt der Gesprächsmodus die volle Breite: links die Agenda und das Delegierte, rechts **Neue Aufgaben und Zusagen** und **Freie Notizen**. Die rechte Spalte bleibt beim Scrollen stehen, du musst also nicht nach unten scrollen, um etwas zu erfassen. Auf dem iPhone steht alles untereinander.
 9. Tippe auf **Beenden** (oben) oder **Gespräch beenden und Protokoll speichern** (unten). Das Protokoll wird gespeichert und als Text angezeigt. Mit **Protokoll kopieren** fügst du es in Teams, Outlook oder OneNote ein.
 
 **Neuladen ist kein Problem:** Solange das Gespräch läuft, liegt der Entwurf (Notizen, was schon dran war) auf deinem Gerät. Schließt du die App oder lädst neu, geht es genau dort weiter. **Gespräch verwerfen** löscht den Entwurf. Was du an Aufgaben schon geändert hast, bleibt geändert.
@@ -52,12 +54,7 @@ Das Protokoll enthält:
 - Neue Aufgaben und Zusagen mit Zuständigen
 - Notizen
 
-### Regeltermin (z. B. Weekly mittwochs 13:00)
-
-1. Öffne die Person oder Runde → Zahnrad → **Regeltermin**: Wochentag und Uhrzeit, wahlweise „alle 2 Wochen“. Das geht auch für 1:1 und Jour fixe.
-2. Im Personen-Detail steht dann z. B. „Weekly mittwochs 13:00 · nächster: Mi 16.12., 13:00“.
-3. **Woche anpassen:** Verschiebe einen einzelnen Termin auf einen anderen Tag derselben Woche oder eine andere Uhrzeit, oder wähle **Fällt diese Woche aus**. Die Regel bleibt; mit „Wie üblich“ nimmst du die Änderung zurück.
-4. Am Tag des Termins steht er auf **Heute** unter „Termine heute“, mit Anzahl der Themen und den Knöpfen **Agenda** und **Starten**.
+**Wann ist das Weekly?** Wiederkehrende Termine wie Weekly, Jour fixe oder 1:1 pflegst du im eigenen Bereich **Termine**, siehe [Regeltermine](termine.md). Ist ein Termin mit der Person oder Runde verbunden, startest du das Gespräch am Termintag direkt von **Heute** aus.
 
 ## Beispiele
 
@@ -97,8 +94,7 @@ Das Protokoll enthält:
   - `POST /api/gespraeche` mit `{"person_id", "beginn", "ende", "protokoll": {titel, teilnehmer, besprochen, vertagt, stand, neu, notizen}}`
   - `DELETE /api/gespraeche/{id}`
   - Runden: `POST /api/personen` bzw. `PATCH /api/personen/{id}` mit `mitglieder` (Liste von Personen-IDs) und `anrede` (`du` oder `sie`)
-  - Regeltermin: `PATCH /api/personen/{id}` mit `termin: {wochentag: 1–7, uhrzeit: "13:00", alle?: 2, abweichungen?: {"<Montag der Woche>": {datum?, uhrzeit?, ausfall?}}}`; `null` entfernt ihn
-- MCP, Regeltermin: `person_aendern` mit `termin: "mi 13:00"` und für eine einzelne Woche `termin_woche: {woche: "2026-12-23", uhrzeit: "10:00"}` (oder `ausfall: true`, `zuruecksetzen: true`); `personen` zeigt Regel und nächsten Termin
+  - Regeltermine: eigene Routen `/api/termine`, siehe [Regeltermine](termine.md)
 - MCP:
   - `gespraech_vorbereiten` (lesen): Agenda einer Person oder Runde mit Themen, Themen der Mitglieder, Delegiertem samt Nachhak-Stand, beim Chef der Mappe und dem letzten Gespräch. Beispiel: „Bereite mein Weekly vor.“
   - `gespraeche` (lesen): Protokolle mit kopierfertigem Text

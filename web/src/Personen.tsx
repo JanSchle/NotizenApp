@@ -1,7 +1,5 @@
 // Personen und Agenden für 1:1-Gespräche und den Jour fixe.
 
-import { TerminFelder, TerminKarte } from './Termin.tsx';
-import type { Regeltermin } from '../../shared/types.ts';
 import { WennFunktion } from './funktionen.tsx';
 import { GespraechStarten, RundeAbschnitt } from './Gespraech.tsx';
 import { PersonNachhaken } from './Nachhaken.tsx';
@@ -99,7 +97,6 @@ function PersonFormular({ person, onSpeichern }: { person?: Person; onSpeichern:
   const [anrede, setAnrede] = useState<'du' | 'sie'>(person?.anrede ?? 'du');
   const [runde, setRunde] = useState(person ? istRunde(person) : false);
   const [mitglieder, setMitglieder] = useState<number[]>(person?.mitglieder ?? []);
-  const [termin, setTermin] = useState<Regeltermin | null>(person?.termin ?? null);
   // Runden enthalten nur einzelne Personen; wer selbst Mitglied einer Runde ist, kann keine Runde werden
   const kandidaten = personen.filter((p) => !istRunde(p) && p.id !== person?.id && (p.aktiv || mitglieder.includes(p.id)));
   const inRunde = !!person && personen.some((r) => r.mitglieder?.includes(person.id));
@@ -113,7 +110,7 @@ function PersonFormular({ person, onSpeichern }: { person?: Person; onSpeichern:
           melde('Bitte mindestens ein Mitglied der Runde wählen.', 'fehler');
           return;
         }
-        onSpeichern({ name, kuerzel, bereich, beziehung, anrede, mitglieder: runde ? mitglieder : [], termin });
+        onSpeichern({ name, kuerzel, bereich, beziehung, anrede, mitglieder: runde ? mitglieder : [] });
       }}
     >
       <div className="feld">
@@ -186,7 +183,6 @@ function PersonFormular({ person, onSpeichern }: { person?: Person; onSpeichern:
           </select>
         </div>
       )}
-      <TerminFelder wert={termin} setWert={setTermin} />
       <button className="knopf primaer" type="submit">
         Speichern
       </button>
@@ -253,8 +249,6 @@ export function PersonDetail({ id }: { id: number }) {
           </button>
         </div>
       </header>
-
-      <TerminKarte p={p} />
 
       <WennFunktion f="gespraech">
         <RundeAbschnitt p={p} />

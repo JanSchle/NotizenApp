@@ -18,6 +18,7 @@ import { FUNKTIONEN } from '../../shared/funktionen.ts';
 import { Wochenplanung } from './Wochenplanung.tsx';
 import { GespraechSeite } from './Gespraech.tsx';
 import { PushGeraet } from './Push.tsx';
+import { TermineSeite } from './Termin.tsx';
 import { Heute, Rollen, WartetAuf } from './Ansichten.tsx';
 import { PersonDetail, PersonenListe } from './Personen.tsx';
 import { Tagesabschluss, Woche } from './Rituale.tsx';
@@ -60,6 +61,7 @@ const NAV = [
   { pfad: '/kanban', name: 'Kanban', icon: 'kanban' },
   { pfad: '/kalender', name: 'Kalender', icon: 'kalender' },
   { pfad: '/dashboards', name: 'Dashboards', icon: 'dashboard' },
+  { pfad: '/termine', name: 'Termine', icon: 'uhr' },
   { pfad: '/wartet', name: 'Wartet auf', icon: 'warten' },
   { pfad: '/rollen', name: 'Rollen', icon: 'rollen' },
   { pfad: '/personen', name: 'Personen', icon: 'personen' },
@@ -140,6 +142,9 @@ export function App() {
       break;
     case 'admin':
       inhalt = z.benutzer?.admin ? <Verwaltung /> : <Heute onTagesabschluss={() => setAbschlussOffen(true)} />;
+      break;
+    case 'termine':
+      inhalt = <TermineSeite />;
       break;
     case 'wochenplanung':
       inhalt = <Wochenplanung />;

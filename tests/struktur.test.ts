@@ -432,7 +432,7 @@ test('Migration: Datenbank mit Schema 5 bekommt Personen-Tabelle aus person_id',
 
   const db6 = oeffneDb(pfad);
   try {
-    assert.equal((db6.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 9);
+    assert.equal((db6.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 10);
     const k6 = { ...ka, db: db6 };
     const liste = repo.listeAufgaben(k6);
     const mit = liste.find((a) => a.titel === 'Mit Person')!;

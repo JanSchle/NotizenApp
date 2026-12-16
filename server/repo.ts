@@ -7,7 +7,6 @@ import type { Aufgabe, AufgabeEingabe, Beziehung, Eintrag, Person, RollenDef, St
 import { BEZIEHUNGEN, MAPPEN, MAX_ABHAENGIGKEITEN, MAX_MITGLIEDER, MAX_PERSONEN_JE_AUFGABE, MAX_ROLLEN, STANDARD_ROLLEN } from '../shared/types.ts';
 import { naechstesDatum, pruefeWiederholung, wiederholungText, type Wiederholung } from '../shared/wiederholung.ts';
 import { isoTag } from '../shared/dates.ts';
-import { pruefeRegeltermin, type Regeltermin } from '../shared/termin.ts';
 import { abgeschlossen, blockiertDurch, pruefeAbhaengigkeiten, pruefeParent } from '../shared/struktur.ts';
 import { entschluessele, verschluessele } from './crypto.ts';
 // Zuweisungen an Kollegen: der Abgleich hängt an den Änderungen hier, damit er für Oberfläche, REST und MCP gleich greift.
@@ -62,26 +61,6 @@ interface PersonRow {
   b_zuweisbar: number | null;
   mitglieder: string | null;
   anrede: 'du' | 'sie';
-  termin: string | null;
-}
-
-function leseTermin(roh: string | null): Regeltermin | null {
-  if (!roh) return null;
-  try {
-    return pruefeRegeltermin(JSON.parse(roh));
-  } catch {
-    return null;
-  }
-}
-
-/** Regeltermin als JSON-Spalte (null entfernt ihn). */
-function terminSpalte(v: unknown): string | null {
-  if (v === null) return null;
-  try {
-    return JSON.stringify(pruefeRegeltermin(v));
-  } catch (err) {
-    throw new Fehler(400, (err as Error).message);
-  }
 }
 
 function leseMitglieder(roh: string | null): number[] {
@@ -103,12 +82,11 @@ const zuPerson = (k: Kontext, r: PersonRow): Person => ({
   benutzer_id: r.benutzer_id ?? null,
   mitglieder: leseMitglieder(r.mitglieder),
   anrede: r.anrede ?? 'du',
-  termin: leseTermin(r.termin),
   ...(r.benutzer_id != null ? { benutzer_name: r.b_name ?? null, zuweisbar: r.b_zuweisbar === 1 } : {}),
 });
 
 // Verknüpfter App-Benutzer: nur Anzeigename und ob er gerade Zuweisungen empfängt, nichts weiter aus dem fremden Konto
-const P_SPALTEN = `p.id, p.name, p.kuerzel, p.bereich, p.beziehung, p.aktiv, p.benutzer_id, p.mitglieder, p.anrede, p.termin,
+const P_SPALTEN = `p.id, p.name, p.kuerzel, p.bereich, p.beziehung, p.aktiv, p.benutzer_id, p.mitglieder, p.anrede,
   CASE WHEN u.id IS NULL THEN NULL WHEN u.anzeigename != '' THEN u.anzeigename ELSE u.benutzername END AS b_name,
   CASE WHEN u.id IS NULL THEN NULL WHEN u.empfangen = 1 AND u.aktiv = 1 AND u.password_hash != '' THEN 1 ELSE 0 END AS b_zuweisbar`;
 const P_VON = 'persons p LEFT JOIN users u ON u.id = p.benutzer_id';
@@ -165,7 +143,7 @@ export function erstellePerson(k: Kontext, p: Partial<Person>): Person {
   const benutzer = p.benutzer_id !== undefined ? zuweisung.pruefeVerknuepfung(k, p.benutzer_id, null) : null;
   const r = k.db
     .prepare(
-      'INSERT INTO persons(user_id, name, kuerzel, bereich, beziehung, benutzer_id, mitglieder, anrede, termin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
+      'INSERT INTO persons(user_id, name, kuerzel, bereich, beziehung, benutzer_id, mitglieder, anrede) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
     )
     .get(
       k.userId,
@@ -176,7 +154,6 @@ export function erstellePerson(k: Kontext, p: Partial<Person>): Person {
       benutzer,
       p.mitglieder !== undefined ? mitgliederSpalte(k, p.mitglieder, null) : null,
       p.anrede ?? 'du',
-      p.termin !== undefined ? terminSpalte(p.termin) : null,
     ) as { id: number };
   return holePerson(k, r.id);
 }
@@ -221,10 +198,6 @@ export function aenderePerson(k: Kontext, id: number, p: Partial<Person>): Perso
   if (p.anrede !== undefined) {
     felder.push('anrede = ?');
     werte.push(p.anrede);
-  }
-  if (p.termin !== undefined) {
-    felder.push('termin = ?');
-    werte.push(terminSpalte(p.termin));
   }
   if (felder.length) k.db.prepare(`UPDATE persons SET ${felder.join(', ')} WHERE id = ? AND user_id = ?`).run(...werte, id, k.userId);
   return holePerson(k, id);

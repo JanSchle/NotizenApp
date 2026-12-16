@@ -1,7 +1,7 @@
 // Zustand der Oberfläche, Server-Zugriff, Offline-Puffer und Warteschlange.
 
 import { useSyncExternalStore } from 'react';
-import type { Aufgabe, AufgabeEingabe, EingehendeZuweisung, Eintrag, Person, Rolle, RollenDef } from '../../shared/types.ts';
+import type { Aufgabe, AufgabeEingabe, EingehendeZuweisung, Eintrag, Person, Rolle, RollenDef, Termin } from '../../shared/types.ts';
 import { MAX_ABHAENGIGKEITEN, MAX_PERSONEN_JE_AUFGABE } from '../../shared/types.ts';
 import { parseErfassung, personenDerErfassung } from '../../shared/parse.ts';
 import { abgeschlossen, pruefeAbhaengigkeiten, pruefeParent } from '../../shared/struktur.ts';
@@ -36,6 +36,8 @@ export interface Zustand {
   dashboards: Dashboard[];
   /** Offene Zuweisungen von Kollegen (zum Annehmen oder Ablehnen), kommen mit /api/daten */
   zuweisungen: EingehendeZuweisung[];
+  /** Regeltermine (Weekly, Jour fixe …), kommen mit /api/daten */
+  termine: Termin[];
 }
 
 const CACHE_KEY = 'aufgaben-cache-v1';
@@ -74,6 +76,7 @@ let z: Zustand = {
   vertraulichZeigen: false,
   dashboards: [],
   zuweisungen: [],
+  termine: [],
 };
 
 const hoerer = new Set<() => void>();
@@ -157,7 +160,7 @@ function speichereCache(): void {
   try {
     localStorage.setItem(
       CACHE_KEY,
-      JSON.stringify({ benutzer: z.benutzer, rollen: z.rollen, aufgaben: z.aufgaben, personen: z.personen, dashboards: z.dashboards, zuweisungen: z.zuweisungen, stand: z.stand }),
+      JSON.stringify({ benutzer: z.benutzer, rollen: z.rollen, aufgaben: z.aufgaben, personen: z.personen, dashboards: z.dashboards, zuweisungen: z.zuweisungen, termine: z.termine, stand: z.stand }),
     );
   } catch {
     /* Speicher voll: Puffer ist optional */
@@ -176,6 +179,7 @@ function ladeCache(): boolean {
       personen: c.personen ?? [],
       dashboards: Array.isArray(c.dashboards) ? c.dashboards : [],
       zuweisungen: Array.isArray(c.zuweisungen) ? c.zuweisungen : [],
+      termine: Array.isArray(c.termine) ? c.termine : [],
       stand: c.stand ?? null,
     });
     return true;
@@ -225,6 +229,7 @@ export async function laden(): Promise<void> {
     dashboards?: Dashboard[];
     scans?: Zustand['scans'];
     zuweisungen?: EingehendeZuweisung[];
+    termine?: Termin[];
     stand: string;
   }>('GET', '/api/daten');
   setze({
@@ -236,6 +241,7 @@ export async function laden(): Promise<void> {
     scans: d.scans ?? { neu: 0, pruefen: 0 },
     // während Annehmen/Ablehnen unterwegs ist, gilt die lokale Liste
     zuweisungen: (d.zuweisungen ?? []).filter((x) => !zuweisungUnterwegs.has(x.id)),
+    termine: d.termine ?? [],
     stand: d.stand,
   });
   speichereCache();
@@ -269,7 +275,7 @@ export async function totpAktivieren(code: string): Promise<void> {
 export async function passwortAendern(alt: string, neu: string): Promise<void> {
   await api('POST', '/api/passwort', { alt, neu });
   localStorage.removeItem(CACHE_KEY);
-  setze({ angemeldet: false, benutzer: null, aufgaben: [], personen: [], dashboards: [], zuweisungen: [] });
+  setze({ angemeldet: false, benutzer: null, aufgaben: [], personen: [], dashboards: [], zuweisungen: [], termine: [] });
 }
 
 export async function abmelden(): Promise<void> {
@@ -277,7 +283,7 @@ export async function abmelden(): Promise<void> {
     await api('POST', '/api/logout');
   } finally {
     localStorage.removeItem(CACHE_KEY);
-    setze({ angemeldet: false, totpEinrichten: false, benutzer: null, aufgaben: [], personen: [], dashboards: [], zuweisungen: [] });
+    setze({ angemeldet: false, totpEinrichten: false, benutzer: null, aufgaben: [], personen: [], dashboards: [], zuweisungen: [], termine: [] });
   }
 }
 
@@ -744,4 +750,42 @@ if (typeof window !== 'undefined') {
   setInterval(() => {
     if (z.offline && z.angemeldet) laden().catch(() => {});
   }, 20000);
+}
+
+// ---------- Regeltermine ----------
+
+/** Legt einen Regeltermin an (Titel und/oder Person, Regel). */
+export async function legeTerminAn(t: Pick<Termin, 'titel' | 'person_id' | 'regel'>): Promise<Termin | undefined> {
+  try {
+    const neu = await api<Termin>('POST', '/api/termine', t);
+    setze({ termine: [...z.termine, neu] });
+    speichereCache();
+    return neu;
+  } catch (err) {
+    melde((err as Error).message, 'fehler');
+  }
+}
+
+/** Ändert einen Regeltermin (auch Abweichungen je Woche und „von Heute entfernen“). */
+export async function aendereTermin(id: number, e: Partial<Pick<Termin, 'titel' | 'person_id' | 'regel' | 'aktiv' | 'ausgeblendet_am'>>): Promise<Termin | undefined> {
+  try {
+    const neu = await api<Termin>('PATCH', `/api/termine/${id}`, e);
+    setze({ termine: z.termine.map((x) => (x.id === id ? neu : x)) });
+    speichereCache();
+    return neu;
+  } catch (err) {
+    melde((err as Error).message, 'fehler');
+  }
+}
+
+export async function loescheTermin(id: number): Promise<boolean> {
+  try {
+    await api('DELETE', `/api/termine/${id}`);
+    setze({ termine: z.termine.filter((x) => x.id !== id) });
+    speichereCache();
+    return true;
+  } catch (err) {
+    melde((err as Error).message, 'fehler');
+    return false;
+  }
 }

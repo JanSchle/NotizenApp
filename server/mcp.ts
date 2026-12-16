@@ -40,7 +40,9 @@ import {
 import { MAPPEN, type Mappe } from '../shared/types.ts';
 import { parseWiederholung, pruefeWiederholung, wiederholungText, type Wiederholung } from '../shared/wiederholung.ts';
 import { ALLTAG } from './alltag/index.ts';
-import { mitAbweichung, naechsterTermin, pruefeAbweichung, pruefeRegeltermin, regelText, type Regeltermin } from '../shared/termin.ts';
+import { naechsterTermin, regelText } from '../shared/termin.ts';
+import type { Termin } from '../shared/types.ts';
+import { listeTermine } from './alltag/termine.ts';
 
 export const MCP_PFAD = '/roboter';
 
@@ -328,68 +330,17 @@ const S = {
     description: 'Runde (z. B. Weekly Führungskräfte): Mitglieder als Namen, Kürzel oder IDs vorhandener Personen (keine Runden); [] oder null = einzelne Person',
   },
   anrede: { type: 'string', enum: ['du', 'sie'], description: 'Anrede im Nachhak-Text, Standard du' },
-  termin: {
-    type: ['string', 'object', 'null'],
-    description:
-      'Regeltermin (1:1, Jour fixe, Weekly): Kurzform wie "mi 13:00" oder "do 9:30 alle 2 wochen", oder Objekt {wochentag 1–7, uhrzeit HH:MM, alle 1|2}; null entfernt ihn. Bestehende Abweichungen bleiben erhalten.',
-  },
-  termin_woche: {
-    type: ['object', 'null'],
-    description:
-      'Abweichung vom Regeltermin für eine Woche: {woche: ein Datum in der Woche (YYYY-MM-DD oder Kurzform), datum?: anderer Tag derselben Woche, uhrzeit?: HH:MM, ausfall?: true, zuruecksetzen?: true}',
-  },
 };
 
-const TAG_KURZ: Record<string, number> = { mo: 1, di: 2, mi: 3, do: 4, fr: 5, sa: 6, so: 7 };
-
-/** Regeltermin aus Kurzform („mi 13:00“, „Mittwoch 13 Uhr alle 2 Wochen“) oder Objekt; null entfernt. */
-function terminArg(args: Args, alt: Regeltermin | null | undefined): Regeltermin | null | undefined {
-  const v = args.termin;
-  if (v === undefined) return undefined;
-  if (v === null || v === '') return null;
-  let roh: unknown = v;
-  if (typeof v === 'string') {
-    const s = v.toLowerCase();
-    const tag = /\b(mo|di|mi|do|fr|sa|so)[a-z]*\b/.exec(s);
-    const zeit = /\b(\d{1,2})(?:[:.](\d{2}))?\s*(?:uhr)?\b/.exec(s.replace(/\b(mo|di|mi|do|fr|sa|so)[a-z]*\b/, ''));
-    if (!tag || !zeit) throw new Fehler(400, `termin: „${v}“ nicht erkannt, z. B. "mi 13:00"`);
-    roh = { wochentag: TAG_KURZ[tag[1]], uhrzeit: `${zeit[1]}:${zeit[2] ?? '00'}`, alle: /alle\s*2|14[-\s]?täg|zweiwöch/.test(s) ? 2 : 1 };
-  }
-  try {
-    const neu = pruefeRegeltermin(roh);
-    return alt?.abweichungen ? { ...neu, abweichungen: alt.abweichungen } : neu;
-  } catch (err) {
-    throw new Fehler(400, (err as Error).message);
-  }
-}
-
-/** Abweichung für eine Woche anwenden (termin_woche); braucht einen Regeltermin. */
-function terminWoche(args: Args, t: Regeltermin | null | undefined, tag: string): Regeltermin | undefined {
-  const v = args.termin_woche;
-  if (v === undefined || v === null) return undefined;
-  if (!t) throw new Fehler(400, 'termin_woche: die Person hat keinen Regeltermin; zuerst termin setzen');
-  if (typeof v !== 'object' || Array.isArray(v)) throw new Fehler(400, 'termin_woche: Objekt erwartet');
-  const a = v as Args;
-  const woche = datum(a, 'woche', tag);
-  if (!woche) throw new Fehler(400, 'termin_woche.woche: Datum in der betroffenen Woche angeben');
-  if (a.zuruecksetzen === true) return mitAbweichung(t, woche, null);
-  const tagNeu = datum(a, 'datum', tag) ?? undefined;
-  try {
-    return mitAbweichung(t, woche, pruefeAbweichung(wochenStart(woche), { datum: tagNeu, uhrzeit: a.uhrzeit, ausfall: a.ausfall }));
-  } catch (err) {
-    throw new Fehler(400, (err as Error).message);
-  }
-}
-
-/** Regeltermin für die Antwort: Regel als Text, nächster Termin, Abweichungen ab heute. */
-function terminInfo(p: Person, tag: string): Record<string, unknown> {
-  if (!p.termin) return {};
-  const n = naechsterTermin(p.termin, tag);
-  const abw = Object.entries(p.termin.abweichungen ?? {}).filter(([w]) => w >= wochenStart(tag));
+/** Regeltermine einer Person (eigene Tabelle, Werkzeug termine): nur Regel und nächstes Vorkommen. */
+function terminInfo(termine: Termin[], p: Person, tag: string): Record<string, unknown> {
+  const eigene = termine.filter((t) => t.person_id === p.id && t.aktiv);
+  if (!eigene.length) return {};
   return {
-    termin: regelText(p.termin),
-    ...(n ? { naechster_termin: { datum: n.datum, uhrzeit: n.uhrzeit, ...(n.abweichend ? { verschoben: true } : {}) } } : {}),
-    ...(abw.length ? { termin_abweichungen: Object.fromEntries(abw) } : {}),
+    termine: eigene.map((t) => {
+      const n = naechsterTermin(t.regel, tag);
+      return { id: t.id, regel: regelText(t.regel), ...(n ? { naechster: `${n.datum} ${n.uhrzeit}` } : {}) };
+    }),
   };
 }
 
@@ -966,6 +917,7 @@ const WERKZEUGE: Werkzeug[] = [
       const rl = repo.rollen(c.k);
       const aktiv = repo.listeAufgaben(c.k, { status: 'aktiv' });
       const alle = repo.listePersonen(c.k);
+      const termine = listeTermine(c.k);
       return alle
         .filter((p) => p.aktiv || args.inaktive === true)
         .map((p) => ({
@@ -981,7 +933,7 @@ const WERKZEUGE: Werkzeug[] = [
           ...(p.benutzer_id != null ? { app_benutzer: p.benutzer_name, zuweisbar: p.zuweisbar === true } : {}),
           ...(istRunde(p) ? { runde: true, mitglieder: (p.mitglieder ?? []).map((m) => alle.find((x) => x.id === m)?.name ?? `#${m}`) } : {}),
           ...(p.anrede === 'sie' ? { anrede: 'sie' } : {}),
-          ...terminInfo(p, heute()),
+          ...terminInfo(termine, p, heute()),
         }));
     },
   },
@@ -1000,7 +952,6 @@ const WERKZEUGE: Werkzeug[] = [
         bereich: { type: 'string', description: 'optional, z. B. Abteilung oder Firma' },
         mitglieder: S.mitglieder,
         anrede: S.anrede,
-        termin: S.termin,
       },
       ['name'],
     ),
@@ -1018,18 +969,15 @@ const WERKZEUGE: Werkzeug[] = [
         bereich: text(args, 'bereich', 100),
         ...(mitglieder !== undefined ? { mitglieder } : {}),
         ...(anrede !== undefined ? { anrede } : {}),
-        ...(args.termin !== undefined ? { termin: terminArg(args, null) } : {}),
       });
-      return {
-        angelegt: { id: p.id, name: p.name, beziehung: p.beziehung, kuerzel: p.kuerzel || null, bereich: p.bereich || null, ...rundeInfo(c, p), ...terminInfo(p, heute()) },
-      };
+      return { angelegt: { id: p.id, name: p.name, beziehung: p.beziehung, kuerzel: p.kuerzel || null, bereich: p.bereich || null, ...rundeInfo(c, p) } };
     },
   },
   {
     name: 'person_aendern',
     title: 'Person ändern',
     description:
-      'Ändert Name, Beziehung, Kürzel, Bereich, Anrede (du/sie) oder Mitglieder einer Person bzw. Runde oder deaktiviert sie (aktiv=false). mitglieder ersetzt die Liste; [] oder null macht aus der Runde wieder eine einzelne Person. Deaktivierte Personen bleiben an ihren Aufgaben erhalten. Mit benutzer wird die Person mit einem App-Benutzer (Kollege mit eigenem Konto) verknüpft, damit sich Aufgaben in seine App zuweisen lassen; gesucht wird nach dem Anzeigenamen, nur unter Kollegen, die Zuweisungen empfangen. null löst die Verknüpfung. termin setzt den Regeltermin (z. B. "mi 13:00" für ein Weekly); termin_woche verschiebt ihn für eine einzelne Woche, lässt ihn ausfallen oder setzt die Woche zurück.',
+      'Ändert Name, Beziehung, Kürzel, Bereich, Anrede (du/sie) oder Mitglieder einer Person bzw. Runde oder deaktiviert sie (aktiv=false). mitglieder ersetzt die Liste; [] oder null macht aus der Runde wieder eine einzelne Person. Deaktivierte Personen bleiben an ihren Aufgaben erhalten. Mit benutzer wird die Person mit einem App-Benutzer (Kollege mit eigenem Konto) verknüpft, damit sich Aufgaben in seine App zuweisen lassen; gesucht wird nach dem Anzeigenamen, nur unter Kollegen, die Zuweisungen empfangen. null löst die Verknüpfung. Regeltermine (Weekly, Jour fixe) pflegen termin_anlegen und termin_aendern.',
     recht: 'schreiben',
     schreibend: true,
     inputSchema: obj(
@@ -1043,8 +991,6 @@ const WERKZEUGE: Werkzeug[] = [
         benutzer: { type: ['string', 'null'], description: 'Anzeigename des App-Benutzers zum Verknüpfen (mindestens 2 Zeichen, muss eindeutig sein); null löst die Verknüpfung' },
         mitglieder: S.mitglieder,
         anrede: S.anrede,
-        termin: S.termin,
-        termin_woche: S.termin_woche,
       },
       ['person'],
     ),
@@ -1068,10 +1014,6 @@ const WERKZEUGE: Werkzeug[] = [
       if (mitglieder !== undefined) teil.mitglieder = mitglieder;
       const anrede = anredeArg(args);
       if (anrede !== undefined) teil.anrede = anrede;
-      const termin = terminArg(args, p.termin);
-      if (termin !== undefined) teil.termin = termin;
-      const woche = terminWoche(args, termin !== undefined ? termin : p.termin, heute());
-      if (woche !== undefined) teil.termin = woche;
       if (!Object.keys(teil).length) throw new Fehler(400, 'Nichts zu ändern');
       const neu = repo.aenderePerson(c.k, p.id, teil);
       return {
@@ -1085,7 +1027,6 @@ const WERKZEUGE: Werkzeug[] = [
           app_benutzer: neu.benutzer_id != null ? neu.benutzer_name : null,
           anrede: neu.anrede ?? 'du',
           ...rundeInfo(c, neu),
-          ...terminInfo(neu, heute()),
         },
       };
     },

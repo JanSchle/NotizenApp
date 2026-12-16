@@ -54,10 +54,12 @@ interface Inhalt {
   gespraeche?: Zeile[];
   /** ab Schema 8: Personalakte (Titel und Text verschlüsselt); fehlt in älteren Sicherungen */
   personalakte?: Zeile[];
+  /** ab Schema 10: Regeltermine (Titel verschlüsselt, Regel als JSON); fehlt in älteren Sicherungen */
+  termine?: Zeile[];
 }
 
 /** Teile, die erst spätere Schemas kennen und in älteren Sicherungen fehlen dürfen */
-const OPTIONAL = new Set(['aufgaben_personen', 'abhaengigkeiten', 'gespraeche', 'personalakte']);
+const OPTIONAL = new Set(['aufgaben_personen', 'abhaengigkeiten', 'gespraeche', 'personalakte', 'termine']);
 
 const aad = (userId: number, erstellt: string) => `sicherung:v${VERSION}:${userId}:${erstellt}`;
 
@@ -94,6 +96,7 @@ function lies(k: Kontext): Inhalt {
       .all(k.userId) as Zeile[],
     gespraeche: db.prepare(`SELECT ${ohne('gespraeche', ['user_id'])} FROM gespraeche x WHERE x.user_id = ? ORDER BY x.id`).all(k.userId) as Zeile[],
     personalakte: db.prepare(`SELECT ${ohne('personalakte', ['user_id'])} FROM personalakte x WHERE x.user_id = ? ORDER BY x.id`).all(k.userId) as Zeile[],
+    termine: db.prepare(`SELECT ${ohne('termine', ['user_id'])} FROM termine x WHERE x.user_id = ? ORDER BY x.id`).all(k.userId) as Zeile[],
   };
 }
 
@@ -132,7 +135,7 @@ function oeffne(k: Kontext, datei: unknown): { kopf: SicherungsDatei; inhalt: In
   } catch {
     throw new Fehler(400, 'Sicherung gehört zu einem anderen Benutzer oder Server oder ist beschädigt');
   }
-  for (const teil of ['personen', 'aufgaben', 'eintraege', 'einstellungen', 'aufgaben_personen', 'abhaengigkeiten', 'gespraeche', 'personalakte'] as const) {
+  for (const teil of ['personen', 'aufgaben', 'eintraege', 'einstellungen', 'aufgaben_personen', 'abhaengigkeiten', 'gespraeche', 'personalakte', 'termine'] as const) {
     const liste = inhalt?.[teil];
     // spätere Teile (Verknüpfungen ab Schema 6, Gespräche und Personalakte ab Schema 8) fehlen in älteren Sicherungen
     if (liste === undefined && OPTIONAL.has(teil)) continue;
@@ -179,6 +182,7 @@ export function spieleSicherungEin(k: Kontext, datei: unknown): Pruefung {
     loeseKonto(k);
     db.prepare('DELETE FROM gespraeche WHERE user_id = ?').run(k.userId);
     db.prepare('DELETE FROM personalakte WHERE user_id = ?').run(k.userId);
+    db.prepare('DELETE FROM termine WHERE user_id = ?').run(k.userId);
     db.prepare('DELETE FROM entries WHERE task_id IN (SELECT id FROM tasks WHERE user_id = ?)').run(k.userId);
     db.prepare('DELETE FROM tasks WHERE user_id = ?').run(k.userId);
     db.prepare('DELETE FROM persons WHERE user_id = ?').run(k.userId);
@@ -258,6 +262,12 @@ export function spieleSicherungEin(k: Kontext, datei: unknown): Pruefung {
     for (const e of inhalt.personalakte ?? []) {
       const p = person(e.person_id);
       if (p != null) einfuegen('personalakte', e, ['id', 'user_id'], { user_id: k.userId, person_id: p });
+    }
+    for (const t of inhalt.termine ?? []) einfuegen('termine', t, ['id', 'user_id'], { user_id: k.userId, person_id: person(t.person_id) });
+    // ältere Sicherungen (Schema 9) trugen den Regeltermin an der Person: als eigenen Termin übernehmen
+    for (const p of inhalt.personen) {
+      if (typeof p.termin === 'string' && p.termin && person(p.id) != null && !(inhalt.termine ?? []).length)
+        db.prepare('INSERT INTO termine(user_id, person_id, regel) VALUES (?, ?, ?)').run(k.userId, person(p.id), p.termin);
     }
     const setze = db.prepare('INSERT INTO settings(user_id, key, value) VALUES (?, ?, ?)');
     for (const s of inhalt.einstellungen) if (typeof s.key === 'string' && typeof s.value === 'string') setze.run(k.userId, s.key, s.value);

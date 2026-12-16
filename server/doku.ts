@@ -22,6 +22,7 @@ export const DOKUMENTE: DokuEintrag[] = [
   // Funktionen (je eine Seite; in den Einstellungen ein- und ausschaltbar, siehe shared/funktionen.ts)
   { id: 'f-nachhaken', titel: 'Sammel-Nachhaken', datei: 'docs/funktionen/nachhaken.md', admin: false },
   { id: 'f-gespraech', titel: 'Gesprächsmodus und Runden', datei: 'docs/funktionen/gespraech.md', admin: false },
+  { id: 'f-termine', titel: 'Regeltermine', datei: 'docs/funktionen/termine.md', admin: false },
   { id: 'f-chefmappe', titel: 'Chef-Mappe', datei: 'docs/funktionen/chefmappe.md', admin: false },
   { id: 'f-wiederholung', titel: 'Wiederkehrende Aufgaben', datei: 'docs/funktionen/wiederholung.md', admin: false },
   { id: 'f-wochenplanung', titel: 'Wochenplanung', datei: 'docs/funktionen/wochenplanung.md', admin: false },

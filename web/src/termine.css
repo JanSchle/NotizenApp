@@ -1,0 +1,36 @@
+/* Regeltermine (Bereich „Termine“, Heute) */
+.termin-karte {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+  background: var(--flaeche);
+}
+.termin-karte .termin-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.termin-karte strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.termin-pausiert {
+  opacity: 0.65;
+}
+.termin-zeit {
+  max-width: 140px;
+}
+.termin-rhythmus {
+  align-self: flex-end;
+}
+.woche-wahl {
+  align-items: center;
+}

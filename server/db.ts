@@ -356,6 +356,25 @@ const MIGRATIONEN: string[] = [
   `
   ALTER TABLE persons ADD COLUMN termin TEXT;
   `,
+  // 10: Regeltermine als eigene Einträge statt an der Person: optional mit Person oder Runde (Agenda,
+  // Gesprächsmodus), Titel verschlüsselt (leer = Name der Person), Regel als JSON im Klartext,
+  // ausgeblendet_am = von „Heute“ von Hand entfernt an diesem Tag. Vorhandene Termine werden übernommen.
+  `
+  CREATE TABLE termine (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    person_id INTEGER REFERENCES persons(id) ON DELETE SET NULL,
+    titel TEXT,
+    regel TEXT NOT NULL,
+    aktiv INTEGER NOT NULL DEFAULT 1,
+    ausgeblendet_am TEXT,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE INDEX termine_user ON termine(user_id);
+  INSERT INTO termine(user_id, person_id, regel) SELECT user_id, id, termin FROM persons WHERE termin IS NOT NULL AND termin != '';
+  ALTER TABLE persons DROP COLUMN termin;
+  `,
 ];
 
 export type DB = DatabaseSync;

@@ -38,6 +38,8 @@ Rounds contain only individual people, no other rounds. Someone who is a member 
    - or choose a new follow-up date and tap **Läuft weiter** (still in progress). The status goes into the history.
 7. **Neue Aufgaben und Zusagen** (new tasks and commitments): The input field is prefilled with the person (`>Martina `). The buttons above it quickly insert `>Name` for a member, **Ich** (me) for a task of your own or `+Name` for a topic for next time.
 8. **Freie Notizen** (free notes) for everything else.
+
+   In wide windows (Mac, iPad in landscape) the meeting mode uses the full width: the agenda and delegated items on the left, **Neue Aufgaben und Zusagen** and **Freie Notizen** on the right. The right column stays in place while you scroll, so you do not have to scroll down to capture something. On the iPhone everything is stacked.
 9. Tap **Beenden** (end, at the top) or **Gespräch beenden und Protokoll speichern** (end meeting and save minutes, at the bottom). The minutes are saved and shown as text. **Protokoll kopieren** (copy minutes) lets you paste them into Teams, Outlook or OneNote.
 
 **Reloading is not a problem:** While the meeting is running, the draft (notes, what has been covered) is stored on your device. If you close the app or reload, you continue exactly where you left off. **Gespräch verwerfen** (discard meeting) deletes the draft. Whatever you have already changed on tasks stays changed.
@@ -54,12 +56,7 @@ The minutes contain:
 - new tasks and commitments with the people responsible
 - notes
 
-### Regular meeting time (e.g. weekly on Wednesdays at 13:00)
-
-1. Open the person or round → gear icon → **Regeltermin** (regular meeting time): weekday and time, optionally „alle 2 Wochen“ (every 2 weeks). This also works for one-on-ones and the Jour fixe.
-2. The person detail then shows, for example, „Weekly mittwochs 13:00 · nächster: Mi 16.12., 13:00“ (weekly Wednesdays 13:00 · next: Wed 16 Dec, 13:00).
-3. **Woche anpassen** (adjust week): Move a single meeting to another day of the same week or another time, or choose **Fällt diese Woche aus** (cancelled this week). The rule stays; „Wie üblich“ (as usual) undoes the change.
-4. On the day of the meeting it appears on **Heute** (Today) under „Termine heute“ (meetings today), with the number of topics and the buttons **Agenda** and **Starten** (start).
+**When is the weekly?** Recurring meetings such as a weekly, the Jour fixe or one-on-ones are managed in their own area **Termine** (meetings), see [Regular meetings](regular-meetings.md). If a meeting is linked to the person or round, you start the meeting mode on that day straight from **Heute** (Today).
 
 ## Examples
 
@@ -99,8 +96,7 @@ The minutes contain:
   - `POST /api/gespraeche` with `{"person_id", "beginn", "ende", "protokoll": {titel, teilnehmer, besprochen, vertagt, stand, neu, notizen}}`
   - `DELETE /api/gespraeche/{id}`
   - Rounds: `POST /api/personen` or `PATCH /api/personen/{id}` with `mitglieder` (list of person IDs) and `anrede` (`du` or `sie`)
-  - Regular meeting time: `PATCH /api/personen/{id}` with `termin: {wochentag: 1–7, uhrzeit: "13:00", alle?: 2, abweichungen?: {"<Monday of the week>": {datum?, uhrzeit?, ausfall?}}}`; `null` removes it
-- MCP, regular meeting time: `person_aendern` with `termin: "mi 13:00"` and, for a single week, `termin_woche: {woche: "2026-12-23", uhrzeit: "10:00"}` (or `ausfall: true`, `zuruecksetzen: true`); `personen` shows the rule and the next meeting
+  - Regular meetings: separate routes `/api/termine`, see [Regular meetings](regular-meetings.md)
 - MCP:
   - `gespraech_vorbereiten` (read): agenda of a person or round with topics, members' topics, delegated items including follow-up status, the briefing folder for your manager, and the last meeting. Example: "Prepare my weekly."
   - `gespraeche` (read): minutes with ready-to-copy text

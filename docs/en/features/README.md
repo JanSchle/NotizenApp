@@ -15,6 +15,7 @@ The app's interface is in German. These pages keep the German labels so you can 
 | [Prompts for Copilot](copilot-prompts.md) (Prompts für Copilot) | Templates for Microsoft 365 Copilot to pick up tasks from Teams and Outlook, which Claude then matches against your tasks. |
 | [Bulk follow-up](follow-up.md) (Sammel-Nachhaken) | One ready-made follow-up text per person for Teams or Outlook, recorded as "followed up" in one go. |
 | [Meeting mode and rounds](meetings.md) (Gesprächsmodus und Runden) | Run one-on-ones, the Jour fixe (regular one-on-one with your manager) and group meetings such as a weekly live, with minutes at the end. |
+| [Regular meetings](regular-meetings.md) (Regeltermine) | Recurring meetings such as a weekly or the Jour fixe in their own area **Termine**, adjustable per week, shown on „Heute“ (Today). |
 | [Briefing folder](briefing-folder.md) (Chef-Mappe) | Sorts your topics for your manager into for decision, escalate and for information. |
 | [Recurring tasks](recurring.md) (Wiederkehrende Aufgaben) | Tasks that create their next occurrence by themselves when you complete them. |
 | [Weekly planning](weekly-planning.md) (Wochenplanung) | A guided 15 minutes at the start or end of the week. |

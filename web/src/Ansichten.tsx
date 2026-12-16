@@ -46,7 +46,9 @@ export function Heute({ onTagesabschluss }: { onTagesabschluss: () => void }) {
 
       <NeuZugewiesen />
 
-      <HeuteTermine />
+      <WennFunktion f="termine">
+        <HeuteTermine />
+      </WennFunktion>
 
       <WennFunktion f="wochenplanung">
         <WochenplanungHinweis />

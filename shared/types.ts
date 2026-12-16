@@ -73,9 +73,24 @@ export interface Person {
   mitglieder?: number[];
   /** Anrede im Nachhak-Text */
   anrede?: 'du' | 'sie';
-  /** Regeltermin (1:1, Jour fixe, Weekly …), je Woche anpassbar; null = keiner */
-  termin?: Regeltermin | null;
 }
+
+/**
+ * Regeltermin als eigener Eintrag (z. B. Weekly mittwochs 13:00, Jour fixe donnerstags 9:30),
+ * je Woche anpassbar. Optional mit Person oder Runde: dann gibt es Agenda und Gesprächsmodus.
+ */
+export interface Termin {
+  id: number;
+  /** eigener Titel; leer = Name der Person bzw. Runde */
+  titel: string;
+  person_id: number | null;
+  regel: Regeltermin;
+  aktiv: boolean;
+  /** an diesem Tag von Hand von „Heute“ entfernt (YYYY-MM-DD) */
+  ausgeblendet_am: string | null;
+}
+
+export const MAX_TERMINE = 50;
 
 export const istRunde = (p: Pick<Person, 'mitglieder'>): boolean => (p.mitglieder?.length ?? 0) > 0;
 export const MAX_MITGLIEDER = 30;

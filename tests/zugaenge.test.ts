@@ -298,17 +298,21 @@ test('MCP tools/list richtet sich nach den Rechten, schreibende Werkzeuge sind g
     'personen',
     'scans_status',
     'tagesueberblick',
+    'termine',
     'wartet_auf',
     'wochenplanung',
     'wochenrueckblick',
     'zuweisungen',
   ]);
   const alle = (await mcp(tokens.schreiben, 'tools/list')).daten.result.tools;
-  // lesende und schreibende; die schreibenden der Alltagsmodule: nachgehakt, gespraech_protokoll_speichern, personalakte_eintrag
-  assert.equal(alle.length, lesen.length + 15);
+  // lesende und schreibende; die schreibenden der Alltagsmodule: nachgehakt, gespraech_protokoll_speichern, personalakte_eintrag, termin_*
+  assert.equal(alle.length, lesen.length + 18);
   for (const t of alle) {
     assert.equal(t.inputSchema.type, 'object');
     const schreibt = [
+      'termin_anlegen',
+      'termin_aendern',
+      'termin_loeschen',
       'nachgehakt',
       'gespraech_protokoll_speichern',
       'personalakte_eintrag',
@@ -427,7 +431,7 @@ test('stdio-Einstieg reicht JSON-RPC an den MCP-Pfad weiter', async () => {
   await new Promise((ok) => kind.once('exit', ok));
   const nachId = new Map(antworten.map((a) => [a.id, a]));
   assert.equal(nachId.get(1).result.serverInfo.name, 'aufgaben');
-  assert.equal(nachId.get(2).result.tools.length, 19); // nur lesende (Token mit Recht „lesen“)
+  assert.equal(nachId.get(2).result.tools.length, 20); // nur lesende (Token mit Recht „lesen“)
 });
 
 test('stdio-Einstieg: ungültiges Token wird als JSON-RPC-Fehler gemeldet', async () => {
