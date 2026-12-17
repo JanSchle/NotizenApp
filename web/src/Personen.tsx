@@ -5,6 +5,7 @@ import { GespraechStarten, RundeAbschnitt } from './Gespraech.tsx';
 import { PersonNachhaken } from './Nachhaken.tsx';
 import { ChefMappeAbschnitt } from './ChefMappe.tsx';
 import { PersonalakteAbschnitt } from './Personalakte.tsx';
+import { ZielkartenAbschnitt } from './Zielkarten.tsx';
 import { useState } from 'react';
 import type { Beziehung, Person } from '../../shared/types.ts';
 import { BEZIEHUNGEN, istRunde, MAX_MITGLIEDER } from '../../shared/types.ts';
@@ -282,6 +283,12 @@ export function PersonDetail({ id }: { id: number }) {
       <WennFunktion f="personalakte">
         <PersonalakteAbschnitt p={p} />
       </WennFunktion>
+
+      {p.beziehung === 'mitarbeiter' && !runde && (
+        <WennFunktion f="zielkarten">
+          <ZielkartenAbschnitt p={p} />
+        </WennFunktion>
+      )}
 
       <AppBenutzerVerknuepfung p={p} />
 

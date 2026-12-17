@@ -19,6 +19,8 @@ import { Wochenplanung } from './Wochenplanung.tsx';
 import { GespraechSeite } from './Gespraech.tsx';
 import { PushGeraet } from './Push.tsx';
 import { TermineSeite } from './Termin.tsx';
+import { ZielkarteSeite, ZielkartenSeite } from './Zielkarten.tsx';
+import { ZielkarteDruck } from './ZielkarteDruck.tsx';
 import { Heute, Rollen, WartetAuf } from './Ansichten.tsx';
 import { PersonDetail, PersonenListe } from './Personen.tsx';
 import { Tagesabschluss, Woche } from './Rituale.tsx';
@@ -62,6 +64,7 @@ const NAV = [
   { pfad: '/kalender', name: 'Kalender', icon: 'kalender' },
   { pfad: '/dashboards', name: 'Dashboards', icon: 'dashboard' },
   { pfad: '/termine', name: 'Termine', icon: 'uhr' },
+  { pfad: '/zielkarten', name: 'Zielkarten', icon: 'ziel' },
   { pfad: '/wartet', name: 'Wartet auf', icon: 'warten' },
   { pfad: '/rollen', name: 'Rollen', icon: 'rollen' },
   { pfad: '/personen', name: 'Personen', icon: 'personen' },
@@ -102,6 +105,7 @@ export function App() {
 
   const teile = pfad.split('/').filter(Boolean);
   if (teile[0] === 'karte') return <Karte />; // druckfertig, ohne App-Rahmen
+  if (teile[0] === 'zielkarten' && teile[2] === 'druck' && /^\d+$/.test(teile[1] ?? '')) return <ZielkarteDruck id={Number(teile[1])} />; // ohne App-Rahmen
   let inhalt;
   switch (teile[0]) {
     case 'kanban':
@@ -145,6 +149,9 @@ export function App() {
       break;
     case 'termine':
       inhalt = <TermineSeite />;
+      break;
+    case 'zielkarten':
+      inhalt = /^\d+$/.test(teile[1] ?? '') ? <ZielkarteSeite id={Number(teile[1])} /> : <ZielkartenSeite />;
       break;
     case 'wochenplanung':
       inhalt = <Wochenplanung />;

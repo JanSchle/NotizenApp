@@ -375,6 +375,62 @@ const MIGRATIONEN: string[] = [
   INSERT INTO termine(user_id, person_id, regel) SELECT user_id, id, termin FROM persons WHERE termin IS NOT NULL AND termin != '';
   ALTER TABLE persons DROP COLUMN termin;
   `,
+  // 11: Modul „Zielkarten“ (Zielvereinbarung je Mitarbeiter und Zeitraum mit Zielen, Nachweisen und Verlauf).
+  // Im Klartext nur, was zum Suchen, Sortieren und Prüfen nötig ist (Zeitraum, Status, Nummer, Herkunft,
+  // Bestätigung); alle Inhalte als JSON in „inhalt“, verschlüsselt mit dem Datenschlüssel des Benutzers
+  // (AAD „<tabelle>.inhalt:<userId>“). Berechnete Werte werden nie gespeichert, außer dem beim Abschluss
+  // festgeschriebenen Gesamtergebnis (im Inhalt der Zielkarte).
+  `
+  CREATE TABLE zielkarten (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    person_id INTEGER NOT NULL REFERENCES persons(id) ON DELETE CASCADE,
+    zeitraum_von TEXT NOT NULL,
+    zeitraum_bis TEXT NOT NULL,
+    stand_per TEXT,
+    status TEXT NOT NULL DEFAULT 'entwurf' CHECK (status IN ('entwurf','vereinbart','abgeschlossen')),
+    vereinbart_am TEXT,
+    abgeschlossen_am TEXT,
+    inhalt TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    UNIQUE (user_id, person_id, zeitraum_von)
+  );
+  CREATE INDEX zielkarten_user ON zielkarten(user_id, zeitraum_von);
+
+  CREATE TABLE ziele (
+    id INTEGER PRIMARY KEY,
+    zielkarte_id INTEGER NOT NULL REFERENCES zielkarten(id) ON DELETE CASCADE,
+    nr INTEGER NOT NULL CHECK (nr BETWEEN 1 AND 8),
+    inhalt TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    UNIQUE (zielkarte_id, nr)
+  );
+
+  CREATE TABLE ziel_nachweise (
+    id INTEGER PRIMARY KEY,
+    ziel_id INTEGER NOT NULL REFERENCES ziele(id) ON DELETE CASCADE,
+    herkunft TEXT NOT NULL CHECK (herkunft IN ('fakt_eigen','fakt_system','ki_vorschlag')),
+    bestaetigt INTEGER CHECK (bestaetigt IS NULL OR bestaetigt IN (0, 1)),
+    inhalt TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE INDEX ziel_nachweise_ziel ON ziel_nachweise(ziel_id);
+
+  CREATE TABLE ziel_verlauf (
+    id INTEGER PRIMARY KEY,
+    zielkarte_id INTEGER NOT NULL REFERENCES zielkarten(id) ON DELETE CASCADE,
+    ziel_id INTEGER REFERENCES ziele(id) ON DELETE SET NULL,
+    datum TEXT NOT NULL,
+    anlass TEXT NOT NULL CHECK (anlass IN ('zielvereinbarung','jour_fixe','quartalsreview','halbjahresgespraech','zielanpassung','jahresabschluss')),
+    herkunft TEXT NOT NULL CHECK (herkunft IN ('fakt_eigen','fakt_system','ki_vorschlag')),
+    aufgabe_id INTEGER REFERENCES tasks(id) ON DELETE SET NULL,
+    inhalt TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE INDEX ziel_verlauf_karte ON ziel_verlauf(zielkarte_id, datum);
+  `,
 ];
 
 export type DB = DatabaseSync;

@@ -7,6 +7,10 @@ import type { DashboardVorlage } from '../../shared/dashboard.ts';
 import { api, ApiFehler, melde, useZustand } from './store.ts';
 import { ProtokollListe, RollenEditor, zeit, type ProtokollEintrag } from './Konto.tsx';
 import { Abschnitt, Icon } from './ui.tsx';
+import { useFunktion } from './funktionen.tsx';
+import type { BibliotheksZiel, PunkteArt, Stammdaten } from '../../shared/zielkarten.ts';
+import { ladeStammdaten, speichereStammdaten } from './zielkarten-api.ts';
+import './zielkarten.css';
 
 interface KontoZeile {
   id: number;
@@ -583,7 +587,180 @@ function GlobaleEinstellungen({ admin }: { admin: AdminApi }) {
         <RollenEditor start={g.rollen_vorlage} onSpeichern={async (r) => speichern({ rollen_vorlage: r })} />
       </Abschnitt>
       <DashboardVorlagen admin={admin} />
+      <ZielkartenStammdaten />
     </>
+  );
+}
+
+/** Zielkarten: Bereiche, Punktekatalog und Zielbibliothek, global für alle Benutzer (enthalten keine Personendaten). */
+function ZielkartenStammdaten() {
+  const an = useFunktion('zielkarten');
+  const [s, setS] = useState<Stammdaten | null>(null);
+  const [bereiche, setBereiche] = useState('');
+  // Punkte als Text, damit „1,5“ beim Tippen stehen bleibt
+  const [katalog, setKatalog] = useState<(Omit<PunkteArt, 'punkte'> & { punkte: string })[]>([]);
+  const [bibliothek, setBibliothek] = useState('');
+  const [fehler, setFehler] = useState('');
+  const [laeuft, setLaeuft] = useState(false);
+  const uebernehmen = (x: Stammdaten) => {
+    setS(x);
+    setBereiche(x.bereiche.join('\n'));
+    setKatalog(x.punktekatalog.map((p) => ({ ...p, punkte: String(p.punkte).replace('.', ',') })));
+    setBibliothek(JSON.stringify(x.zielbibliothek, null, 2));
+  };
+  useEffect(() => {
+    if (an) ladeStammdaten().then(uebernehmen).catch((err) => setFehler((err as Error).message));
+  }, [an]);
+
+  const titel = 'Zielkarten-Stammdaten';
+  if (!an)
+    return (
+      <Abschnitt titel={titel}>
+        <p className="hinweis">Die Funktion Zielkarten ist in deinem Konto ausgeschaltet. Zum Pflegen unter Einstellungen → Funktionen einschalten.</p>
+      </Abschnitt>
+    );
+  if (!s)
+    return (
+      <Abschnitt titel={titel}>
+        <p className="hinweis">{fehler || 'Lädt …'}</p>
+      </Abschnitt>
+    );
+
+  /** Zielbibliothek prüfen: Liste von Zielen mit Bereich, Ziel und Zieltyp menge/stufe. */
+  const pruefeBibliothek = (): BibliotheksZiel[] | string => {
+    let daten: unknown;
+    try {
+      daten = JSON.parse(bibliothek || '[]');
+    } catch (err) {
+      return `Zielbibliothek ist kein gültiges JSON: ${(err as Error).message}`;
+    }
+    if (!Array.isArray(daten)) return 'Die Zielbibliothek muss eine Liste sein: [ { … }, { … } ].';
+    const text = ['bereich', 'ziel', 'messgroesse_nachweis', 'zielwert_beispiel', 'stufe_120', 'stufe_100', 'stufe_50'] as const;
+    const liste: BibliotheksZiel[] = [];
+    for (const [i, x] of daten.entries()) {
+      if (!x || typeof x !== 'object') return `Eintrag ${i + 1} ist kein Objekt.`;
+      const o = x as Record<string, unknown>;
+      if (typeof o.ziel !== 'string' || !o.ziel.trim()) return `Eintrag ${i + 1}: „ziel“ fehlt.`;
+      if (o.zieltyp !== 'menge' && o.zieltyp !== 'stufe') return `Eintrag ${i + 1}: „zieltyp“ muss "menge" oder "stufe" sein.`;
+      for (const f of text) if (o[f] !== undefined && typeof o[f] !== 'string') return `Eintrag ${i + 1}: „${f}“ muss Text sein.`;
+      liste.push({
+        bereich: String(o.bereich ?? ''),
+        ziel: o.ziel.trim(),
+        zieltyp: o.zieltyp,
+        messgroesse_nachweis: String(o.messgroesse_nachweis ?? ''),
+        zielwert_beispiel: String(o.zielwert_beispiel ?? ''),
+        stufe_120: String(o.stufe_120 ?? ''),
+        stufe_100: String(o.stufe_100 ?? ''),
+        stufe_50: String(o.stufe_50 ?? ''),
+      });
+    }
+    return liste;
+  };
+
+  const pruefen = (): Stammdaten | null => {
+    const bib = pruefeBibliothek();
+    if (typeof bib === 'string') {
+      setFehler(bib);
+      return null;
+    }
+    const arten: PunkteArt[] = katalog
+      .map((p) => ({ ...p, art: p.art.trim(), was_zaehlt: p.was_zaehlt.trim(), punkte: p.punkte.trim() ? Number(p.punkte.trim().replace(',', '.')) : Number.NaN }))
+      .filter((p) => p.art);
+    if (arten.some((p) => !Number.isFinite(p.punkte) || p.punkte < 0)) {
+      setFehler('Punkte im Katalog müssen Zahlen ab 0 sein.');
+      return null;
+    }
+    if (new Set(arten.map((p) => p.art.toLowerCase())).size !== arten.length) {
+      setFehler('Jede Art darf im Punktekatalog nur einmal vorkommen.');
+      return null;
+    }
+    setFehler('');
+    return { bereiche: [...new Set(bereiche.split('\n').map((b) => b.trim()).filter(Boolean))], punktekatalog: arten, zielbibliothek: bib };
+  };
+
+  const speichern = async () => {
+    const neu = pruefen();
+    if (!neu) return;
+    setLaeuft(true);
+    try {
+      uebernehmen(await speichereStammdaten(neu));
+      melde('Zielkarten-Stammdaten gespeichert');
+    } catch (err) {
+      setFehler((err as Error).message);
+    } finally {
+      setLaeuft(false);
+    }
+  };
+  const setzeArt = (i: number, teil: Partial<(typeof katalog)[number]>) => setKatalog(katalog.map((p, j) => (j === i ? { ...p, ...teil } : p)));
+
+  return (
+    <Abschnitt titel={titel} hinweis="Gelten für alle Benutzer. Ein geänderter Punktwert gilt nur für neue Nachweise, erfasste behalten ihren Wert.">
+      <div className="feld">
+        <label htmlFor="zk-st-bereiche">Bereiche (eine Zeile je Bereich)</label>
+        <textarea id="zk-st-bereiche" rows={6} value={bereiche} onChange={(e) => setBereiche(e.target.value)} />
+      </div>
+      <div className="feld">
+        <label>Punktekatalog</label>
+        <div className="zk-katalog-rahmen">
+          <table className="zk-katalog">
+            <thead>
+              <tr>
+                <th scope="col">Art</th>
+                <th scope="col">Punkte</th>
+                <th scope="col">Was zählt</th>
+                <th scope="col">Aktiv</th>
+                <th scope="col" aria-label="Entfernen" />
+              </tr>
+            </thead>
+            <tbody>
+              {katalog.map((p, i) => (
+                <tr key={i}>
+                  <td>
+                    <input aria-label={`Art ${i + 1}`} value={p.art} maxLength={120} onChange={(e) => setzeArt(i, { art: e.target.value })} />
+                  </td>
+                  <td className="zk-katalog-punkte">
+                    <input aria-label={`Punkte ${i + 1}`} inputMode="decimal" value={p.punkte} onChange={(e) => setzeArt(i, { punkte: e.target.value })} />
+                  </td>
+                  <td>
+                    <input aria-label={`Was zählt ${i + 1}`} value={p.was_zaehlt} maxLength={500} onChange={(e) => setzeArt(i, { was_zaehlt: e.target.value })} />
+                  </td>
+                  <td className="zk-mitte">
+                    <input type="checkbox" aria-label={`Art ${i + 1} aktiv`} checked={p.aktiv !== false} onChange={(e) => setzeArt(i, { aktiv: e.target.checked })} />
+                  </td>
+                  <td>
+                    <button className="icon-knopf leise" onClick={() => setKatalog(katalog.filter((_, j) => j !== i))} aria-label={`Art ${p.art || i + 1} entfernen`} title="Entfernen">
+                      <Icon name="papierkorb" gross={14} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <button className="knopf klein zk-katalog-neu" onClick={() => setKatalog([...katalog, { art: '', punkte: '1', was_zaehlt: '' }])}>
+          <Icon name="plus" gross={14} /> Art
+        </button>
+      </div>
+      <div className="feld">
+        <label htmlFor="zk-st-bib">Zielbibliothek (JSON)</label>
+        <textarea id="zk-st-bib" className="zk-json" rows={12} spellCheck={false} value={bibliothek} onChange={(e) => setBibliothek(e.target.value)} />
+        <span className="leise">
+          Liste von Zielen mit bereich, ziel, zieltyp ("menge" oder "stufe"), messgroesse_nachweis, zielwert_beispiel, stufe_120, stufe_100, stufe_50.
+        </span>
+      </div>
+      {fehler && <p className="fehlertext">{fehler}</p>}
+      <div className="knopf-gruppe umbruch">
+        <button className="knopf primaer" onClick={() => void speichern()} disabled={laeuft}>
+          Speichern
+        </button>
+        <button className="knopf" onClick={() => pruefen() && melde('Stammdaten sind gültig')}>
+          Prüfen
+        </button>
+        <button className="knopf text" onClick={() => uebernehmen(s)}>
+          Verwerfen
+        </button>
+      </div>
+    </Abschnitt>
   );
 }
 

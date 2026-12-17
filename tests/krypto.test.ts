@@ -83,7 +83,7 @@ test('Migration: Altbestand (Schema 1, Klartext) wird übernommen und verschlüs
     // Neuaufbau der Aufgaben-Tabelle (Migration 3) darf den Verlauf nicht per Kaskade löschen
     assert.deepEqual(listeEintraege(k, 1).map((e) => e.text), ['Alter Verlauf']);
     assert.deepEqual(rollen(k).map((r) => r.code), ['K', 'P', 'C', 'S', 'X'], 'Bestandskonto behält die fünf Rollen');
-    assert.equal((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 10);
+    assert.equal((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 11);
     assert.equal((db.prepare('PRAGMA foreign_keys').get() as { foreign_keys: number }).foreign_keys, 1);
     const roh = db.prepare('SELECT titel FROM tasks').get() as { titel: string };
     assert.match(roh.titel, /^v1:/);

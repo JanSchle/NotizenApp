@@ -56,10 +56,15 @@ interface Inhalt {
   personalakte?: Zeile[];
   /** ab Schema 10: Regeltermine (Titel verschlüsselt, Regel als JSON); fehlt in älteren Sicherungen */
   termine?: Zeile[];
+  /** ab Schema 11: Zielkarten mit Zielen, Nachweisen und Verlauf (Inhalte verschlüsselt); fehlen in älteren Sicherungen */
+  zielkarten?: Zeile[];
+  ziele?: Zeile[];
+  ziel_nachweise?: Zeile[];
+  ziel_verlauf?: Zeile[];
 }
 
 /** Teile, die erst spätere Schemas kennen und in älteren Sicherungen fehlen dürfen */
-const OPTIONAL = new Set(['aufgaben_personen', 'abhaengigkeiten', 'gespraeche', 'personalakte', 'termine']);
+const OPTIONAL = new Set(['aufgaben_personen', 'abhaengigkeiten', 'gespraeche', 'personalakte', 'termine', 'zielkarten', 'ziele', 'ziel_nachweise', 'ziel_verlauf']);
 
 const aad = (userId: number, erstellt: string) => `sicherung:v${VERSION}:${userId}:${erstellt}`;
 
@@ -97,6 +102,18 @@ function lies(k: Kontext): Inhalt {
     gespraeche: db.prepare(`SELECT ${ohne('gespraeche', ['user_id'])} FROM gespraeche x WHERE x.user_id = ? ORDER BY x.id`).all(k.userId) as Zeile[],
     personalakte: db.prepare(`SELECT ${ohne('personalakte', ['user_id'])} FROM personalakte x WHERE x.user_id = ? ORDER BY x.id`).all(k.userId) as Zeile[],
     termine: db.prepare(`SELECT ${ohne('termine', ['user_id'])} FROM termine x WHERE x.user_id = ? ORDER BY x.id`).all(k.userId) as Zeile[],
+    zielkarten: db.prepare(`SELECT ${ohne('zielkarten', ['user_id'])} FROM zielkarten x WHERE x.user_id = ? ORDER BY x.id`).all(k.userId) as Zeile[],
+    ziele: db
+      .prepare(`SELECT ${ohne('ziele', [])} FROM ziele x JOIN zielkarten c ON c.id = x.zielkarte_id WHERE c.user_id = ? ORDER BY x.id`)
+      .all(k.userId) as Zeile[],
+    ziel_nachweise: db
+      .prepare(
+        `SELECT ${ohne('ziel_nachweise', [])} FROM ziel_nachweise x JOIN ziele z ON z.id = x.ziel_id JOIN zielkarten c ON c.id = z.zielkarte_id WHERE c.user_id = ? ORDER BY x.id`,
+      )
+      .all(k.userId) as Zeile[],
+    ziel_verlauf: db
+      .prepare(`SELECT ${ohne('ziel_verlauf', [])} FROM ziel_verlauf x JOIN zielkarten c ON c.id = x.zielkarte_id WHERE c.user_id = ? ORDER BY x.id`)
+      .all(k.userId) as Zeile[],
   };
 }
 
@@ -135,7 +152,21 @@ function oeffne(k: Kontext, datei: unknown): { kopf: SicherungsDatei; inhalt: In
   } catch {
     throw new Fehler(400, 'Sicherung gehört zu einem anderen Benutzer oder Server oder ist beschädigt');
   }
-  for (const teil of ['personen', 'aufgaben', 'eintraege', 'einstellungen', 'aufgaben_personen', 'abhaengigkeiten', 'gespraeche', 'personalakte', 'termine'] as const) {
+  for (const teil of [
+    'personen',
+    'aufgaben',
+    'eintraege',
+    'einstellungen',
+    'aufgaben_personen',
+    'abhaengigkeiten',
+    'gespraeche',
+    'personalakte',
+    'termine',
+    'zielkarten',
+    'ziele',
+    'ziel_nachweise',
+    'ziel_verlauf',
+  ] as const) {
     const liste = inhalt?.[teil];
     // spätere Teile (Verknüpfungen ab Schema 6, Gespräche und Personalakte ab Schema 8) fehlen in älteren Sicherungen
     if (liste === undefined && OPTIONAL.has(teil)) continue;
@@ -180,6 +211,11 @@ export function spieleSicherungEin(k: Kontext, datei: unknown): Pruefung {
   try {
     // Zuweisungen an und von Kollegen sind nicht Teil der Sicherung: für dieses Konto lösen
     loeseKonto(k);
+    // Zielkarten hängen an Personen und Aufgaben: vor ihnen löschen (Kinder ausdrücklich, nicht nur per Kaskade)
+    db.prepare('DELETE FROM ziel_verlauf WHERE zielkarte_id IN (SELECT id FROM zielkarten WHERE user_id = ?)').run(k.userId);
+    db.prepare('DELETE FROM ziel_nachweise WHERE ziel_id IN (SELECT z.id FROM ziele z JOIN zielkarten c ON c.id = z.zielkarte_id WHERE c.user_id = ?)').run(k.userId);
+    db.prepare('DELETE FROM ziele WHERE zielkarte_id IN (SELECT id FROM zielkarten WHERE user_id = ?)').run(k.userId);
+    db.prepare('DELETE FROM zielkarten WHERE user_id = ?').run(k.userId);
     db.prepare('DELETE FROM gespraeche WHERE user_id = ?').run(k.userId);
     db.prepare('DELETE FROM personalakte WHERE user_id = ?').run(k.userId);
     db.prepare('DELETE FROM termine WHERE user_id = ?').run(k.userId);
@@ -268,6 +304,30 @@ export function spieleSicherungEin(k: Kontext, datei: unknown): Pruefung {
     for (const p of inhalt.personen) {
       if (typeof p.termin === 'string' && p.termin && person(p.id) != null && !(inhalt.termine ?? []).length)
         db.prepare('INSERT INTO termine(user_id, person_id, regel) VALUES (?, ?, ?)').run(k.userId, person(p.id), p.termin);
+    }
+    // Zielkarten: Ids von Person, Karte, Ziel und Aufgabe neu zuordnen (Inhalte sind an Tabelle und Benutzer gebunden, nicht an die Id)
+    const karten = new Map<number, number>();
+    for (const z of inhalt.zielkarten ?? []) {
+      const p = person(z.person_id);
+      if (p != null) karten.set(Number(z.id), einfuegen('zielkarten', z, ['id', 'user_id'], { user_id: k.userId, person_id: p }));
+    }
+    const ziele = new Map<number, number>();
+    for (const z of inhalt.ziele ?? []) {
+      const kid = karten.get(Number(z.zielkarte_id));
+      if (kid != null) ziele.set(Number(z.id), einfuegen('ziele', z, ['id'], { zielkarte_id: kid }));
+    }
+    for (const n of inhalt.ziel_nachweise ?? []) {
+      const zid = ziele.get(Number(n.ziel_id));
+      if (zid != null) einfuegen('ziel_nachweise', n, ['id'], { ziel_id: zid });
+    }
+    for (const v of inhalt.ziel_verlauf ?? []) {
+      const kid = karten.get(Number(v.zielkarte_id));
+      if (kid != null)
+        einfuegen('ziel_verlauf', v, ['id'], {
+          zielkarte_id: kid,
+          ziel_id: v.ziel_id == null ? null : (ziele.get(Number(v.ziel_id)) ?? null),
+          aufgabe_id: aufgabe(v.aufgabe_id),
+        });
     }
     const setze = db.prepare('INSERT INTO settings(user_id, key, value) VALUES (?, ?, ?)');
     for (const s of inhalt.einstellungen) if (typeof s.key === 'string' && typeof s.value === 'string') setze.run(k.userId, s.key, s.value);

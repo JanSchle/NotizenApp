@@ -541,7 +541,20 @@ Neun Verbesserungen für den täglichen Ablauf, alle in den Einstellungen je Ben
 
 **Kryptografie:** Web Push braucht eine VAPID-Signatur (ES256) und läuft über die Push-Dienste von Apple, Google, Microsoft oder Mozilla. Beides ist nicht quantensicher. Deshalb trägt die Mitteilung keinen Inhalt (keine ECDH-Verschlüsselung nötig); ausgehende TLS-Verbindungen bieten ML-KEM zuerst an. Diese Ausnahme gilt nur für Push und ist in der Hilfe offen beschrieben.
 
-## 20. Offene Punkte
+## 20. Zielkarten (Ausbaustufe 1)
+
+Gewichtete Jahresziele je Mitarbeiter (4–8 Ziele) mit Nachweisen, zeitanteiliger Ampel, Verlauf und Bewertung in Stufen (120 / 100 / 50 / 0 %). Fachliche Referenz war eine Excel-Vorlage mit Rechenregeln und 16 Testfällen; `shared/zielkarten.ts` setzt die Regeln um, `tests/zielkarten-rechnung.test.ts` prüft sie gegen die Referenzwerte.
+
+- **Opt-in:** Die Funktion ist standardmäßig aus (`FunktionInfo.optIn`, Einstellung `funktionen_an`). Ausgeschaltet sperrt der Server auch REST und MCP.
+- **Vertraulich:** Inhalte nur mit Augen-Schalter bzw. Recht „vertraulich“; alles Inhaltliche verschlüsselt (Tabellen `zielkarten`, `ziele`, `ziel_nachweise`, `ziel_verlauf`, Migration 11).
+- **FAKT oder KI:** Jeder Nachweis und Verlaufseintrag trägt seine Herkunft. Über MCP entstehen nur unbestätigte Vorschläge; Stufen bewerten, Einschätzung, Abschluss und Zurücksetzen gehen nur in der Oberfläche.
+- **Zielanpassung:** Änderungen nach der Vereinbarung brauchen einen Grund und stehen mit altem und neuem Wert im Verlauf.
+- **Abschluss:** schreibt die Gesamtzielerreichung fest und legt einen Eintrag in der Personalakte an.
+- **Stammdaten** (Bereiche, Punktekatalog, Zielbibliothek) global, Pflege durch Admins; neutrale Startwerte in `STANDARD_STAMMDATEN`.
+- **Export:** Druckansicht (PDF über den Druckdialog) und Excel (SpreadsheetML ohne Fremdbibliothek).
+- **Später (Ausbaustufe 2/3):** Selbstbedienung für Mitarbeitende, Erinnerungen, Dashboard-Bausteine, Zielstand in der Gesprächsagenda, Import aus Excel, KI-Unterstützung nur als Vorschlag.
+
+## 21. Offene Punkte
 
 - [ ] Zuweisungen an Kollegen mit zwei echten Konten auf iPhone und Mac durchspielen; Mail-Versand an einem echten Postfach prüfen
 - [ ] Kanban und Kalender: Ziehen per langem Drücken auf einem echten iPhone prüfen

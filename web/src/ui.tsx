@@ -47,6 +47,7 @@ const PFADE: Record<string, string> = {
   wolkeAus: 'M3 3l18 18M8 8a5 5 0 00-1 9.9h10.5M19.5 16.5A3.5 3.5 0 0017 10a6 6 0 00-6.4-4.9',
   unter: 'M6 4v8a4 4 0 004 4h9M15 12l4 4-4 4',
   kette: 'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1',
+  ziel: 'M21 12a9 9 0 11-18 0 9 9 0 0118 0zM17 12a5 5 0 11-10 0 5 5 0 0110 0zM13 12a1 1 0 11-2 0 1 1 0 012 0z',
 };
 
 export function Icon({ name, gross = 20, titel }: { name: keyof typeof PFADE | string; gross?: number; titel?: string }) {

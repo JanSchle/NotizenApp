@@ -547,7 +547,20 @@ Nine improvements for the daily routine, each of which can be switched on and of
 
 **Cryptography:** Web Push requires a VAPID signature (ES256) and runs via the push services of Apple, Google, Microsoft or Mozilla. Neither is quantum-safe. That is why the notification carries no content (no ECDH encryption needed); outgoing TLS connections offer ML-KEM first. This exception applies only to push and is described openly in the help.
 
-## 20. Open items
+## 20. Goal cards (stage 1)
+
+Weighted annual goals per employee (4–8 goals) with evidence, a pro-rata traffic light, history and rating in levels (120 / 100 / 50 / 0 %). The functional reference was an Excel template with calculation rules and 16 test cases; `shared/zielkarten.ts` implements the rules, `tests/zielkarten-rechnung.test.ts` checks them against the reference values. See [Goal cards](features/goal-cards.md).
+
+- **Opt-in:** the feature is off by default (`FunktionInfo.optIn`, setting `funktionen_an`). When switched off, the server also locks REST and MCP.
+- **Confidential:** content only with the eye toggle or the „vertraulich“ permission; all content encrypted (tables `zielkarten`, `ziele`, `ziel_nachweise`, `ziel_verlauf`, migration 11).
+- **FACT or AI:** every piece of evidence and every history entry carries its origin. Via MCP only unconfirmed suggestions are created; rating levels, the assessment, closing and resetting only work in the interface.
+- **Goal adjustment:** changes after the agreement need a reason and are recorded with old and new value in the history.
+- **Closing:** fixes the total achievement and creates an entry in the personnel file.
+- **Master data** (areas, points catalogue, goal library) global, maintained by admins; neutral starting values in `STANDARD_STAMMDATEN`.
+- **Export:** print view (PDF via the print dialog) and Excel (SpreadsheetML without third-party libraries).
+- **Later (stages 2/3):** self-service for employees, reminders, dashboard widgets, goal status in the meeting agenda, import from Excel, AI support only as suggestions.
+
+## 21. Open items
 
 - [ ] Run through assignments to colleagues with two real accounts on iPhone and Mac; check email sending to a real mailbox
 - [ ] Kanban and calendar: check dragging after a long press on a real iPhone

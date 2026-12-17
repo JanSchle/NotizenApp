@@ -4,18 +4,30 @@
 // Kanban, Kalender, Dashboards) wird beim ersten Speichern übernommen und gelöscht.
 
 import { useState, useSyncExternalStore } from 'react';
-import { FUNKTIONEN, leseAusgeschaltet, type FunktionKey } from '../../shared/funktionen.ts';
+import { FUNKTIONEN, leseAusgeschaltet, OPT_IN_KEYS, type FunktionKey } from '../../shared/funktionen.ts';
 import { leseEinstellung, schreibeEinstellung } from './store.ts';
 
 const SPEICHER = 'aufgaben-funktionen-aus';
+const SPEICHER_AN = 'aufgaben-funktionen-an';
 const ALT = 'aufgaben-menue-aus';
 
-let aus: FunktionKey[] = leseAusgeschaltet(localStorage.getItem(SPEICHER), localStorage.getItem(ALT));
+/** eingeschaltete Opt-in-Funktionen (z. B. Zielkarten), Einstellung „funktionen_an“ */
+let an: FunktionKey[] = (() => {
+  try {
+    const x = JSON.parse(localStorage.getItem(SPEICHER_AN) ?? '[]');
+    return Array.isArray(x) ? x.filter((k): k is FunktionKey => OPT_IN_KEYS.includes(k)) : [];
+  } catch {
+    return [];
+  }
+})();
+let aus: FunktionKey[] = leseAusgeschaltet(localStorage.getItem(SPEICHER), localStorage.getItem(ALT), JSON.stringify(an));
 const hoerer = new Set<() => void>();
 
-function setze(neu: FunktionKey[]): void {
+function setze(neu: FunktionKey[], neuAn: FunktionKey[] = an): void {
   aus = neu;
+  an = neuAn;
   localStorage.setItem(SPEICHER, JSON.stringify(neu));
+  localStorage.setItem(SPEICHER_AN, JSON.stringify(neuAn));
   localStorage.removeItem(ALT);
   for (const h of hoerer) h();
 }
@@ -23,22 +35,31 @@ function setze(neu: FunktionKey[]): void {
 /** Lädt die Schalter vom Server (nach der Anmeldung). Fehler (z. B. offline) lassen den lokalen Stand stehen. */
 export async function ladeFunktionen(): Promise<void> {
   try {
-    const [f, m] = await Promise.all([leseEinstellung('funktionen_aus'), leseEinstellung('menue_aus')]);
-    setze(leseAusgeschaltet(f, m));
+    const [f, m, a] = await Promise.all([leseEinstellung('funktionen_aus'), leseEinstellung('menue_aus'), leseEinstellung('funktionen_an')]);
+    const neu = leseAusgeschaltet(f, m, a);
+    setze(neu, OPT_IN_KEYS.filter((k) => !neu.includes(k)));
   } catch {
     /* offline: lokaler Stand gilt */
   }
 }
 
-export async function setzeFunktion(key: FunktionKey, an: boolean): Promise<void> {
+export async function setzeFunktion(key: FunktionKey, einschalten: boolean): Promise<void> {
   const vorher = aus;
-  const neu = an ? aus.filter((k) => k !== key) : [...new Set([...aus, key])];
-  setze(neu);
+  const vorherAn = an;
+  const neu = einschalten ? aus.filter((k) => k !== key) : [...new Set([...aus, key])];
+  const neuAn = OPT_IN_KEYS.filter((k) => !neu.includes(k));
+  setze(neu, neuAn);
   try {
-    await schreibeEinstellung('funktionen_aus', neu.length ? JSON.stringify(neu) : null);
-    await schreibeEinstellung('menue_aus', null);
+    if (OPT_IN_KEYS.includes(key)) {
+      // Opt-in-Funktionen stehen in „funktionen_an“ (Standard: aus)
+      await schreibeEinstellung('funktionen_an', neuAn.length ? JSON.stringify(neuAn) : null);
+    } else {
+      const normal = neu.filter((k) => !OPT_IN_KEYS.includes(k));
+      await schreibeEinstellung('funktionen_aus', normal.length ? JSON.stringify(normal) : null);
+      await schreibeEinstellung('menue_aus', null);
+    }
   } catch (err) {
-    setze(vorher);
+    setze(vorher, vorherAn);
     throw err;
   }
 }

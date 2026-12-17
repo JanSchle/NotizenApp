@@ -9,8 +9,9 @@ import { modul as personalakte } from './personalakte.ts';
 import { modul as schnell } from './schnell.ts';
 import { modul as push } from './push.ts';
 import { modul as termine } from './termine.ts';
+import { modul as zielkarten } from './zielkarten.ts';
 
-export const ALLTAG: AlltagModul[] = [nachhaken, gespraeche, wochenplanung, personalakte, schnell, push, termine];
+export const ALLTAG: AlltagModul[] = [nachhaken, gespraeche, wochenplanung, personalakte, schnell, push, termine, zielkarten];
 
 /** Hintergrundaufgaben aller Module (alle 10 Minuten). */
 export async function alltagJobs(db: DB, haupt: Buffer, opt: JobOptionen = {}): Promise<void> {

@@ -18,7 +18,8 @@ export type FunktionKey =
   | 'liegengeblieben'
   | 'personalakte'
   | 'schnellerfassung'
-  | 'push';
+  | 'push'
+  | 'zielkarten';
 
 export interface FunktionInfo {
   key: FunktionKey;
@@ -29,6 +30,11 @@ export interface FunktionInfo {
   hilfe: string;
   /** Pfad des Menüpunkts, falls die Funktion einen hat */
   pfad?: string;
+  /**
+   * Standardmäßig aus (Opt-in, Einstellung „funktionen_an“). Ausgeschaltet sperrt der Server
+   * auch REST und MCP der Funktion, nicht nur die Oberfläche (z. B. Zielkarten mit Personaldaten).
+   */
+  optIn?: boolean;
 }
 
 export const FUNKTIONEN: FunktionInfo[] = [
@@ -47,12 +53,24 @@ export const FUNKTIONEN: FunktionInfo[] = [
   { key: 'personalakte', name: 'Personalakte', kurz: 'Ziele, Feedback und Notizen je Mitarbeiter, immer vertraulich.', hilfe: 'f-personalakte' },
   { key: 'schnellerfassung', name: 'Siri und Kurzbefehle', kurz: 'Aufgaben per Sprache oder Teilen-Menü auf dem iPhone erfassen.', hilfe: 'f-schnellerfassung' },
   { key: 'push', name: 'Mitteilungen auf dem iPhone', kurz: 'Inhaltslose Push-Mitteilungen zu Fälligem und neuen Zuweisungen.', hilfe: 'f-push' },
+  {
+    key: 'zielkarten',
+    name: 'Zielkarten',
+    kurz: 'Gewichtete Jahresziele je Mitarbeiter mit Nachweisen, Ampel und Verlauf. Standardmäßig aus; ausgeschaltet auch für API und MCP gesperrt.',
+    hilfe: 'f-zielkarten',
+    pfad: '/zielkarten',
+    optIn: true,
+  },
 ];
 
 export const FUNKTION_KEYS = FUNKTIONEN.map((f) => f.key);
+export const OPT_IN_KEYS = FUNKTIONEN.filter((f) => f.optIn).map((f) => f.key);
 
-/** Liest „funktionen_aus“ (und das ältere „menue_aus“ mit Pfaden) robust ein. */
-export function leseAusgeschaltet(funktionenAus: string | null, menueAus: string | null = null): FunktionKey[] {
+/**
+ * Ausgeschaltete Funktionen aus „funktionen_aus“ (und dem älteren „menue_aus“ mit Pfaden).
+ * Opt-in-Funktionen sind aus, solange sie nicht in „funktionen_an“ stehen.
+ */
+export function leseAusgeschaltet(funktionenAus: string | null, menueAus: string | null = null, funktionenAn: string | null = null): FunktionKey[] {
   const liste = (roh: string | null): unknown[] => {
     try {
       const x = JSON.parse(roh ?? '[]');
@@ -67,6 +85,11 @@ export function leseAusgeschaltet(funktionenAus: string | null, menueAus: string
   for (const p of liste(menueAus)) {
     const f = FUNKTIONEN.find((x) => x.pfad === p);
     if (f) aus.add(f.key);
+  }
+  const an = new Set(liste(funktionenAn));
+  for (const k of OPT_IN_KEYS) {
+    if (an.has(k)) aus.delete(k);
+    else aus.add(k);
   }
   return [...aus];
 }
