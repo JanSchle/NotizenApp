@@ -554,7 +554,82 @@ Gewichtete Jahresziele je Mitarbeiter (4–8 Ziele) mit Nachweisen, zeitanteilig
 - **Export:** Druckansicht (PDF über den Druckdialog) und Excel (SpreadsheetML ohne Fremdbibliothek).
 - **Später (Ausbaustufe 2/3):** Selbstbedienung für Mitarbeitende, Erinnerungen, Dashboard-Bausteine, Zielstand in der Gesprächsagenda, Import aus Excel, KI-Unterstützung nur als Vorschlag.
 
-## 21. Offene Punkte
+## 21. Entscheidungen, Vorhaben, Zielbezug, Datenschutz und Sicherheitsübersicht (Entwurf)
+
+Entscheidungen vom 17.12.2026. Jede Funktion bekommt eine Hilfe-Seite (Deutsch und Englisch), REST und MCP; Entscheidungen, Vorhaben und der Nachweis-Vorschlag sind in den Einstellungen je Benutzer ein- und ausschaltbar. Neue Kurzschrift-Zeichen gibt es nicht: Entscheidung und Vorhaben werden über Knöpfe gesetzt. Schon umgesetzt: Regeltermine erscheinen im Kalender.
+
+### 21.1 Entscheidungslog
+
+Wofür: nachvollziehen, wer wann was entschieden hat (Chef, Runde, du), mit Begründung, und rechtzeitig wieder prüfen.
+
+- **Felder:** Entscheidung (Text), Datum, Quelle (Gespräch bzw. Termin, sonst „frei“), entschieden von, Beteiligte, Begründung, Prüfdatum (optional), Status *gültig / aufgehoben / ersetzt* mit Verweis auf die neuere Entscheidung, Folgeaufgaben. Inhalt verschlüsselt.
+- **Erfassen:**
+  - im Gesprächsmodus als vierter Knopf neben „>Name“, „Ich“ und „+Name“; das Protokoll bekommt den Abschnitt „Entscheidungen“
+  - bei einem Thema der Chef-Mappe „Entscheiden lassen“: **Entscheidung festhalten** legt sie an und schließt das Thema
+  - frei über die neue Seite **Entscheidungen**
+- **Folgeaufgaben:** aus der Entscheidung heraus anlegen (Kurzschrift wie in der Schnellerfassung); sie verweisen zurück.
+- **Prüfdatum:** Am Tag erscheint die Entscheidung auf „Heute“ unter „Entscheidungen prüfen“ und im Kalender; *bestätigen* (neues Prüfdatum oder keins), *aufheben* oder *ersetzen*.
+- **Seite Entscheidungen:** Suche, Filter (Status, Person/Runde, Zeitraum, zu prüfen), Export als Markdown und CSV.
+- **Daten:** Tabelle `entscheidungen`, Verknüpfung `entscheidung_aufgaben`; mit Vorhaben siehe 21.2.
+- **MCP:** `entscheidungen` (suchen), `entscheidung_anlegen`, `entscheidung_aendern`.
+
+### 21.2 Vorhaben (gemeinsam mit Kollegen)
+
+Wofür: größere Themen (z. B. eine Rezertifizierung oder eine Ausschreibung) über mehrere Wochen und Personen steuern.
+
+- **Inhalt:** Name, Ziel, Zeitraum, Verantwortlicher, Ampel (automatisch aus Meilensteinen und Überfälligem, von Hand übersteuerbar mit Kommentar), Meilensteine mit Datum, Aufgaben, Entscheidungen des Vorhabens, Verlauf.
+- **Mitglieder:** andere App-Benutzer, die Zusammenarbeit eingeschaltet haben. **Alle Mitglieder dürfen alles im Vorhaben ändern**; Löschen und Mitglieder verwalten bleiben beim Verantwortlichen, der die Verantwortung übergeben kann.
+- **Gemeinsame Aufgaben:** liegen im Vorhaben, nicht in den privaten Listen. Wer bei einer Aufgabe zuständig ist (ein Mitglied, sonst ein frei eingetragener Name), sieht sie zusätzlich auf „Heute“, im Kanban und im Kalender, mit dem Vorhaben als Kennzeichen. Eine private Aufgabe lässt sich **ins Vorhaben verschieben** (dann sehen sie alle Mitglieder); vertrauliche Aufgaben nicht.
+- **Anzeige:** neue Seite **Vorhaben** (Liste mit Ampel und nächstem Meilenstein, Detail mit Meilensteinen und Aufgaben); Stand des Vorhabens als Block im Gesprächsmodus (Weekly, Jour fixe) und in der Chef-Mappe; Dashboard-Baustein „Vorhaben“.
+- **Verschlüsselung:** Jedes Vorhaben bekommt einen eigenen Datenschlüssel (abgeleitet aus dem Hauptschlüssel und der Vorhaben-Id, AES-256-GCM). Der Server gibt Inhalte nur an Mitglieder heraus. Das schützt wie bei den privaten Daten gegen einen Diebstahl der Datenbank, nicht gegen den Betreiber des Servers; das steht so in der Hilfe.
+- **Austritt und Kontolöschung:** Ein Mitglied kann austreten. Wird das Konto des Verantwortlichen gelöscht, geht die Verantwortung an das am längsten beteiligte Mitglied; ohne Mitglieder wird das Vorhaben gelöscht.
+- **Daten:** Tabellen `vorhaben`, `vorhaben_mitglieder`, `vorhaben_meilensteine`, `vorhaben_aufgaben`, `vorhaben_verlauf`.
+- **MCP:** `vorhaben`, `vorhaben_details`, `vorhaben_anlegen`, `vorhaben_aufgabe_anlegen`, `vorhaben_aufgabe_aendern`, `meilenstein_setzen`.
+
+### 21.3 Aufgaben als Nachweis für Zielkarten
+
+- Hakst du eine Aufgabe ab, an der ein Mitarbeiter mit einer **vereinbarten Zielkarte** für das laufende Jahr hängt, fragt die App: „Als Nachweis für Ziel N?“ (Knöpfe je Ziel, *anderes*, *nein*). Nur mit eingeschalteten Zielkarten.
+- Ein Tipp legt einen **unbestätigten Nachweis** mit Herkunft „System“ an (Datum, Titel der Aufgabe, Verweis auf die Aufgabe). Bestätigt wird wie bisher in der Zielkarte.
+- *nein* merkt sich die Aufgabe, damit nicht erneut gefragt wird. Über MCP abgehakte Aufgaben erzeugen nichts; die Antwort nennt nur die möglichen Ziele.
+- **Daten:** `ziel_nachweise.aufgabe_id` (neue Spalte).
+
+### 21.4 Datenschutz zur Selbstbedienung und Löschfristen
+
+- **Meine Daten (Konto):** Datenauskunft als Zip mit JSON und lesbarem Markdown, entschlüsselt, nach erneuter Passwort-Bestätigung; im Sicherheitsprotokoll vermerkt. **Konto löschen** selbst, mit Passwort und Zwei-Faktor-Code; die Admins bekommen eine Mail.
+- **Löschfristen** stellt der Admin in der Verwaltung ein (Vorschläge):
+
+  | Daten | Frist |
+  |---|---|
+  | erledigte und verworfene Aufgaben | 2 Jahre nach Erledigung |
+  | Gesprächsprotokolle | 2 Jahre |
+  | Entscheidungen | keine (einstellbar) |
+  | Zielkarten | 3 Jahre nach Ende des Zieljahres |
+  | Personalakte einer Person | 3 Jahre nach Inaktiv-Setzen der Person |
+  | Sicherheitsprotokoll | wie bisher 180 Tage |
+
+- **Vorwarnung:** 30 Tage vorher steht auf „Heute“ eine Liste „Wird gelöscht“, mit Mail, wenn die Erinnerung eingeschaltet ist. Einzelnes lässt sich mit Grund um ein Jahr verlängern (im Verlauf vermerkt). Danach löscht ein täglicher Job.
+- **Inaktive Person:** Beim Inaktiv-Setzen nennt die App das Löschdatum für Personalakte und Zielkarten.
+- **Sicherungen:** Die täglichen Server-Sicherungen werden 14 Tage aufbewahrt; Gelöschtes ist danach auch dort weg. Das steht in der Hilfe.
+- Die Fristen sind Vorschläge und keine Rechtsberatung; sie sollten mit Datenschutz und Betriebsrat abgestimmt werden.
+
+### 21.5 Sicherheitsübersicht für Admins
+
+- **Neuer Reiter „Sicherheit“ in der Verwaltung:** je Konto Zwei-Faktor und Rest-Codes, letzte Anmeldung, Fehlversuche (24 Stunden, 7 Tage), aktive Sitzungen, API-Zugänge mit *zuletzt genutzt*, offene Einladungen. Hinweise oben: Konten ohne Anmeldung seit 90 Tagen, API-Zugänge ungenutzt seit 90 Tagen, nur noch wenige Rest-Codes.
+- **Mails an die Admins:**
+  - Konto wegen Fehlversuchen gesperrt oder mehr als 10 Fehlversuche in einer Stunde (höchstens eine Mail pro Stunde)
+  - Admin-Recht vergeben oder entzogen, Sicherung eingespielt, Konto gelöscht
+  - Wochenbericht montags um 7 Uhr: Anmeldungen, Fehlversuche, die Hinweise von oben
+- **Neu protokolliert:** Sperre durch Fehlversuche, Export und Datenauskunft. API-Zugänge merken sich die letzte Nutzung (höchstens einmal pro Stunde geschrieben).
+
+### 21.6 Quantensicheres TLS am Reverse Proxy
+
+Geprüft am 17.12.2026: Der Reverse Proxy des Servers ist gegen OpenSSL 3.0 gebaut und kann kein ML-KEM; ein Upgrade auf Ubuntu 24.04 ändert das nicht, erst Ubuntu 26.04 (OpenSSL 3.5). Der App-Container selbst (Node 26, OpenSSL 3.5) könnte es. Entscheidung: **Die Ausnahme bleibt**, HTTPS am Reverse Proxy läuft weiter mit X25519. Erneut prüfen, wenn der Server ohnehin erneuert wird; mögliche Wege sind ein neues Betriebssystem oder eine eigene IP-Adresse mit einem PQ-fähigen Proxy nur für die App. Zertifikats-Signaturen bleiben in jedem Fall klassisch, bis es ML-DSA-Zertifikate gibt.
+
+### 21.7 Reihenfolge
+
+Die Teile sind weitgehend unabhängig und können parallel gebaut werden: Entscheidungslog, Nachweis-Vorschlag, Datenschutz und Sicherheitsübersicht je für sich; Vorhaben ist der größte Teil. Migrationen werden vorab verteilt (12 Entscheidungen, 13 Nachweis-Spalte und Löschfristen, 14 Sicherheit, 15 Vorhaben). Entscheidungen eines Vorhabens kommen nach beiden Teilen dazu.
+
+## 22. Offene Punkte
 
 - [ ] Zuweisungen an Kollegen mit zwei echten Konten auf iPhone und Mac durchspielen; Mail-Versand an einem echten Postfach prüfen
 - [ ] Kanban und Kalender: Ziehen per langem Drücken auf einem echten iPhone prüfen
