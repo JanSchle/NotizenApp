@@ -11,6 +11,8 @@ import { useFunktion } from './funktionen.tsx';
 import type { BibliotheksZiel, PunkteArt, Stammdaten } from '../../shared/zielkarten.ts';
 import { ladeStammdaten, speichereStammdaten } from './zielkarten-api.ts';
 import './zielkarten.css';
+import { AdminSicherheit } from './AdminSicherheit.tsx';
+import { AdminDatenschutz } from './AdminDatenschutz.tsx';
 
 interface KontoZeile {
   id: number;
@@ -59,7 +61,7 @@ interface LinkErgebnis {
   fuer: string;
 }
 
-type Reiter = 'benutzer' | 'einladen' | 'mail' | 'einstellungen' | 'protokoll';
+type Reiter = 'benutzer' | 'einladen' | 'mail' | 'einstellungen' | 'sicherheit' | 'datenschutz' | 'protokoll';
 
 const brauchtBestaetigung = (err: unknown) => err instanceof ApiFehler && err.status === 403 && /bestätigen/.test(err.message);
 
@@ -110,6 +112,8 @@ export function Verwaltung() {
             ['einladen', 'Einladen'],
             ['mail', 'E-Mail'],
             ['einstellungen', 'Einstellungen'],
+            ['sicherheit', 'Sicherheit'],
+            ['datenschutz', 'Datenschutz'],
             ['protokoll', 'Protokoll'],
           ] as const
         ).map(([r, name]) => (
@@ -133,6 +137,8 @@ export function Verwaltung() {
       )}
       {reiter === 'mail' && mail && <MailEinstellungen mail={mail} admin={admin} onGespeichert={setMail} />}
       {reiter === 'einstellungen' && <GlobaleEinstellungen admin={admin} />}
+      {reiter === 'sicherheit' && <AdminSicherheit admin={admin} />}
+      {reiter === 'datenschutz' && <AdminDatenschutz admin={admin} />}
       {reiter === 'protokoll' && <Protokoll konten={konten} admin={admin} />}
     </div>
   );

@@ -10,8 +10,18 @@ import { modul as schnell } from './schnell.ts';
 import { modul as push } from './push.ts';
 import { modul as termine } from './termine.ts';
 import { modul as zielkarten } from './zielkarten.ts';
+import { modul as entscheidungen } from './entscheidungen.ts';
+import { modul as vorhaben } from './vorhaben.ts';
+import { modul as datenschutz } from './datenschutz.ts';
+import { modul as sicherheit } from './sicherheit.ts';
+import { modul as zielnachweis } from './zielnachweis.ts';
 
-export const ALLTAG: AlltagModul[] = [nachhaken, gespraeche, wochenplanung, personalakte, schnell, push, termine, zielkarten];
+export const ALLTAG: AlltagModul[] = [nachhaken, gespraeche, wochenplanung, personalakte, schnell, push, termine, zielkarten, entscheidungen, vorhaben, datenschutz, sicherheit, zielnachweis];
+
+/** Vor dem Löschen eines Kontos: Hooks aller Module (z. B. Vorhaben übergeben). */
+export function alltagVorKontoLoeschen(db: DB, haupt: Buffer, userId: number): void {
+  for (const m of ALLTAG) m.vorKontoLoeschen?.(db, haupt, userId);
+}
 
 /** Hintergrundaufgaben aller Module (alle 10 Minuten). */
 export async function alltagJobs(db: DB, haupt: Buffer, opt: JobOptionen = {}): Promise<void> {

@@ -19,7 +19,10 @@ export type FunktionKey =
   | 'personalakte'
   | 'schnellerfassung'
   | 'push'
-  | 'zielkarten';
+  | 'zielkarten'
+  | 'zielnachweis'
+  | 'entscheidungen'
+  | 'vorhaben';
 
 export interface FunktionInfo {
   key: FunktionKey;
@@ -61,6 +64,14 @@ export const FUNKTIONEN: FunktionInfo[] = [
     pfad: '/zielkarten',
     optIn: true,
   },
+  {
+    key: 'zielnachweis',
+    name: 'Nachweis beim Abhaken',
+    kurz: 'Fragt beim Abhaken, ob die Aufgabe ein Nachweis für ein Ziel auf der Zielkarte eines Mitarbeiters ist. Wirkt nur mit eingeschalteten Zielkarten.',
+    hilfe: 'f-zielnachweis',
+  },
+  { key: 'entscheidungen', name: 'Entscheidungen', kurz: 'Entscheidungen mit Begründung, Beteiligten, Prüfdatum und Folgeaufgaben festhalten und wiederfinden.', hilfe: 'f-entscheidungen', pfad: '/entscheidungen' },
+  { key: 'vorhaben', name: 'Vorhaben', kurz: 'Größere Themen mit Meilensteinen, Ampel und gemeinsamen Aufgaben, auch mit Kollegen in der App.', hilfe: 'f-vorhaben', pfad: '/vorhaben' },
 ];
 
 export const FUNKTION_KEYS = FUNKTIONEN.map((f) => f.key);

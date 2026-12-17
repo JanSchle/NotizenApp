@@ -216,10 +216,12 @@ export function setzeTotpZurueck(db: DB, userId: number): void {
 }
 
 /** Löscht ein Konto mit allen Inhalten (Aufgaben, Verlauf, Personen, Einstellungen). */
-export function loescheKonto(db: DB, userId: number): void {
+/** Löscht ein Konto mit allen Daten. `vorher` läuft in derselben Transaktion (z. B. geteilte Vorhaben übergeben). */
+export function loescheKonto(db: DB, userId: number, vorher?: () => void): void {
   userRow(db, userId);
   db.exec('BEGIN');
   try {
+    vorher?.();
     db.prepare('DELETE FROM tasks WHERE user_id = ?').run(userId); // Verlauf per Kaskade
     db.prepare('DELETE FROM persons WHERE user_id = ?').run(userId);
     db.prepare('DELETE FROM settings WHERE user_id = ?').run(userId);

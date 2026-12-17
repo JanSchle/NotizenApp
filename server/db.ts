@@ -431,6 +431,119 @@ const MIGRATIONEN: string[] = [
   );
   CREATE INDEX ziel_verlauf_karte ON ziel_verlauf(zielkarte_id, datum);
   `,
+  // 12: Entscheidungslog. Im Klartext nur Datum, Status, Prüfdatum und Bezüge; Text, Begründung,
+  // entschieden von und Beteiligte als JSON in „inhalt“, verschlüsselt (AAD „entscheidungen.inhalt:<userId>“).
+  `
+  CREATE TABLE entscheidungen (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    datum TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'gueltig' CHECK (status IN ('gueltig','aufgehoben','ersetzt')),
+    ersetzt_durch INTEGER REFERENCES entscheidungen(id) ON DELETE SET NULL,
+    pruefen_am TEXT,
+    person_id INTEGER REFERENCES persons(id) ON DELETE SET NULL,
+    gespraech_id INTEGER REFERENCES gespraeche(id) ON DELETE SET NULL,
+    aufgabe_id INTEGER REFERENCES tasks(id) ON DELETE SET NULL,
+    inhalt TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE INDEX entscheidungen_user ON entscheidungen(user_id, datum);
+
+  CREATE TABLE entscheidung_aufgaben (
+    entscheidung_id INTEGER NOT NULL REFERENCES entscheidungen(id) ON DELETE CASCADE,
+    task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    PRIMARY KEY (entscheidung_id, task_id)
+  );
+  `,
+  // 13: Datenschutz und Nachweis-Vorschlag. Erledigte Aufgaben als Zielkarten-Nachweis (Verweis), „nicht
+  // fragen“ je Aufgabe, Datum des Inaktiv-Setzens einer Person (Löschfrist der Personalakte) und
+  // Aufschub einzelner Löschungen mit Grund (verschlüsselt, AAD „loeschaufschub.grund:<userId>“).
+  `
+  ALTER TABLE ziel_nachweise ADD COLUMN aufgabe_id INTEGER REFERENCES tasks(id) ON DELETE SET NULL;
+  ALTER TABLE tasks ADD COLUMN nachweis_gefragt INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE persons ADD COLUMN inaktiv_seit TEXT;
+  UPDATE persons SET inaktiv_seit = strftime('%Y-%m-%d','now') WHERE aktiv = 0;
+
+  CREATE TABLE loeschaufschub (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    art TEXT NOT NULL CHECK (art IN ('aufgabe','gespraech','entscheidung','zielkarte','personalakte')),
+    objekt_id INTEGER NOT NULL,
+    bis TEXT NOT NULL,
+    grund TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    UNIQUE (user_id, art, objekt_id)
+  );
+  `,
+  // 14: Sicherheitsübersicht: Abfragen je Konto und Ereignis (Fehlversuche, letzte Anmeldung).
+  `
+  CREATE INDEX sicherheitslog_ereignis ON sicherheitslog(user_id, ereignis, created_at);
+  `,
+  // 15: Vorhaben, gemeinsam mit anderen Benutzern. Inhalte verschlüsselt mit dem Schlüssel des Vorhabens
+  // (abgeleitet aus Hauptschlüssel und Vorhaben-Id, AAD „<tabelle>.inhalt:v<vorhabenId>“), nicht mit dem
+  // eines Benutzers. Der Verantwortliche hat keinen ON DELETE: vor dem Löschen seines Kontos wird die
+  // Verantwortung übergeben bzw. das Vorhaben gelöscht (AlltagModul.vorKontoLoeschen).
+  `
+  CREATE TABLE vorhaben (
+    id INTEGER PRIMARY KEY,
+    verantwortlich_id INTEGER NOT NULL REFERENCES users(id),
+    status TEXT NOT NULL DEFAULT 'aktiv' CHECK (status IN ('aktiv','pausiert','abgeschlossen')),
+    ampel TEXT CHECK (ampel IS NULL OR ampel IN ('gruen','gelb','rot')),
+    von TEXT,
+    bis TEXT,
+    inhalt TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+
+  CREATE TABLE vorhaben_mitglieder (
+    vorhaben_id INTEGER NOT NULL REFERENCES vorhaben(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    seit TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    PRIMARY KEY (vorhaben_id, user_id)
+  );
+  CREATE INDEX vorhaben_mitglieder_user ON vorhaben_mitglieder(user_id);
+
+  CREATE TABLE vorhaben_meilensteine (
+    id INTEGER PRIMARY KEY,
+    vorhaben_id INTEGER NOT NULL REFERENCES vorhaben(id) ON DELETE CASCADE,
+    datum TEXT NOT NULL,
+    erledigt_at TEXT,
+    pos INTEGER NOT NULL DEFAULT 0,
+    inhalt TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE INDEX vorhaben_meilensteine_v ON vorhaben_meilensteine(vorhaben_id, datum);
+
+  CREATE TABLE vorhaben_aufgaben (
+    id INTEGER PRIMARY KEY,
+    vorhaben_id INTEGER NOT NULL REFERENCES vorhaben(id) ON DELETE CASCADE,
+    meilenstein_id INTEGER REFERENCES vorhaben_meilensteine(id) ON DELETE SET NULL,
+    zustaendig_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    erstellt_von INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    status TEXT NOT NULL DEFAULT 'offen' CHECK (status IN ('offen','wartet','erledigt','verworfen')),
+    prio INTEGER NOT NULL DEFAULT 0 CHECK (prio BETWEEN 0 AND 2),
+    faellig TEXT,
+    erledigt_at TEXT,
+    inhalt TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE INDEX vorhaben_aufgaben_v ON vorhaben_aufgaben(vorhaben_id, status);
+  CREATE INDEX vorhaben_aufgaben_zustaendig ON vorhaben_aufgaben(zustaendig_id, status);
+
+  CREATE TABLE vorhaben_verlauf (
+    id INTEGER PRIMARY KEY,
+    vorhaben_id INTEGER NOT NULL REFERENCES vorhaben(id) ON DELETE CASCADE,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    art TEXT NOT NULL CHECK (art IN ('notiz','entscheidung','status','system')),
+    datum TEXT NOT NULL,
+    inhalt TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE INDEX vorhaben_verlauf_v ON vorhaben_verlauf(vorhaben_id, datum);
+  `,
 ];
 
 export type DB = DatabaseSync;

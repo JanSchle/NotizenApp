@@ -18,6 +18,10 @@ export interface Registrar {
   voll: (methode: string, pfad: string, handler: Handler, recht?: RoutenRecht) => void;
   /** Nur aus einer angemeldeten Sitzung, nie mit API-Token. */
   nurSitzung: (methode: string, pfad: string, handler: Handler) => void;
+  /** Nur Admins mit frischer Bestätigung (Code aus der Authenticator-App), nie mit API-Token. */
+  nurAdmin: (methode: string, pfad: string, handler: Handler) => void;
+  /** Löscht ein Konto mit allen Daten, vorher laufen die vorKontoLoeschen-Hooks aller Module. */
+  kontoLoeschen: (userId: number) => void;
   db: DB;
   haupt: Buffer;
 }
@@ -36,4 +40,9 @@ export interface AlltagModul {
   werkzeuge?: (h: McpHilfen) => Werkzeug[];
   /** wird alle 10 Minuten aufgerufen (z. B. Push-Mitteilungen); Fehler werden protokolliert */
   job?: (db: DB, haupt: Buffer, opt: JobOptionen) => Promise<void>;
+  /**
+   * Läuft, bevor ein Konto gelöscht wird (durch den Admin oder selbst), in derselben Transaktion,
+   * z. B. um geteilte Daten zu übergeben. Ein Fehler bricht das Löschen ab.
+   */
+  vorKontoLoeschen?: (db: DB, haupt: Buffer, userId: number) => void;
 }

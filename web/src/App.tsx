@@ -28,6 +28,8 @@ import { AufgabenDetailHost, oeffneAufgabe } from './Aufgaben.tsx';
 import { Erfassung, KurzschriftHilfe } from './Erfassung.tsx';
 import { FrageHost, Icon, QrCode, rollenCodes, Sheet } from './ui.tsx';
 import { ApiZugaenge } from './Zugaenge.tsx';
+import { EntscheidungenSeite } from './Entscheidungen.tsx';
+import { VorhabenSeite } from './Vorhaben.tsx';
 
 // ---------- Darstellung ----------
 
@@ -64,6 +66,8 @@ const NAV = [
   { pfad: '/kalender', name: 'Kalender', icon: 'kalender' },
   { pfad: '/dashboards', name: 'Dashboards', icon: 'dashboard' },
   { pfad: '/termine', name: 'Termine', icon: 'uhr' },
+  { pfad: '/vorhaben', name: 'Vorhaben', icon: 'vorhaben' },
+  { pfad: '/entscheidungen', name: 'Entscheidungen', icon: 'entscheidung' },
   { pfad: '/zielkarten', name: 'Zielkarten', icon: 'ziel' },
   { pfad: '/wartet', name: 'Wartet auf', icon: 'warten' },
   { pfad: '/rollen', name: 'Rollen', icon: 'rollen' },
@@ -149,6 +153,12 @@ export function App() {
       break;
     case 'termine':
       inhalt = <TermineSeite />;
+      break;
+    case 'vorhaben':
+      inhalt = <VorhabenSeite id={/^\d+$/.test(teile[1] ?? '') ? Number(teile[1]) : undefined} />;
+      break;
+    case 'entscheidungen':
+      inhalt = <EntscheidungenSeite id={/^\d+$/.test(teile[1] ?? '') ? Number(teile[1]) : undefined} />;
       break;
     case 'zielkarten':
       inhalt = /^\d+$/.test(teile[1] ?? '') ? <ZielkarteSeite id={Number(teile[1])} /> : <ZielkartenSeite />;

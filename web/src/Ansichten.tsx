@@ -1,6 +1,9 @@
 // Hauptansichten: Heute, Wartet auf, Rollen.
 
 import { HeuteTermine } from './Termin.tsx';
+import { HeuteEntscheidungen } from './Entscheidungen.tsx';
+import { HeuteVorhaben } from './Vorhaben.tsx';
+import { HeuteLoeschung } from './MeineDaten.tsx';
 import { WennFunktion } from './funktionen.tsx';
 import { SammelNachhakenKnopf } from './Nachhaken.tsx';
 import { WochenplanungHinweis } from './Wochenplanung.tsx';
@@ -49,6 +52,16 @@ export function Heute({ onTagesabschluss }: { onTagesabschluss: () => void }) {
       <WennFunktion f="termine">
         <HeuteTermine />
       </WennFunktion>
+
+      <WennFunktion f="entscheidungen">
+        <HeuteEntscheidungen />
+      </WennFunktion>
+
+      <WennFunktion f="vorhaben">
+        <HeuteVorhaben />
+      </WennFunktion>
+
+      <HeuteLoeschung />
 
       <WennFunktion f="wochenplanung">
         <WochenplanungHinweis />

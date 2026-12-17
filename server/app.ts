@@ -57,7 +57,7 @@ import { Fehler, type Kontext } from './repo.ts';
 import { agendaMarkdown, exportCsv, exportJson, exportMarkdown } from './export.ts';
 import { legeTokenAn, listeTokens, pruefeToken, Ratenbegrenzung, widerrufeToken, type Recht, type TokenZugang } from './tokens.ts';
 import { MCP_PFAD, mcpVerarbeite } from './mcp.ts';
-import { ALLTAG } from './alltag/index.ts';
+import { ALLTAG, alltagVorKontoLoeschen } from './alltag/index.ts';
 import { listeTermine } from './alltag/termine.ts';
 import { openapiDokument, type RoutenInfo } from './openapi.ts';
 import { dokuLesen, dokuListe } from './doku.ts';
@@ -637,7 +637,7 @@ export function erstelleApp(opt: AppOptionen) {
     const { bestaetigung } = await c.body();
     if (b.aktiv) throw new Fehler(409, 'Bitte das Konto zuerst sperren.');
     if (bestaetigung !== b.benutzername) throw new Fehler(400, 'Zur Bestätigung den Benutzernamen eingeben');
-    loescheKonto(db, b.id);
+    kontoLoeschen(b.id);
     adminLog(c, 'benutzer_geloescht', b.id, { benutzername: b.benutzername });
     return { json: { ok: true } };
   });
@@ -814,7 +814,8 @@ export function erstelleApp(opt: AppOptionen) {
 
   // ---------- Dashboards, Statistik, Kalender ----------
   // Alltagsfunktionen (server/alltag/*): eigene Routen je Modul
-  for (const m of ALLTAG) m.routen?.({ voll, nurSitzung, db, haupt });
+  const kontoLoeschen = (userId: number) => loescheKonto(db, userId, () => alltagVorKontoLoeschen(db, haupt, userId));
+  for (const m of ALLTAG) m.routen?.({ voll, nurSitzung, nurAdmin: admin, kontoLoeschen, db, haupt });
 
   voll('GET', '/api/dashboards', (c) => ({ json: leseDashboards(c.k) }));
   voll('PUT', '/api/dashboards', async (c) => {

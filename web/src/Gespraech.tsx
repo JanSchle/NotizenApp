@@ -38,6 +38,8 @@ import { Abschnitt, frage, Icon, Leer, rolleKurz } from "./ui.tsx";
 import { navigiere } from "./navigation.ts";
 import { kopiere } from "./Nachhaken.tsx";
 import "./gespraech.css";
+import { WennFunktion } from "./funktionen.tsx";
+import { GespraechVorhaben } from "./Vorhaben.tsx";
 
 // ---------- Namen ----------
 
@@ -529,6 +531,9 @@ function GespraechLauf({ id }: { id: number }) {
 
       <div className="gespraech-raster">
         <div className="gespraech-haupt">
+          <WennFunktion f="vorhaben">
+            <GespraechVorhaben personId={id} />
+          </WennFunktion>
           {gruppen.map((g) => (
             <Abschnitt
               key={g.key}

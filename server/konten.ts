@@ -99,7 +99,13 @@ export type Ereignis =
   | 'token_widerrufen'
   | 'sicherung_eingespielt'
   | 'erinnerungen_geaendert'
-  | 'zusammenarbeit_geaendert';
+  | 'zusammenarbeit_geaendert'
+  | 'gesperrt_fehlversuche'
+  | 'export'
+  | 'datenauskunft'
+  | 'konto_selbst_geloescht'
+  | 'loeschfristen_geaendert'
+  | 'loeschung_aufgeschoben';
 
 export interface Herkunft {
   ip?: string;

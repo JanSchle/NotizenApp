@@ -10,6 +10,7 @@ import { api, melde, passwortAendern, rollenSpeichern, statusNeu, useZustand, ze
 import { navigiere } from './navigation.ts';
 import { Abschnitt, Icon, QrCode, textFarbe } from './ui.tsx';
 import './zuweisung.css';
+import { MeineDaten } from './MeineDaten.tsx';
 
 // ---------- gemeinsame Texte ----------
 
@@ -185,6 +186,7 @@ export function KontoSeite() {
       <Abschnitt titel="Passwort ändern">
         <PasswortAendern min={konto.passwortMin} />
       </Abschnitt>
+      <MeineDaten />
       <Abschnitt
         titel="Meine Rollen"
         hinweis={
