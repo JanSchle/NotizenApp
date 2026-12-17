@@ -55,6 +55,7 @@ Goal cards are always confidential: you only see their content when the eye at t
 1. Under **Verlauf** (history) you record: date, occasion (goal agreement, Jour fixe, quarterly review, mid-year review, goal adjustment, year-end), optionally the goal, status, action, who and by when.
 2. **Maßnahme als Aufgabe anlegen** (create action as task) creates a confidential task for the person with a due date and the tag `#ziel2027`.
 3. **Goal adjustment:** if you change something agreed after the agreement (target, deadline, weight, levels, text), the app asks for a reason. Old value, new value and reason appear in the history automatically.
+4. **Adjusting targets in a meeting:** in the form for a new entry (Jour fixe, quarterly review, mid-year review), open **Zielwerte anpassen** (adjust targets). It lists all goals (or only the selected one) with target and unit, and level goals with their 120 %, 100 % and 50 % levels. The app saves the changes together with the entry: the entry names the change („Ziel 3: 500 T€ → 600 T€“), and on an agreed card each goal also gets a goal adjustment with the meeting as the reason („Jour fixe am 17.12.2026“). An agreed quantity goal still needs a target.
 
 **Year-end (December):**
 
@@ -68,7 +69,9 @@ Goal cards are always confidential: you only see their content when the eye at t
 
 ## Master data
 
-Areas, the points catalogue and the goal library apply to all users and are maintained by the admin (**Verwaltung → Zielkarten-Stammdaten**, administration → goal card master data). The operator can also export and import them on the server: `node scripts/zielkarten-stammdaten.ts export` or `import -` (JSON from stdin).
+Areas, the points catalogue and the goal library apply to all users and are maintained by the admin (**Verwaltung → Einstellungen → Zielkarten-Stammdaten**, administration → settings → goal card master data).
+
+The **Zielbibliothek** (goal library) is a form: each goal expands to show area, goal type, goal, measure, **target and unit** for quantity goals and the three levels for level goals. The arrows change the order, the bin removes a goal, **+ Ziel** adds one. Targets are suggestions for new goals taken from the library; existing goal cards do not change. Under **Als JSON bearbeiten** (edit as JSON) you can copy or paste the whole library as JSON and load it with **JSON ins Formular übernehmen** (load JSON into the form); nothing is stored until you click **Speichern** (save). The operator can also export and import them on the server: `node scripts/zielkarten-stammdaten.ts export` or `import -` (JSON from stdin).
 
 ## Examples
 

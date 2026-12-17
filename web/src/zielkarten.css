@@ -707,6 +707,84 @@
   font-size: 13px;
 }
 
+/* ---------- Zielwerte im Gespräch ---------- */
+.zk-gespraech-werte {
+  border: 1px solid var(--linie);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 4px 0 10px;
+}
+.zk-gespraech-werte > summary {
+  cursor: pointer;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.zk-gw-liste {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.zk-gw-liste > li {
+  border-top: 1px solid var(--linie);
+  padding-top: 8px;
+}
+.zk-gw-titel {
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+.zk-gw-stufen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 12px;
+}
+@media (max-width: 600px) {
+  .zk-gw-stufen {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Zielbibliothek (Verwaltung) ---------- */
+.zk-bib-liste {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.zk-bib-eintrag {
+  border: 1px solid var(--linie);
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+.zk-bib-eintrag > summary {
+  cursor: pointer;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.zk-bib-eintrag[open] > summary {
+  margin-bottom: 8px;
+}
+.zk-bib-ziel {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.zk-bib-werkzeuge {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+.zk-bib-json > summary {
+  cursor: pointer;
+  margin: 6px 0;
+}
+
 /* ---------- Druckansicht (#/zielkarten/<id>/druck) ---------- */
 html.zk-druck-modus,
 html.zk-druck-modus body {

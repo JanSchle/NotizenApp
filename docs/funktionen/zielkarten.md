@@ -53,6 +53,7 @@ Zielkarten sind immer vertraulich: Inhalte siehst du nur, wenn das Auge oben rec
 1. Unter **Verlauf** trägst du ein: Datum, Anlass (Zielvereinbarung, Jour fixe, Quartalsreview, Halbjahresgespräch, Zielanpassung, Jahresabschluss), optional das Ziel, Stand, Maßnahme, Wer und Bis.
 2. **Maßnahme als Aufgabe anlegen** erzeugt eine vertrauliche Aufgabe zur Person mit Fälligkeit und dem Tag `#ziel2027`.
 3. **Zielanpassung:** Änderst du nach der Vereinbarung etwas Vereinbartes (Zielwert, Stichtag, Gewicht, Stufen, Text), fragt die App nach dem Grund. Alter Wert, neuer Wert und Grund stehen automatisch im Verlauf.
+4. **Zielwerte im Gespräch anpassen:** Im Formular für einen neuen Eintrag (Jour fixe, Quartalsreview, Halbjahresgespräch) klappst du **Zielwerte anpassen** auf. Dort stehen alle Ziele (oder nur das gewählte) mit Zielwert und Einheit, bei Stufenzielen mit den Stufen 120 %, 100 % und 50 %. Änderungen speichert die App zusammen mit dem Eintrag: Der Eintrag nennt die Änderung („Ziel 3: 500 T€ → 600 T€“), und bei einer vereinbarten Karte entsteht zusätzlich je Ziel eine Zielanpassung mit dem Gespräch als Grund („Jour fixe am 17.12.2026“). Ein vereinbartes Mengenziel braucht weiterhin einen Zielwert.
 
 **Jahresabschluss (Dezember):**
 
@@ -66,7 +67,9 @@ Zielkarten sind immer vertraulich: Inhalte siehst du nur, wenn das Auge oben rec
 
 ## Stammdaten
 
-Bereiche, Punktekatalog und Zielbibliothek gelten für alle Benutzer und werden vom Admin gepflegt (**Verwaltung → Zielkarten-Stammdaten**). Der Betreiber kann sie auch auf dem Server ein- und ausspielen: `node scripts/zielkarten-stammdaten.ts export` bzw. `import -` (JSON von stdin).
+Bereiche, Punktekatalog und Zielbibliothek gelten für alle Benutzer und werden vom Admin gepflegt (**Verwaltung → Einstellungen → Zielkarten-Stammdaten**).
+
+Die **Zielbibliothek** ist ein Formular: Jedes Ziel klappt auf und zeigt Bereich, Zieltyp, Ziel, Messgröße, bei Mengenzielen **Zielwert und Einheit**, bei Stufenzielen die drei Stufen. Mit den Pfeilen änderst du die Reihenfolge, mit dem Papierkorb entfernst du ein Ziel, mit **+ Ziel** legst du eins an. Die Zielwerte sind Vorschläge für neue Ziele aus der Bibliothek; bestehende Zielkarten ändern sich dadurch nicht. Unter **Als JSON bearbeiten** kannst du die ganze Bibliothek als JSON kopieren oder einfügen und mit **JSON ins Formular übernehmen** laden; gespeichert wird erst mit **Speichern**. Der Betreiber kann sie auch auf dem Server ein- und ausspielen: `node scripts/zielkarten-stammdaten.ts export` bzw. `import -` (JSON von stdin).
 
 ## Beispiele
 

@@ -1629,6 +1629,114 @@ function VerlaufAbschnitt({ d, ziele, gesperrt, ausfuehren }: { d: ZielkarteDeta
   );
 }
 
+/** Zielwerte eines Ziels als Text, so wie sie im Gespräch bearbeitet werden. */
+interface WertFelder {
+  zielwert: string;
+  einheit: string;
+  stufe_120: string;
+  stufe_100: string;
+  stufe_50: string;
+}
+const wertFelder = (z: Ziel): WertFelder => ({
+  zielwert: z.zielwert != null ? String(z.zielwert).replace('.', ',') : '',
+  einheit: z.einheit ?? '',
+  stufe_120: z.stufe_120 ?? '',
+  stufe_100: z.stufe_100 ?? '',
+  stufe_50: z.stufe_50 ?? '',
+});
+
+/** Geänderte Zielwerte eines Ziels als Felder für aendereZiel, Fehlertext oder null (unverändert). */
+function wertAenderung(z: Ziel, w: WertFelder, vereinbart: boolean): { felder: ZielFelder; text: string } | string | null {
+  const felder: ZielFelder = {};
+  const teile: string[] = [];
+  if (z.zieltyp === 'menge') {
+    const zahl = w.zielwert.trim() ? leseZahl(w.zielwert) : null;
+    if (w.zielwert.trim() && (zahl === null || Number.isNaN(zahl) || zahl <= 0)) return `Ziel ${z.nr}: Der Zielwert muss eine Zahl größer 0 sein.`;
+    if (zahl === null && vereinbart) return `Ziel ${z.nr}: Ein vereinbartes Mengenziel braucht einen Zielwert.`;
+    const einheit = w.einheit.trim();
+    if (zahl !== z.zielwert) felder.zielwert = zahl;
+    if (einheit !== (z.einheit ?? '')) felder.einheit = einheit;
+    if (felder.zielwert !== undefined || felder.einheit !== undefined)
+      teile.push(`${zahlText(z.zielwert)} ${z.einheit ?? ''}`.trim() + ' → ' + `${zahlText(zahl)} ${einheit}`.trim());
+  } else {
+    for (const f of ['stufe_120', 'stufe_100', 'stufe_50'] as const) if (w[f].trim() !== (z[f] ?? '')) felder[f] = w[f].trim();
+    const n = Object.keys(felder).length;
+    if (n) teile.push(n === 1 ? 'eine Stufenbeschreibung geändert' : `${n} Stufenbeschreibungen geändert`);
+  }
+  return teile.length ? { felder, text: `Ziel ${z.nr}: ${teile.join(', ')}` } : null;
+}
+
+/** Zielwerte im Gespräch anpassen: Mengenziele mit Zielwert und Einheit, Stufenziele mit ihren Stufen. */
+function ZielwerteImGespraech({
+  ziele,
+  werte,
+  setWerte,
+  geaendert,
+}: {
+  ziele: Ziel[];
+  werte: Record<number, WertFelder>;
+  setWerte: (w: Record<number, WertFelder>) => void;
+  geaendert: number;
+}) {
+  const setze = (id: number, teil: Partial<WertFelder>) => setWerte({ ...werte, [id]: { ...werte[id], ...teil } });
+  return (
+    <details className="zk-gespraech-werte">
+      <summary>
+        Zielwerte anpassen
+        {geaendert > 0 && <span className="chip">{geaendert} geändert</span>}
+      </summary>
+      {ziele.length === 0 ? (
+        <p className="leise">Diese Zielkarte hat noch keine Ziele.</p>
+      ) : (
+        <ul className="zk-gw-liste">
+          {ziele.map((z) => {
+            const w = werte[z.id] ?? wertFelder(z);
+            return (
+              <li key={z.id}>
+                <div className="zk-gw-titel">
+                  <b>{z.nr}</b> {z.ziel}
+                </div>
+                {z.zieltyp === 'menge' ? (
+                  <div className="feld-reihe">
+                    <div className="feld zk-feld-schmal">
+                      <label htmlFor={`zk-gw-wert-${z.id}`}>Zielwert</label>
+                      <input id={`zk-gw-wert-${z.id}`} inputMode="decimal" value={w.zielwert} onChange={(e) => setze(z.id, { zielwert: e.target.value })} />
+                    </div>
+                    <div className="feld zk-feld-schmal">
+                      <label htmlFor={`zk-gw-einheit-${z.id}`}>Einheit</label>
+                      <input id={`zk-gw-einheit-${z.id}`} list="zk-einheiten" value={w.einheit} maxLength={100} onChange={(e) => setze(z.id, { einheit: e.target.value })} />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="zk-gw-stufen">
+                    {(
+                      [
+                        ['stufe_120', '120 %'],
+                        ['stufe_100', '100 %'],
+                        ['stufe_50', '50 %'],
+                      ] as const
+                    ).map(([f, label]) => (
+                      <div className="feld" key={f}>
+                        <label htmlFor={`zk-gw-${f}-${z.id}`}>{label}</label>
+                        <input id={`zk-gw-${f}-${z.id}`} value={w[f]} maxLength={500} onChange={(e) => setze(z.id, { [f]: e.target.value })} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <datalist id="zk-einheiten">
+        {EINHEITEN.map((e) => (
+          <option key={e} value={e} />
+        ))}
+      </datalist>
+    </details>
+  );
+}
+
 function VerlaufFormular({ d, ziele, ausfuehren, onZu }: { d: ZielkarteDetail; ziele: Ziel[]; ausfuehren: Ausfuehren; onZu: () => void }) {
   const [datum, setDatum] = useState(heute());
   const [anlass, setAnlass] = useState<Anlass>('jour_fixe');
@@ -1639,25 +1747,36 @@ function VerlaufFormular({ d, ziele, ausfuehren, onZu }: { d: ZielkarteDetail; z
   const [bis, setBis] = useState('');
   const [alsAufgabe, setAlsAufgabe] = useState(false);
   const [laeuft, setLaeuft] = useState(false);
-  const leer = !stand.trim() && !massnahme.trim();
+  const [werte, setWerte] = useState<Record<number, WertFelder>>(() => Object.fromEntries(ziele.map((z) => [z.id, wertFelder(z)])));
+  const vereinbart = d.karte.status === 'vereinbart';
+  const sichtbar = ziel === '' ? ziele : ziele.filter((z) => z.id === ziel);
+  const aenderungen = ziele.map((z) => ({ z, a: wertAenderung(z, werte[z.id] ?? wertFelder(z), vereinbart) }));
+  const wertFehler = aenderungen.find((x) => typeof x.a === 'string')?.a as string | undefined;
+  const echte = aenderungen.filter((x): x is { z: Ziel; a: { felder: ZielFelder; text: string } } => !!x.a && typeof x.a !== 'string');
+  const leer = !stand.trim() && !massnahme.trim() && !echte.length;
   const speichern = async (e: FormEvent) => {
     e.preventDefault();
-    if (leer) return;
+    if (leer || wertFehler) return;
     setLaeuft(true);
     const aufgabe = alsAufgabe && !!massnahme.trim();
+    // Grund für das Änderungsprotokoll: das Gespräch selbst
+    const grund = `${ANLASS_TEXT[anlass]} am ${deDatum(datum)}`;
+    const zusammenfassung = echte.length ? `Zielwerte angepasst: ${echte.map((x) => x.a.text).join('; ')}` : '';
     const ok = await ausfuehren(
-      () =>
-        legeVerlaufAn(d.karte.id, {
+      async () => {
+        for (const x of echte) await aendereZiel(x.z.id, { ...x.a.felder, ...(vereinbart ? { grund } : {}) });
+        await legeVerlaufAn(d.karte.id, {
           datum,
           anlass,
-          ziel_id: ziel === '' ? null : ziel,
-          stand: stand.trim(),
+          ziel_id: ziel === '' ? (echte.length === 1 ? echte[0].z.id : null) : ziel,
+          stand: [stand.trim(), zusammenfassung].filter(Boolean).join('\n'),
           massnahme: massnahme.trim(),
           wer: wer.trim(),
           bis: bis || null,
           als_aufgabe: aufgabe,
-        }),
-      aufgabe ? 'Eintrag gespeichert, Aufgabe angelegt' : 'Eintrag gespeichert',
+        });
+      },
+      aufgabe ? 'Eintrag gespeichert, Aufgabe angelegt' : echte.length ? 'Eintrag und Zielwerte gespeichert' : 'Eintrag gespeichert',
     );
     setLaeuft(false);
     if (!ok) return;
@@ -1698,6 +1817,13 @@ function VerlaufFormular({ d, ziele, ausfuehren, onZu }: { d: ZielkarteDetail; z
         <label htmlFor="zk-v-stand">Stand / Einschätzung</label>
         <textarea id="zk-v-stand" rows={3} value={stand} maxLength={4000} autoFocus onChange={(e) => setStand(e.target.value)} />
       </div>
+      <ZielwerteImGespraech ziele={sichtbar} werte={werte} setWerte={setWerte} geaendert={echte.length} />
+      {wertFehler && <p className="fehlertext">{wertFehler}</p>}
+      {echte.length > 0 && vereinbart && (
+        <p className="hinweis">
+          Die Karte ist vereinbart: Die Änderung steht im Verlauf als Zielanpassung mit dem Grund „{ANLASS_TEXT[anlass]} am {deDatum(datum)}“.
+        </p>
+      )}
       <div className="feld">
         <label htmlFor="zk-v-massnahme">Vereinbarte Maßnahme</label>
         <input id="zk-v-massnahme" value={massnahme} maxLength={500} onChange={(e) => setMassnahme(e.target.value)} />
@@ -1720,7 +1846,7 @@ function VerlaufFormular({ d, ziele, ausfuehren, onZu }: { d: ZielkarteDetail; z
         </span>
       </label>
       <div className="knopf-gruppe umbruch">
-        <button className="knopf primaer" type="submit" disabled={leer || laeuft}>
+        <button className="knopf primaer" type="submit" disabled={leer || laeuft || !!wertFehler}>
           Speichern
         </button>
         <button type="button" className="knopf text" onClick={onZu}>

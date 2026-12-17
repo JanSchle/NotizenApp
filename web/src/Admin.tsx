@@ -592,6 +592,31 @@ function GlobaleEinstellungen({ admin }: { admin: AdminApi }) {
   );
 }
 
+/** Bibliotheksziel im Formular: Zielwert als Zahl und Einheit statt „20 Punkte“. */
+type BibEdit = Omit<BibliotheksZiel, 'zielwert_beispiel'> & { wert: string; einheit: string; schluessel: number; offen?: boolean };
+let bibZaehler = 0;
+const LEERES_BIB_ZIEL: BibliotheksZiel = { bereich: '', ziel: '', zieltyp: 'menge', messgroesse_nachweis: '', zielwert_beispiel: '', stufe_120: '', stufe_100: '', stufe_50: '' };
+function zuBibEdit(b: BibliotheksZiel): BibEdit {
+  const { zielwert_beispiel, ...rest } = b;
+  // wie zielwertAus auf dem Server; ohne Zahl bleibt der Text in der Einheit stehen, damit nichts verloren geht
+  const m = /^\s*(\d+(?:[.,]\d+)?)\s*(.*)$/.exec(zielwert_beispiel ?? '');
+  return { ...rest, wert: m ? m[1] : '', einheit: m ? m[2].trim() : (zielwert_beispiel ?? '').trim(), schluessel: ++bibZaehler };
+}
+function ausBibEdit(b: BibEdit): BibliotheksZiel {
+  const wert = b.zieltyp === 'menge' ? b.wert.trim() : '';
+  const einheit = b.zieltyp === 'menge' ? b.einheit.trim() : '';
+  return {
+    bereich: b.bereich.trim(),
+    ziel: b.ziel.trim(),
+    zieltyp: b.zieltyp,
+    messgroesse_nachweis: b.messgroesse_nachweis.trim(),
+    zielwert_beispiel: wert ? `${wert} ${einheit}`.trim() : einheit,
+    stufe_120: b.stufe_120.trim(),
+    stufe_100: b.stufe_100.trim(),
+    stufe_50: b.stufe_50.trim(),
+  };
+}
+
 /** Zielkarten: Bereiche, Punktekatalog und Zielbibliothek, global für alle Benutzer (enthalten keine Personendaten). */
 function ZielkartenStammdaten() {
   const an = useFunktion('zielkarten');
@@ -599,6 +624,7 @@ function ZielkartenStammdaten() {
   const [bereiche, setBereiche] = useState('');
   // Punkte als Text, damit „1,5“ beim Tippen stehen bleibt
   const [katalog, setKatalog] = useState<(Omit<PunkteArt, 'punkte'> & { punkte: string })[]>([]);
+  const [bib, setBib] = useState<BibEdit[]>([]);
   const [bibliothek, setBibliothek] = useState('');
   const [fehler, setFehler] = useState('');
   const [laeuft, setLaeuft] = useState(false);
@@ -606,6 +632,7 @@ function ZielkartenStammdaten() {
     setS(x);
     setBereiche(x.bereiche.join('\n'));
     setKatalog(x.punktekatalog.map((p) => ({ ...p, punkte: String(p.punkte).replace('.', ',') })));
+    setBib(x.zielbibliothek.map(zuBibEdit));
     setBibliothek(JSON.stringify(x.zielbibliothek, null, 2));
   };
   useEffect(() => {
@@ -626,8 +653,22 @@ function ZielkartenStammdaten() {
       </Abschnitt>
     );
 
-  /** Zielbibliothek prüfen: Liste von Zielen mit Bereich, Ziel und Zieltyp menge/stufe. */
+  /** Zielbibliothek aus dem Formular prüfen. */
   const pruefeBibliothek = (): BibliotheksZiel[] | string => {
+    const liste: BibliotheksZiel[] = [];
+    for (const [i, b] of bib.entries()) {
+      if (!b.ziel.trim()) return `Ziel ${i + 1} in der Bibliothek: Bitte das Ziel beschreiben.`;
+      const wert = b.wert.trim();
+      // wie zielwertAus auf dem Server: Zahl mit höchstens einem Dezimaltrenner, ohne Tausenderpunkte
+      if (b.zieltyp === 'menge' && wert && (!/^\d+(?:[.,]\d+)?$/.test(wert) || Number(wert.replace(',', '.')) <= 0))
+        return `Ziel ${i + 1} („${b.ziel.trim()}“): Der Zielwert muss eine Zahl größer 0 sein.`;
+      liste.push(ausBibEdit(b));
+    }
+    return liste;
+  };
+
+  /** JSON aus dem Import-Feld prüfen: Liste von Zielen mit Bereich, Ziel und Zieltyp menge/stufe. */
+  const pruefeJson = (): BibliotheksZiel[] | string => {
     let daten: unknown;
     try {
       daten = JSON.parse(bibliothek || '[]');
@@ -656,11 +697,31 @@ function ZielkartenStammdaten() {
     }
     return liste;
   };
+  /** JSON-Import ins Formular übernehmen (gespeichert wird erst mit „Speichern“). */
+  const jsonUebernehmen = () => {
+    const liste = pruefeJson();
+    if (typeof liste === 'string') {
+      setFehler(liste);
+      return;
+    }
+    setFehler('');
+    setBib(liste.map(zuBibEdit));
+    melde(`${liste.length} Ziele ins Formular übernommen, noch nicht gespeichert`);
+  };
+  const setzeBib = (i: number, teil: Partial<BibEdit>) => setBib(bib.map((b, j) => (j === i ? { ...b, ...teil } : b)));
+  const verschiebeBib = (i: number, r: -1 | 1) => {
+    const j = i + r;
+    if (j < 0 || j >= bib.length) return;
+    const neu = [...bib];
+    [neu[i], neu[j]] = [neu[j], neu[i]];
+    setBib(neu);
+  };
+  const bereichsListe = [...new Set(bereiche.split('\n').map((b) => b.trim()).filter(Boolean))];
 
   const pruefen = (): Stammdaten | null => {
-    const bib = pruefeBibliothek();
-    if (typeof bib === 'string') {
-      setFehler(bib);
+    const bibListe = pruefeBibliothek();
+    if (typeof bibListe === 'string') {
+      setFehler(bibListe);
       return null;
     }
     const arten: PunkteArt[] = katalog
@@ -675,7 +736,7 @@ function ZielkartenStammdaten() {
       return null;
     }
     setFehler('');
-    return { bereiche: [...new Set(bereiche.split('\n').map((b) => b.trim()).filter(Boolean))], punktekatalog: arten, zielbibliothek: bib };
+    return { bereiche: bereichsListe, punktekatalog: arten, zielbibliothek: bibListe };
   };
 
   const speichern = async () => {
@@ -742,11 +803,109 @@ function ZielkartenStammdaten() {
         </button>
       </div>
       <div className="feld">
-        <label htmlFor="zk-st-bib">Zielbibliothek (JSON)</label>
-        <textarea id="zk-st-bib" className="zk-json" rows={12} spellCheck={false} value={bibliothek} onChange={(e) => setBibliothek(e.target.value)} />
-        <span className="leise">
-          Liste von Zielen mit bereich, ziel, zieltyp ("menge" oder "stufe"), messgroesse_nachweis, zielwert_beispiel, stufe_120, stufe_100, stufe_50.
-        </span>
+        <label>Zielbibliothek ({bib.length} Ziele)</label>
+        <span className="leise">Zielwerte sind Vorschläge für neue Ziele aus der Bibliothek. Bestehende Zielkarten ändern sich dadurch nicht.</span>
+        <ul className="zk-bib-liste">
+          {bib.map((b, i) => (
+            <li key={b.schluessel}>
+              <details className="zk-bib-eintrag" open={b.offen} onToggle={(e) => setzeBib(i, { offen: (e.target as HTMLDetailsElement).open })}>
+                <summary>
+                  <span className="zk-bib-ziel">{b.ziel || 'Neues Ziel'}</span>
+                  <span className="leise">
+                    {b.bereich || 'ohne Bereich'} · {b.zieltyp === 'menge' ? `Zielwert ${`${b.wert} ${b.einheit}`.trim() || '–'}` : 'Stufenziel'}
+                  </span>
+                </summary>
+                <div className="feld-reihe umbruch">
+                  <div className="feld">
+                    <label htmlFor={`zk-bib-bereich-${i}`}>Bereich</label>
+                    <select id={`zk-bib-bereich-${i}`} value={b.bereich} onChange={(e) => setzeBib(i, { bereich: e.target.value })}>
+                      <option value="">ohne Bereich</option>
+                      {[...new Set([...bereichsListe, ...(b.bereich ? [b.bereich] : [])])].map((x) => (
+                        <option key={x} value={x}>
+                          {x}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="feld zk-feld-schmal">
+                    <label htmlFor={`zk-bib-typ-${i}`}>Zieltyp</label>
+                    <select id={`zk-bib-typ-${i}`} value={b.zieltyp} onChange={(e) => setzeBib(i, { zieltyp: e.target.value as BibEdit['zieltyp'] })}>
+                      <option value="menge">Menge</option>
+                      <option value="stufe">Stufe</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="feld">
+                  <label htmlFor={`zk-bib-ziel-${i}`}>Ziel</label>
+                  <input id={`zk-bib-ziel-${i}`} value={b.ziel} maxLength={300} onChange={(e) => setzeBib(i, { ziel: e.target.value })} />
+                </div>
+                <div className="feld">
+                  <label htmlFor={`zk-bib-mess-${i}`}>Messgröße / Nachweis</label>
+                  <input id={`zk-bib-mess-${i}`} value={b.messgroesse_nachweis} maxLength={500} onChange={(e) => setzeBib(i, { messgroesse_nachweis: e.target.value })} />
+                </div>
+                {b.zieltyp === 'menge' ? (
+                  <div className="feld-reihe">
+                    <div className="feld zk-feld-schmal">
+                      <label htmlFor={`zk-bib-wert-${i}`}>Zielwert</label>
+                      <input id={`zk-bib-wert-${i}`} inputMode="decimal" value={b.wert} onChange={(e) => setzeBib(i, { wert: e.target.value })} />
+                    </div>
+                    <div className="feld zk-feld-schmal">
+                      <label htmlFor={`zk-bib-einheit-${i}`}>Einheit</label>
+                      <input id={`zk-bib-einheit-${i}`} value={b.einheit} maxLength={100} placeholder="z. B. Punkte" onChange={(e) => setzeBib(i, { einheit: e.target.value })} />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="zk-gw-stufen">
+                    {(
+                      [
+                        ['stufe_120', 'Stufe 120 %'],
+                        ['stufe_100', 'Stufe 100 %'],
+                        ['stufe_50', 'Stufe 50 %'],
+                      ] as const
+                    ).map(([f, label]) => (
+                      <div className="feld" key={f}>
+                        <label htmlFor={`zk-bib-${f}-${i}`}>{label}</label>
+                        <input id={`zk-bib-${f}-${i}`} value={b[f]} maxLength={500} onChange={(e) => setzeBib(i, { [f]: e.target.value })} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="zk-bib-werkzeuge">
+                  <button className="icon-knopf leise" onClick={() => verschiebeBib(i, -1)} disabled={i === 0} aria-label="Nach oben" title="Nach oben">
+                    <Icon name="hoch" gross={14} />
+                  </button>
+                  <button className="icon-knopf leise" onClick={() => verschiebeBib(i, 1)} disabled={i === bib.length - 1} aria-label="Nach unten" title="Nach unten">
+                    <Icon name="runter" gross={14} />
+                  </button>
+                  <button className="icon-knopf leise" onClick={() => setBib(bib.filter((_, j) => j !== i))} aria-label={`Ziel ${b.ziel || i + 1} entfernen`} title="Entfernen">
+                    <Icon name="papierkorb" gross={14} />
+                  </button>
+                </div>
+              </details>
+            </li>
+          ))}
+        </ul>
+        <button className="knopf klein zk-katalog-neu" onClick={() => setBib([...bib, { ...zuBibEdit(LEERES_BIB_ZIEL), offen: true }])}>
+          <Icon name="plus" gross={14} /> Ziel
+        </button>
+        <details
+          className="zk-bib-json"
+          onToggle={(e) => {
+            // beim Öffnen den aktuellen Stand des Formulars zeigen
+            if ((e.target as HTMLDetailsElement).open) setBibliothek(JSON.stringify(bib.map(ausBibEdit), null, 2));
+          }}
+        >
+          <summary className="leise">Als JSON bearbeiten (Import und Export)</summary>
+          <textarea id="zk-st-bib" aria-label="Zielbibliothek als JSON" className="zk-json" rows={12} spellCheck={false} value={bibliothek} onChange={(e) => setBibliothek(e.target.value)} />
+          <span className="leise">
+            Liste von Zielen mit bereich, ziel, zieltyp ("menge" oder "stufe"), messgroesse_nachweis, zielwert_beispiel, stufe_120, stufe_100, stufe_50.
+          </span>
+          <div>
+            <button className="knopf klein" onClick={jsonUebernehmen}>
+              JSON ins Formular übernehmen
+            </button>
+          </div>
+        </details>
       </div>
       {fehler && <p className="fehlertext">{fehler}</p>}
       <div className="knopf-gruppe umbruch">
