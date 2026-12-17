@@ -15,10 +15,11 @@ Der Kalender zeigt, wann etwas fällig ist und wann du bei jemandem nachhaken wi
    - **Fälligkeiten** in der Farbe ihrer Rolle
    - **Nachhaken**-Termine bei delegierten Aufgaben
    - **Termine**, aus denen eine Aufgabe stammt („Aus Termin“), in Grau
+   - **Regeltermine** wie Weekly, Jour fixe oder 1:1 mit Uhr-Symbol und Uhrzeit, so wie sie in der jeweiligen Woche liegen: verschobene Wochen am neuen Tag, ausgefallene gar nicht, pausierte Termine nie. Antippen öffnet den Gesprächsmodus der Person bzw. Runde. Regeltermine lassen sich im Kalender nicht ziehen; verschieben geht unter **Termine → Woche anpassen**.
    - Überfälliges erscheint am heutigen Tag
 4. **Verschieben:** Zieh einen Eintrag auf einen anderen Tag. Die Fälligkeit bzw. das Nachhak-Datum ändert sich.
 5. **Neu anlegen:** Tippe auf einen Tag. Die Schnellerfassung öffnet sich mit diesem Datum.
-6. **Filtern:** Über die Filterleiste nach Rolle, Person oder nur Fälliges bzw. nur Nachhaken.
+6. **Filtern:** Über die Filterleiste nach Rolle, Person oder nur Fälliges bzw. nur Nachhaken. Regeltermine gehören zur Art **Termin**. Mit einem Personenfilter siehst du die Termine dieser Person und die Runden, in denen sie Mitglied ist.
 
 ## Beispiele
 

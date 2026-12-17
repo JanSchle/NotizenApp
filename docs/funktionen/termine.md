@@ -29,6 +29,8 @@ Die Regel bleibt dabei unverändert. In der Liste steht dann „(verschoben)“.
 
 **Auf „Heute“:** Am Tag des Termins steht er unter **Termine heute**, mit Uhrzeit, Anzahl der offenen Themen und den Knöpfen **Agenda** und **Starten** (Gesprächsmodus). Mit dem **×** nimmst du ihn von Hand von der Seite, zum Beispiel wenn er vorbei ist. Er verschwindet nicht von selbst. Über **wieder zeigen** holst du ihn für heute zurück; am nächsten Termintag steht er ohnehin wieder da.
 
+**Im Kalender:** Alle aktiven Regeltermine stehen auch im **Kalender**, mit Uhrzeit und so, wie sie in der jeweiligen Woche liegen (verschoben, ausgefallen). Antippen öffnet den Gesprächsmodus.
+
 ## Beispiele
 
 - **Weekly mit den Führungskräften:** Runde „Weekly“ mit Martina und Max, Regeltermin mittwochs 13:00. In der Woche vor Weihnachten auf Dienstag 10:00 verschieben, zwischen den Jahren ausfallen lassen.

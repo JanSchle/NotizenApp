@@ -1,8 +1,9 @@
 // Kalender: Einträge aus Aufgaben ableiten, Datumshilfen und gemerkte Einstellungen.
 // Eine Aufgabe erscheint mit bis zu drei Einträgen: Fälligkeit, Nachhaken (nur „wartet“) und Termin.
 
-import type { Aufgabe, AufgabeEingabe } from '../../shared/types.ts';
+import type { Aufgabe, AufgabeEingabe, Person, Termin } from '../../shared/types.ts';
 import { ausIso, erkenneDatum, heute, plusTage, wochenStart } from '../../shared/dates.ts';
+import { terminInWoche } from '../../shared/termin.ts';
 
 export type EintragArt = 'faellig' | 'nachhaken' | 'termin';
 export type KalenderAnsicht = 'monat' | 'woche' | 'agenda';
@@ -68,6 +69,34 @@ export function eintraege(aufgaben: Aufgabe[], arten: EintragArt[], erledigtZeig
     rein('termin', a.termin_datum);
   }
   return aus.sort(vergleiche);
+}
+
+/** Ein Vorkommen eines Regeltermins (Weekly, Jour fixe, 1:1) an einem Tag. Nicht ziehbar: verschoben wird unter „Termine“. */
+export interface RegelEintrag {
+  key: string;
+  datum: string;
+  uhrzeit: string;
+  termin: Termin;
+  /** diese Woche verschoben */
+  abweichend: boolean;
+}
+
+/**
+ * Regeltermine an `tag`: aktive Termine, mit den Abweichungen der Woche, ausgefallene fehlen.
+ * Mit Personenfilter nur Termine dieser Person oder einer Runde, in der sie Mitglied ist.
+ */
+export function regelAm(termine: Termin[], personen: Pick<Person, 'id' | 'mitglieder'>[], tag: string, person: number | null = null): RegelEintrag[] {
+  const aus: RegelEintrag[] = [];
+  for (const t of termine) {
+    if (!t.aktiv) continue;
+    if (person != null) {
+      const p = personen.find((x) => x.id === t.person_id);
+      if (t.person_id !== person && !p?.mitglieder?.includes(person)) continue;
+    }
+    const v = terminInWoche(t.regel, tag);
+    if (v && v.datum === tag) aus.push({ key: `regel-${t.id}-${tag}`, datum: tag, uhrzeit: v.uhrzeit, termin: t, abweichend: v.abweichend });
+  }
+  return aus.sort((x, y) => x.uhrzeit.localeCompare(y.uhrzeit) || x.termin.id - y.termin.id);
 }
 
 /** Einträge je Tag. */

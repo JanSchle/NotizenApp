@@ -3,7 +3,7 @@
 // antippen öffnet die Schnellerfassung mit diesem Tag als Fälligkeit.
 
 import './kalender.css';
-import { useCallback, useMemo, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Person, RollenDef } from '../../shared/types.ts';
 import { rollenDef } from '../../shared/types.ts';
 import { filtere, type AufgabenFilter } from '../../shared/filter.ts';
@@ -12,6 +12,8 @@ import { aendere, melde, useZustand, zustand } from './store.ts';
 import { erledigen, oeffneAufgabe } from './Aufgaben.tsx';
 import { Erfassung } from './Erfassung.tsx';
 import { Icon, Leer, RollenBadge, Sheet, rolleStil, textFarbe } from './ui.tsx';
+import { navigiere } from './navigation.ts';
+import { terminName } from './Termin.tsx';
 import {
   ARTEN,
   STANDARD_FILTER,
@@ -29,6 +31,7 @@ import {
   monatsWochen,
   nachTag,
   plusMonate,
+  regelAm,
   tagDesMonats,
   tagKurz,
   tagLang,
@@ -41,6 +44,7 @@ import {
   type KalEintrag,
   type KalenderAnsicht,
   type KalenderFilter,
+  type RegelEintrag,
 } from './kalender-daten.ts';
 import { useZiehen } from './kalender-ziehen.ts';
 
@@ -224,6 +228,59 @@ function EintragListe({ liste, griff, zug, mitHaken, mitDatum, vorOeffnen }: { l
   );
 }
 
+// ---------- Regeltermine ----------
+
+/** Regeltermine eines Tages; KalenderSeite stellt sie mit dem Personenfilter bereit. */
+const RegelKontext = createContext<(tag: string) => RegelEintrag[]>(() => []);
+const useRegel = (tag: string) => useContext(RegelKontext)(tag);
+
+/** Person oder Runde des Termins öffnet den Gesprächsmodus, sonst die Terminliste. */
+function oeffneRegel(r: RegelEintrag): void {
+  navigiere(r.termin.person_id ? `/gespraech/${r.termin.person_id}` : '/termine');
+}
+
+function RegelChip({ r, lang = false }: { r: RegelEintrag; lang?: boolean }) {
+  const { personen } = useZustand();
+  const text = `${r.uhrzeit} ${terminName(r.termin, personen)}`;
+  return (
+    <button
+      type="button"
+      className={`kal-chip kal-regel ${lang ? 'kal-chip-lang' : ''}`}
+      title={`${text}${r.abweichend ? ' (diese Woche verschoben)' : ''} · Regeltermin`}
+      aria-label={`Regeltermin ${text}${r.abweichend ? ', diese Woche verschoben' : ''}`}
+      onClick={(ev) => {
+        ev.stopPropagation();
+        oeffneRegel(r);
+      }}
+    >
+      <Icon name="uhr" gross={11} />
+      <span>{text}</span>
+    </button>
+  );
+}
+
+function RegelListe({ liste }: { liste: RegelEintrag[] }) {
+  const { personen } = useZustand();
+  if (!liste.length) return null;
+  return (
+    <ul className="liste kal-liste kal-regel-liste" onClick={(ev) => ev.stopPropagation()}>
+      {liste.map((r) => (
+        <li key={r.key} className="zeile kal-zeile kal-regel-zeile">
+          <button className="zeile-text" onClick={() => oeffneRegel(r)}>
+            <span className="zeile-titel">
+              <Icon name="uhr" gross={14} /> {r.uhrzeit} {terminName(r.termin, personen)}
+            </span>
+            <span className="zeile-meta">
+              <span className="chip kal-art-chip kal-art-regel">Regeltermin</span>
+              {r.abweichend && <span className="chip">diese Woche verschoben</span>}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 // ---------- Ansichten ----------
 
 interface AnsichtProps {
@@ -239,6 +296,7 @@ interface AnsichtProps {
 
 function Monat({ datum, t, proTag, griff, gezogen, ziel, onNeu, onTag }: AnsichtProps) {
   const monat = monatVon(datum);
+  const regelVon = useContext(RegelKontext);
   return (
     <div className="kal-monat">
       <div className="kal-kopfzeile" aria-hidden="true">
@@ -257,6 +315,7 @@ function Monat({ datum, t, proTag, griff, gezogen, ziel, onNeu, onTag }: Ansicht
           {woche.map((tag) => {
             const liste = proTag.get(tag) ?? [];
             const zuViele = liste.length > MAX_IM_TAG;
+            const regel = regelVon(tag);
             return (
               <div
                 key={tag}
@@ -274,6 +333,9 @@ function Monat({ datum, t, proTag, griff, gezogen, ziel, onNeu, onTag }: Ansicht
                 >
                   {tagDesMonats(tag)}
                 </button>
+                {regel.map((r) => (
+                  <RegelChip key={r.key} r={r} />
+                ))}
                 {(zuViele ? liste.slice(0, MAX_IM_TAG) : liste).map((e) => (
                   <EintragChip key={e.key} e={e} griff={griff} gezogen={gezogen === e.key} />
                 ))}
@@ -301,6 +363,7 @@ function Monat({ datum, t, proTag, griff, gezogen, ziel, onNeu, onTag }: Ansicht
 function MonatKompakt({ datum, t, proTag, griff, gezogen, ziel, onNeu, waehle }: AnsichtProps & { waehle: (tag: string) => void }) {
   const monat = monatVon(datum);
   const { rollen } = useZustand();
+  const regelVon = useContext(RegelKontext);
   const liste = proTag.get(datum) ?? [];
   return (
     <>
@@ -318,17 +381,19 @@ function MonatKompakt({ datum, t, proTag, griff, gezogen, ziel, onNeu, waehle }:
             <span className="kal-kw">{kalenderwoche(woche[0])}</span>
             {woche.map((tag) => {
               const l = proTag.get(tag) ?? [];
+              const n = l.length + regelVon(tag).length;
               return (
                 <button
                   key={tag}
                   data-kal-tag={tag}
                   aria-pressed={tag === datum}
-                  aria-label={`${tagLang(tag, t)}${l.length ? `, ${l.length} ${l.length === 1 ? 'Eintrag' : 'Einträge'}` : ''}`}
+                  aria-label={`${tagLang(tag, t)}${n ? `, ${n} ${n === 1 ? 'Eintrag' : 'Einträge'}` : ''}`}
                   className={`kal-tag kal-tag-kompakt ${monatVon(tag) !== monat ? 'kal-fremd' : ''} ${istWochenende(tag) ? 'kal-we' : ''} ${tag === t ? 'kal-heute' : ''} ${tag === datum ? 'kal-gewaehlt' : ''} ${ziel === tag ? 'kal-ziel' : ''}`}
                   onClick={() => waehle(tag)}
                 >
                   <span className="kal-tag-nummer">{tagDesMonats(tag)}</span>
                   <span className="kal-punkte" aria-hidden="true">
+                    {regelVon(tag).length > 0 && <i className="kal-punkt kal-regel" />}
                     {l.slice(0, MAX_IM_TAG).map((e) => (
                       <i key={e.key} className={`kal-punkt kal-${e.art} ${e.erledigt ? 'kal-erledigt' : ''} ${e.ueberfaellig ? 'kal-ueberfaellig' : ''}`} style={punktStil(e, rollen)} />
                     ))}
@@ -366,7 +431,8 @@ function TagAbschnitt({
   /** auch ohne Einträge mit Hinweis zeigen */
   immer?: boolean;
 }) {
-  if (!liste.length && !immer) return null;
+  const regel = useRegel(tag);
+  if (!liste.length && !regel.length && !immer) return null;
   return (
     <section
       data-kal-tag={tag}
@@ -375,7 +441,7 @@ function TagAbschnitt({
     >
       <h3 className="kal-tagabschnitt-kopf">
         <span>{tagUeberschrift(tag, t)}</span>
-        {liste.length > 0 && <span className="zaehler">{liste.length}</span>}
+        {liste.length + regel.length > 0 && <span className="zaehler">{liste.length + regel.length}</span>}
         <button
           className="icon-knopf leise kal-neu"
           aria-label={`Neue Aufgabe am ${tagKurz(tag, t)}`}
@@ -388,13 +454,15 @@ function TagAbschnitt({
           <Icon name="plus" gross={18} />
         </button>
       </h3>
-      {liste.length ? <EintragListe liste={liste} griff={griff} zug={gezogen} /> : <p className="kal-frei">Frei. Antippen legt eine Aufgabe für diesen Tag an.</p>}
+      <RegelListe liste={regel} />
+      {liste.length ? <EintragListe liste={liste} griff={griff} zug={gezogen} /> : !regel.length && <p className="kal-frei">Frei. Antippen legt eine Aufgabe für diesen Tag an.</p>}
     </section>
   );
 }
 
 function Woche({ datum, t, proTag, griff, gezogen, ziel, onNeu }: AnsichtProps) {
   const mo = wochenStart(datum);
+  const regelVon = useContext(RegelKontext);
   return (
     <div className="kal-woche">
       {tageVon(mo, plusTage(mo, 6)).map((tag) => {
@@ -417,6 +485,9 @@ function Woche({ datum, t, proTag, griff, gezogen, ziel, onNeu }: AnsichtProps) 
               <span>{tagKurz(tag, t).split(' ')[0]}</span>
               <b className="kal-tag-nummer">{tagDesMonats(tag)}</b>
             </button>
+            {regelVon(tag).map((r) => (
+              <RegelChip key={r.key} r={r} lang />
+            ))}
             {liste.map((e) => (
               <EintragChip key={e.key} e={e} griff={griff} gezogen={gezogen === e.key} lang />
             ))}
@@ -440,9 +511,10 @@ function WocheListe(p: AnsichtProps) {
 
 function Agenda({ datum, t, proTag, alle, griff, gezogen, ziel, onNeu }: AnsichtProps & { alle: KalEintrag[] }) {
   const bis = plusTage(datum, AGENDA_TAGE - 1);
+  const regelVon = useContext(RegelKontext);
   const ueber = datum <= t ? alle.filter((e) => e.ueberfaellig && e.datum < datum) : [];
-  const tage = tageVon(datum, bis).filter((d) => proTag.has(d) || d === t);
-  const leer = !ueber.length && !tage.some((d) => proTag.has(d));
+  const tage = tageVon(datum, bis).filter((d) => proTag.has(d) || regelVon(d).length > 0 || d === t);
+  const leer = !ueber.length && !tage.some((d) => proTag.has(d) || regelVon(d).length > 0);
   return (
     <div className="kal-tagliste">
       {ueber.length > 0 && (
@@ -526,6 +598,7 @@ function FilterLeiste({ f, setze }: { f: KalenderFilter; setze: (f: KalenderFilt
 
 function TagSheet({ tag, neu, liste, onZu, onNeu }: { tag: string; neu: boolean; liste: KalEintrag[]; onZu: () => void; onNeu: () => void }) {
   const t = heute();
+  const regel = useRegel(tag);
   return (
     <Sheet offen onZu={onZu} titel={neu ? `Neue Aufgabe · ${tagKurz(tag, t)}` : tagLang(tag, t)}>
       {neu ? (
@@ -535,7 +608,8 @@ function TagSheet({ tag, neu, liste, onZu, onNeu }: { tag: string; neu: boolean;
         </>
       ) : (
         <>
-          {liste.length ? <EintragListe liste={liste} vorOeffnen={onZu} /> : <Leer>Keine Einträge an diesem Tag.</Leer>}
+          <RegelListe liste={regel} />
+          {liste.length ? <EintragListe liste={liste} vorOeffnen={onZu} /> : !regel.length && <Leer>Keine Einträge an diesem Tag.</Leer>}
           <button className="knopf kal-sheet-neu" onClick={onNeu}>
             <Icon name="plus" gross={16} /> Neue Aufgabe an diesem Tag
           </button>
@@ -548,7 +622,7 @@ function TagSheet({ tag, neu, liste, onZu, onNeu }: { tag: string; neu: boolean;
 // ---------- Seite ----------
 
 export function KalenderSeite() {
-  const { aufgaben, personen, vertraulichZeigen } = useZustand();
+  const { aufgaben, personen, termine, vertraulichZeigen } = useZustand();
   const schmal = useSchmal();
   const t = heute();
   const [ansicht, setAnsichtRoh] = useState<KalenderAnsicht>(leseAnsicht);
@@ -576,6 +650,16 @@ export function KalenderSeite() {
     return eintraege(filtere(aufgaben, af, t, aufgaben), filter.arten, filter.erledigt, t);
   }, [aufgaben, filter, t]);
   const proTag = useMemo(() => nachTag(alle), [alle]);
+  // Regeltermine zählen zur Art „Termin“; nach Person gefiltert wie die Aufgaben
+  const regelVon = useMemo(() => {
+    if (!filter.arten.includes('termin')) return () => [];
+    const cache = new Map<string, RegelEintrag[]>();
+    return (tag: string) => {
+      let l = cache.get(tag);
+      if (!l) cache.set(tag, (l = regelAm(termine, personen, tag, filter.person)));
+      return l;
+    };
+  }, [termine, personen, filter.arten, filter.person]);
 
   const { zug, abbild, griff } = useZiehen<KalEintrag>(verschiebe, ziehbar);
 
@@ -613,6 +697,7 @@ export function KalenderSeite() {
   const p: AnsichtProps = { datum, t, proTag, griff, gezogen: zug?.ding.key ?? null, ziel: zug?.ziel ?? null, onNeu, onTag };
 
   return (
+    <RegelKontext.Provider value={regelVon}>
     <div className="ansicht kalender-seite">
       <header className="ansicht-kopf kal-kopf">
         <div>
@@ -672,6 +757,7 @@ export function KalenderSeite() {
 
       {tagSheet && <TagSheet tag={tagSheet.tag} neu={tagSheet.neu} liste={proTag.get(tagSheet.tag) ?? []} onZu={sheetZu} onNeu={() => setTagSheet({ tag: tagSheet.tag, neu: true })} />}
     </div>
+    </RegelKontext.Provider>
   );
 }
 

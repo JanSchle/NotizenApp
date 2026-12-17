@@ -17,10 +17,11 @@ The calendar shows when something is due and when you want to follow up with som
    - **due dates** in the colour of their role
    - **follow-up** dates for delegated tasks
    - **meetings** that a task originates from („Aus Termin“, from meeting), in grey
+   - **regular meetings** such as the weekly, jour fixe or 1:1 with a clock icon and the time, as they fall in that particular week: moved weeks on the new day, cancelled ones not at all, paused meetings never. Tapping one opens the conversation mode for that person or round. Regular meetings can't be dragged in the calendar; move them under **Termine → Woche anpassen** (Meetings → adjust week).
    - overdue items appear on today's date
 4. **Move:** Drag an entry to another day. The due date or the follow-up date changes.
 5. **Create:** Tap a day. Quick entry opens with that date.
-6. **Filter:** Use the filter bar to filter by role, person, or only due dates or only follow-ups.
+6. **Filter:** Use the filter bar to filter by role, person, or only due dates or only follow-ups. Regular meetings belong to the **Termin** (meeting) type. With a person filter you see that person's meetings and the rounds they are a member of.
 
 ## Examples
 

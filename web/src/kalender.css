@@ -127,6 +127,16 @@ select.kal-person {
   border-color: var(--linie);
   border-style: dashed;
 }
+.kal-chip.kal-regel {
+  color: var(--text);
+  background: var(--flaeche-2);
+  border-color: var(--linie);
+  font-weight: 600;
+}
+.kal-chip.kal-regel .icon {
+  flex: none;
+  color: var(--text-2);
+}
 .kal-chip:hover {
   filter: brightness(1.06);
 }
@@ -331,6 +341,14 @@ button.kal-tag-nummer:hover {
 .kal-punkt.kal-termin {
   background: transparent;
   border: 1.5px dashed var(--text-2);
+}
+.kal-punkt.kal-regel {
+  border-radius: 2px;
+  background: var(--text);
+}
+.kal-regel-zeile .zeile-titel .icon {
+  vertical-align: -2px;
+  color: var(--text-2);
 }
 .kal-punkt.kal-ueberfaellig {
   box-shadow: 0 0 0 1.5px var(--kal-rot);

@@ -31,6 +31,8 @@ The rule itself stays unchanged. The list then shows „(verschoben)“ (moved).
 
 **On „Heute“:** On the day of the meeting it appears under **Termine heute** (meetings today), with the time, the number of open topics and the buttons **Agenda** and **Starten** (start the meeting mode). The **×** removes it from the page by hand, for example when it is over. It does not disappear on its own. **wieder zeigen** (show again) brings it back for today; on the next meeting day it is there again anyway.
 
+**In the calendar:** All active regular meetings also appear in the **Kalender** (calendar), with their time and as they fall in that particular week (moved, cancelled). Tapping one opens the conversation mode.
+
 ## Examples
 
 - **Weekly with the team leads:** round „Weekly“ with Martina and Max, regular meeting on Wednesdays at 13:00. In the week before Christmas moved to Tuesday 10:00, cancelled between the holidays.
