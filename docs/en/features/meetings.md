@@ -36,7 +36,7 @@ Rounds contain only individual people, no other rounds. Someone who is a member 
    - write the status into the notes field,
    - **Erledigt** (done) if the item is finished,
    - or choose a new follow-up date and tap **Läuft weiter** (still in progress). The status goes into the history.
-7. **Neue Aufgaben und Zusagen** (new tasks and commitments): The input field is prefilled with the person (`>Martina `). The buttons above it quickly insert `>Name` for a member, **Ich** (me) for a task of your own or `+Name` for a topic for next time.
+7. **Neue Aufgaben und Zusagen** (new tasks and commitments): The input field is prefilled with the person (`>Martina `). The buttons above it quickly insert `>Name` for a member, **Ich** (me) for a task of your own or `+Name` for a topic for next time. The fourth button **Entscheidung** (decision) records a decision; when you finish, it appears in the minutes and in the [decision log](decisions.md).
 8. **Freie Notizen** (free notes) for everything else.
 
    In wide windows (Mac, iPad in landscape) the meeting mode uses the full width: the agenda and delegated items on the left, **Neue Aufgaben und Zusagen** and **Freie Notizen** on the right. The right column stays in place while you scroll, so you do not have to scroll down to capture something. On the iPhone everything is stacked.

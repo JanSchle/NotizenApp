@@ -524,14 +524,20 @@ export class LoginBremse {
     return Math.max(0, ...schluessel.map((s) => (this.eintraege.get(s)?.gesperrtBis ?? 0) - nun));
   }
 
-  fehlversuch(...schluessel: string[]): void {
+  /** Liefert die Schlüssel, die durch diesen Fehlversuch neu gesperrt wurden (für das Sicherheitsprotokoll). */
+  fehlversuch(...schluessel: string[]): string[] {
+    const gesperrt: string[] = [];
     for (const s of schluessel) {
       const e = this.eintraege.get(s) ?? { fehler: 0, gesperrtBis: 0 };
       e.fehler++;
-      if (e.fehler >= 5) e.gesperrtBis = Date.now() + Math.min(15 * 60, 2 ** (e.fehler - 5) * 5) * 1000;
+      if (e.fehler >= 5) {
+        e.gesperrtBis = Date.now() + Math.min(15 * 60, 2 ** (e.fehler - 5) * 5) * 1000;
+        gesperrt.push(s);
+      }
       this.eintraege.set(s, e);
     }
     if (this.eintraege.size > 10000) this.eintraege.clear(); // Speicher begrenzen
+    return gesperrt;
   }
 
   erfolg(...schluessel: string[]): void {

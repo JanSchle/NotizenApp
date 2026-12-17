@@ -15,6 +15,7 @@ import { mappeGruppen, mappeText, protokollText, pruefeProtokoll, type Gespraech
 import { entschluessele, verschluessele } from '../crypto.ts';
 import * as repo from '../repo.ts';
 import { Fehler, type Kontext } from '../repo.ts';
+import { entscheidungenAusProtokoll } from './entscheidungen.ts';
 
 const FELD = 'gespraeche.protokoll';
 const enc = (k: Kontext, wert: string) => verschluessele(k.schluessel, wert, `${FELD}:${k.userId}`);
@@ -82,10 +83,18 @@ export function speichereGespraech(k: Kontext, e: NeuesGespraech): Gespraech {
   } catch (err) {
     throw new Fehler(400, (err as Error).message);
   }
-  const r = k.db
-    .prepare('INSERT INTO gespraeche(user_id, person_id, beginn, ende, protokoll) VALUES (?, ?, ?, ?, ?) RETURNING id')
-    .get(k.userId, e.person_id, beginn, ende, enc(k, JSON.stringify(p))) as { id: number };
-  return { id: r.id, person_id: e.person_id, beginn, ende, protokoll: p };
+  const personId = e.person_id;
+  return repo.transaktion(k.db, () => {
+    const r = k.db
+      .prepare('INSERT INTO gespraeche(user_id, person_id, beginn, ende, protokoll) VALUES (?, ?, ?, ?, ?) RETURNING id')
+      .get(k.userId, personId, beginn, ende, enc(k, JSON.stringify(p))) as { id: number };
+    // Entscheidungen im Protokoll kommen ins Entscheidungslog (mit Person und Gespräch); ihre Ids stehen danach im Protokoll
+    if (p.entscheidungen?.some((x) => x.id === undefined)) {
+      p = { ...p, entscheidungen: entscheidungenAusProtokoll(k, { id: r.id, person_id: personId, beginn }, p.entscheidungen, p.teilnehmer) };
+      k.db.prepare('UPDATE gespraeche SET protokoll = ? WHERE id = ?').run(enc(k, JSON.stringify(p)), r.id);
+    }
+    return { id: r.id, person_id: personId, beginn, ende, protokoll: p };
+  });
 }
 
 export function loescheGespraech(k: Kontext, id: number): void {
@@ -164,6 +173,11 @@ const PROTOKOLL = {
     vertagt: { type: 'array', items: PUNKT },
     stand: { type: 'array', items: PUNKT, description: 'Stand delegierter Aufgaben' },
     neu: { type: 'array', items: PUNKT, description: 'neue Aufgaben und Zusagen, wer = zuständig' },
+    entscheidungen: {
+      type: 'array',
+      items: PUNKT,
+      description: 'Entscheidungen: titel = Entscheidung, notiz = Begründung, wer = entschieden von; beim Speichern kommen sie ins Entscheidungslog (id)',
+    },
     notizen: { type: 'string', maxLength: 50000 },
   },
 };
@@ -332,7 +346,7 @@ export const modul: AlltagModul = {
       name: 'gespraech_protokoll_speichern',
       title: 'Gesprächsprotokoll speichern',
       description:
-        'Speichert ein Gesprächsprotokoll zu einer Person oder Runde, z. B. aus einer Copilot-Zusammenfassung eines Teams-Meetings. Ändert keine Aufgaben: neue Aufgaben getrennt mit aufgabe_anlegen anlegen, besprochene Themen mit aufgabe_erledigen abschließen.',
+        'Speichert ein Gesprächsprotokoll zu einer Person oder Runde, z. B. aus einer Copilot-Zusammenfassung eines Teams-Meetings. Ändert keine Aufgaben: neue Aufgaben getrennt mit aufgabe_anlegen anlegen, besprochene Themen mit aufgabe_erledigen abschließen. Entscheidungen (Feld entscheidungen) kommen mit Person und Gespräch ins Entscheidungslog.',
       recht: 'schreiben',
       schreibend: true,
       inputSchema: h.obj(
@@ -346,6 +360,7 @@ export const modul: AlltagModul = {
           vertagt: punktArg('vertagte Punkte'),
           stand: punktArg('Stand delegierter Aufgaben'),
           neu: punktArg('neue Aufgaben und Zusagen, wer = zuständig'),
+          entscheidungen: punktArg('Entscheidungen: titel = Entscheidung, notiz = Begründung, wer = entschieden von; kommen ins Entscheidungslog'),
           notizen: { type: 'string' },
         },
         ['person'],
@@ -374,6 +389,7 @@ export const modul: AlltagModul = {
             vertagt: args.vertagt,
             stand: args.stand,
             neu: args.neu,
+            entscheidungen: args.entscheidungen,
             notizen: h.text(args, 'notizen', 50000) ?? '',
           },
         });

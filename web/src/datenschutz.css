@@ -1,0 +1,185 @@
+/* Datenschutz: Meine Daten (Konto), „Wird gelöscht“ (Heute), Löschfristen (Verwaltung). */
+
+.ds-block {
+  margin: 0 0 16px;
+}
+.ds-block > p {
+  margin: 0 0 8px;
+}
+.ds-fristen h4,
+.ds-loeschen h4 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+.ds-fristen ul {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+}
+.ds-fristen li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--linie);
+  font-size: 0.92rem;
+}
+.ds-fristen li b {
+  white-space: nowrap;
+}
+.ds-loeschen {
+  border: 1px solid #b3261e;
+  border-radius: 8px;
+  padding: 12px;
+}
+.ds-liste {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  font-size: 0.9rem;
+  color: var(--text-2);
+}
+.ds-liste li {
+  margin-bottom: 4px;
+}
+.knopf.ds-gefahr {
+  background: #b3261e;
+  border-color: #b3261e;
+  color: #fff;
+}
+.knopf.ds-gefahr:disabled {
+  opacity: 0.45;
+}
+
+/* Heute: Wird gelöscht */
+.ds-gruppen {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ds-gruppe {
+  border: 1px solid var(--linie);
+  border-radius: 8px;
+  background: var(--flaeche);
+}
+.ds-gruppe > summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 9px 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.ds-gruppe > summary::-webkit-details-marker {
+  display: none;
+}
+.ds-gruppe > summary::before {
+  content: '▸';
+  color: var(--text-2);
+}
+.ds-gruppe[open] > summary::before {
+  content: '▾';
+}
+.ds-gruppe-name {
+  font-weight: 600;
+}
+.ds-gruppe-datum {
+  margin-left: auto;
+  font-size: 0.85rem;
+}
+.ds-eintraege {
+  list-style: none;
+  margin: 0;
+  padding: 0 12px 6px;
+}
+.ds-eintrag {
+  padding: 7px 0;
+  border-top: 1px solid var(--linie);
+}
+.ds-eintrag-zeile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ds-eintrag-titel {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ds-eintrag-datum {
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.ds-aufschub {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+.ds-aufschub input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Verwaltung: Löschfristen */
+.ds-tabelle {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+.ds-tabelle th,
+.ds-tabelle td {
+  text-align: left;
+  padding: 8px 6px;
+  border-top: 1px solid var(--linie);
+  vertical-align: middle;
+}
+.ds-tabelle th {
+  font-size: 0.78rem;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.ds-frist-eingabe {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ds-frist-eingabe input[type='number'] {
+  width: 5.5em;
+}
+.ds-zahlen {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+}
+.ds-zahl {
+  flex: 1 1 140px;
+  border: 1px solid var(--linie);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--flaeche);
+}
+.ds-zahl b {
+  display: block;
+  font-size: 1.5rem;
+}
+
+@media (max-width: 560px) {
+  .ds-tabelle thead {
+    display: none;
+  }
+  .ds-tabelle tr {
+    display: block;
+    border-top: 1px solid var(--linie);
+    padding: 6px 0;
+  }
+  .ds-tabelle td {
+    display: block;
+    border: 0;
+    padding: 3px 0;
+  }
+}

@@ -16,6 +16,7 @@ import { Erfassung } from './Erfassung.tsx';
 import { Abschnitt, Icon, Leer, Sheet } from './ui.tsx';
 import { navigiere } from './navigation.ts';
 import { AppBenutzerVerknuepfung } from './Zuweisung.tsx';
+import { loeschHinweis } from './MeineDaten.tsx';
 
 const REIHENFOLGE: Beziehung[] = ['chef', 'mitarbeiter', 'kollege', 'kunde', 'privat', 'sonstige'];
 
@@ -305,6 +306,7 @@ export function PersonDetail({ id }: { id: number }) {
           onClick={async () => {
             await aenderePerson(p.id, { aktiv: !p.aktiv });
             setBearbeiten(false);
+            if (p.aktiv) void loeschHinweis(p.id, p.name); // nennt die Löschdaten (Datenschutz)
           }}
         >
           {p.aktiv ? 'Als inaktiv markieren (z. B. ausgeschieden)' : 'Wieder aktivieren'}

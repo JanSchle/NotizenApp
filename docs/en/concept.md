@@ -560,8 +560,86 @@ Weighted annual goals per employee (4–8 goals) with evidence, a pro-rata traff
 - **Export:** print view (PDF via the print dialog) and Excel (SpreadsheetML without third-party libraries).
 - **Later (stages 2/3):** self-service for employees, reminders, dashboard widgets, goal status in the meeting agenda, import from Excel, AI support only as suggestions.
 
-## 21. Open items
+## 21. Decisions, initiatives, goal evidence, privacy and security overview
 
+Decisions of 17.12.2026. Every feature gets a help page (German and English), REST and MCP; decisions, initiatives and the evidence suggestion can be switched on and off per user in the settings. There are no new shorthand characters: decision and initiative are set with buttons. Already done: regular meetings appear in the calendar.
+
+### 21.1 Decision log
+
+What for: keeping track of who decided what and when (your boss, a round, you), with the reasoning, and reviewing it in time.
+
+- **Fields:** decision (text), date, source (conversation or meeting, otherwise "free"), decided by, participants, reasoning, review date (optional), status *valid / revoked / superseded* with a link to the newer decision, follow-up tasks. Content encrypted.
+- **Recording:**
+  - in conversation mode as a fourth button next to "&gt;Name", "Ich" (me) and "+Name"; the protocol gets a "Decisions" section
+  - on a boss-folder topic "Entscheiden lassen" (to be decided): **Entscheidung festhalten** (record decision) creates it and closes the topic
+  - freely on the new **Entscheidungen** (decisions) page
+- **Follow-up tasks:** created from the decision (shorthand as in quick entry); they link back.
+- **Review date:** on that day the decision appears on "Heute" (today) under "Entscheidungen prüfen" (review decisions) and in the calendar; *confirm* (new review date or none), *revoke* or *supersede*.
+- **Decisions page:** search, filters (status, person/round, period, due for review), export as Markdown and CSV.
+- **Data:** table `entscheidungen`, link table `entscheidung_aufgaben`; decisions inside an initiative live in the initiative's history (21.2).
+- **MCP:** `entscheidungen` (search), `entscheidung_anlegen`, `entscheidung_aendern`.
+
+### 21.2 Initiatives (shared with colleagues)
+
+What for: steering larger topics (for example a re-certification or a tender) over several weeks and people.
+
+- **Content:** name, goal, period, owner, traffic light (automatic from milestones and overdue items, manually overridable with a comment), milestones with dates, tasks, decisions of the initiative, history.
+- **Members:** other app users who have collaboration switched on. **All members may change everything in the initiative**; deleting it and managing members stay with the owner, who can hand over ownership.
+- **Shared tasks:** live in the initiative, not in the private lists. Whoever is responsible for a task (a member, otherwise a free-text name) also sees it on "Heute", in Kanban and in the calendar, marked with the initiative. A private task can be **moved into the initiative** (then all members see it); confidential tasks cannot.
+- **Display:** new **Vorhaben** (initiatives) page (list with traffic light and next milestone, detail with milestones and tasks); status of the initiative as a block in conversation mode (weekly, jour fixe) and in the boss folder; dashboard widget "Vorhaben".
+- **Encryption:** every initiative gets its own data key (derived from the master key and the initiative id, AES-256-GCM). The server only hands out content to members. As with private data, this protects against theft of the database, not against the server operator; the help says so.
+- **Leaving and account deletion:** a member can leave. If the owner's account is deleted, ownership passes to the longest-standing member; without members the initiative is deleted.
+- **Data:** tables `vorhaben`, `vorhaben_mitglieder`, `vorhaben_meilensteine`, `vorhaben_aufgaben`, `vorhaben_verlauf`.
+- **MCP:** `vorhaben`, `vorhaben_details`, `vorhaben_anlegen`, `vorhaben_aufgabe_anlegen`, `vorhaben_aufgabe_aendern`, `meilenstein_setzen`.
+
+### 21.3 Tasks as evidence for goal cards
+
+- When you check off a task linked to an employee with an **agreed goal card** for the current year, the app asks: "Als Nachweis für Ziel N?" (as evidence for goal N?) with buttons per goal, *other*, *no*. Only with goal cards switched on.
+- One tap creates an **unconfirmed piece of evidence** with origin "system" (date, task title, link to the task). Confirmation happens in the goal card as before.
+- *No* remembers the task so it doesn't ask again. Tasks completed via MCP create nothing; the response only names the possible goals.
+- **Data:** `ziel_nachweise.aufgabe_id` (new column).
+
+### 21.4 Privacy self-service and retention periods
+
+- **My data (account):** data export as a zip with JSON and readable Markdown, decrypted, after re-entering the password; recorded in the security log. **Delete account** yourself, with password and two-factor code; admins get a mail.
+- **Retention periods** are set by the admin in the admin area (suggestions):
+
+  | Data | Period |
+  |---|---|
+  | completed and discarded tasks | 2 years after completion |
+  | conversation protocols | 2 years |
+  | decisions | none (adjustable) |
+  | goal cards | 3 years after the end of the goal year |
+  | personnel file of a person | 3 years after the person was set inactive |
+  | security log | 180 days as before |
+
+- **Advance warning:** 30 days before, "Heute" shows a list "Wird gelöscht" (will be deleted), with a mail if reminders are switched on. Single items can be postponed by one year with a reason (recorded in the history). After that a daily job deletes them.
+- **Inactive person:** when a person is set inactive, the app shows the deletion date for the personnel file and goal cards.
+- **Backups:** the daily server backups are kept for 14 days; deleted data is gone from them after that. The help says so.
+- The periods are suggestions, not legal advice; they should be agreed with the data protection officer and the works council.
+
+### 21.5 Security overview for admins
+
+- **New "Sicherheit" (security) tab in the admin area:** per account two-factor and remaining codes, last login, failed attempts (24 hours, 7 days), active sessions, API tokens with *last used*, open invitations. Hints on top: accounts without login for 90 days, API tokens unused for 90 days, only a few recovery codes left.
+- **Mails to admins:**
+  - account locked after failed attempts or more than 10 failed attempts in one hour (at most one mail per hour)
+  - admin right granted or revoked, backup restored, account deleted
+  - weekly report on Mondays at 7:00: logins, failed attempts, the hints above
+- **Newly logged:** lockout after failed attempts, export and data export. API tokens remember their last use (written at most once an hour).
+
+### 21.6 Post-quantum TLS at the reverse proxy
+
+Checked on 17.12.2026: the server's reverse proxy is built against OpenSSL 3.0 and cannot do ML-KEM; upgrading to Ubuntu 24.04 does not change that, only Ubuntu 26.04 (OpenSSL 3.5) does. The app container itself (Node 26, OpenSSL 3.5) could. Decision: **the exception stays**, HTTPS at the reverse proxy keeps using X25519. Check again when the server is renewed anyway; possible routes are a new operating system or a separate IP address with a PQ-capable proxy just for the app. Certificate signatures stay classical in any case until ML-DSA certificates exist.
+
+### 21.7 Order
+
+The parts are largely independent and are built in parallel: decision log, evidence suggestion, privacy and security overview each on their own; initiatives are the largest part. Migrations are assigned up front (12 decisions, 13 evidence column and retention, 14 security, 15 initiatives).
+
+## 22. Open items
+
+- [ ] Initiatives: shared tasks also in Kanban and a block in the boss folder; person filter in the calendar for initiative entries
+- [ ] Decisions also in `/api/kalender` and the MCP tool `kalender`
+- [ ] Log lockouts after failed attempts with invalid API tokens too
 - [ ] Run through assignments to colleagues with two real accounts on iPhone and Mac; check email sending to a real mailbox
 - [ ] Kanban and calendar: check dragging after a long press on a real iPhone
 - [ ] Dashboards: older completed tasks from the drill-down cannot be opened in the detail yet

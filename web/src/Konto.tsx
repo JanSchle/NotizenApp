@@ -45,6 +45,10 @@ export const EREIGNIS_TEXT: Record<string, string> = {
   sicherung_eingespielt: 'Sicherung eingespielt (alle Daten ersetzt)',
   erinnerungen_geaendert: 'E-Mail-Erinnerungen geändert',
   zusammenarbeit_geaendert: 'Zusammenarbeit geändert (Zuweisungen von Kollegen)',
+  datenauskunft: 'Datenauskunft heruntergeladen',
+  konto_selbst_geloescht: 'Konto selbst gelöscht',
+  loeschfristen_geaendert: 'Löschfristen geändert',
+  loeschung_aufgeschoben: 'Löschung aufgeschoben',
 };
 
 export const zeit = (iso: string | null | undefined) =>
@@ -555,7 +559,7 @@ export function PasswortAendern({ min = 12 }: { min?: number }) {
       <p className="hinweis warnung">Ein neues Passwort meldet alle Geräte ab und widerruft alle API-Zugänge (Tokens).</p>
       {fehler && <p className="fehlertext">{fehler}</p>}
       <button className="knopf" type="submit" disabled={!alt || neu.length < min}>
-        Passwort ändern (meldet überall ab, widerruft API-Zugänge)
+        Passwort ändern
       </button>
     </form>
   );

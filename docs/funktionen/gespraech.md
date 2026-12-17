@@ -34,7 +34,7 @@ Runden enthalten nur einzelne Personen, keine anderen Runden. Wer selbst Mitglie
    - Stand ins Notizfeld schreiben,
    - **Erledigt**, wenn der Punkt fertig ist,
    - oder ein neues Nachhak-Datum wählen und **Läuft weiter** tippen. Der Stand geht in den Verlauf.
-7. **Neue Aufgaben und Zusagen:** Die Erfassung ist mit der Person vorbelegt (`>Martina `). Die Knöpfe darüber setzen schnell `>Name` für ein Mitglied, **Ich** für eine eigene Aufgabe oder `+Name` für ein Thema fürs nächste Mal.
+7. **Neue Aufgaben und Zusagen:** Die Erfassung ist mit der Person vorbelegt (`>Martina `). Die Knöpfe darüber setzen schnell `>Name` für ein Mitglied, **Ich** für eine eigene Aufgabe oder `+Name` für ein Thema fürs nächste Mal. Der vierte Knopf **Entscheidung** hält eine Entscheidung fest; beim Beenden steht sie im Protokoll und im [Entscheidungslog](entscheidungen.md).
 8. **Freie Notizen** für alles andere.
 
    Auf breiten Fenstern (Mac, iPad quer) nutzt der Gesprächsmodus die volle Breite: links die Agenda und das Delegierte, rechts **Neue Aufgaben und Zusagen** und **Freie Notizen**. Die rechte Spalte bleibt beim Scrollen stehen, du musst also nicht nach unten scrollen, um etwas zu erfassen. Auf dem iPhone steht alles untereinander.
@@ -52,6 +52,7 @@ Das Protokoll enthält:
 - Vertagt, auch Themen, die nicht drankamen
 - Stand delegierter Aufgaben
 - Neue Aufgaben und Zusagen mit Zuständigen
+- Entscheidungen (wer entschieden hat, Begründung)
 - Notizen
 
 **Wann ist das Weekly?** Wiederkehrende Termine wie Weekly, Jour fixe oder 1:1 pflegst du im eigenen Bereich **Termine**, siehe [Regeltermine](termine.md). Ist ein Termin mit der Person oder Runde verbunden, startest du das Gespräch am Termintag direkt von **Heute** aus.

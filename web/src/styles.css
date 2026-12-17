@@ -251,6 +251,15 @@ button.status-offline {
   gap: 12px;
   margin: 4px 0 16px;
 }
+/* Schmal: Knöpfe im Kopf brechen um statt die Seite zu verbreitern (z. B. Person mit Gespräch, Nachhaken, Agenda) */
+@media (max-width: 600px) {
+  .ansicht-kopf {
+    flex-wrap: wrap;
+  }
+  .ansicht-kopf > .knopf-gruppe {
+    flex-wrap: wrap;
+  }
+}
 .ansicht-kopf h1 {
   font-size: 1.6rem;
   font-weight: 300;

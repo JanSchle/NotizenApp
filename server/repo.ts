@@ -181,6 +181,9 @@ export function aenderePerson(k: Kontext, id: number, p: Partial<Person>): Perso
   if (p.aktiv !== undefined) {
     felder.push('aktiv = ?');
     werte.push(p.aktiv ? 1 : 0);
+    // Löschfrist der Personalakte zählt ab dem Inaktiv-Setzen (Datenschutz); Reaktivieren hebt sie auf
+    felder.push('inaktiv_seit = CASE WHEN ? = 1 THEN NULL ELSE coalesce(inaktiv_seit, ?) END');
+    werte.push(p.aktiv ? 1 : 0, jetzt().slice(0, 10));
   }
   if (p.mitglieder !== undefined) {
     const spalte = mitgliederSpalte(k, p.mitglieder, id);

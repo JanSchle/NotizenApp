@@ -1,0 +1,227 @@
+/* Entscheidungslog (Seite, Heute, Chef-Mappe, Kalender) */
+
+.ent-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.ent-filter select {
+  width: auto;
+  max-width: 100%;
+}
+
+.ent-zeile .zeile-titel {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ent-zeile.ent-aufgehoben .zeile-titel,
+.ent-zeile.ent-ersetzt .zeile-titel {
+  color: var(--text-2);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.ent-status.ent-gueltig {
+  background: var(--blau-20);
+  border-color: var(--blau);
+}
+.ent-status.ent-aufgehoben,
+.ent-status.ent-ersetzt {
+  color: var(--text-2);
+}
+.ent-export {
+  margin-top: 10px;
+  align-items: center;
+}
+
+/* Detail */
+.ent-detail-text {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0 0 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ent-daten {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 14px;
+  margin: 0 0 14px;
+}
+.ent-daten dt {
+  color: var(--text-2);
+}
+.ent-daten dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ent-begruendung {
+  white-space: pre-wrap;
+}
+.ent-faellig {
+  font-weight: 600;
+  color: var(--textblau);
+}
+.ent-aktionen {
+  margin-bottom: 16px;
+}
+.ent-folgen {
+  margin-bottom: 10px;
+}
+.ent-folgen .zeile {
+  display: flex;
+  align-items: center;
+}
+.ent-folgen .zeile-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Formular */
+.ent-formular textarea {
+  width: 100%;
+  resize: vertical;
+}
+.ent-pruefen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ent-pruefen input[type='date'] {
+  width: auto;
+}
+.ent-folge-feld {
+  margin-top: 6px;
+}
+.ent-folge-feld .erfassung-zeile {
+  flex-wrap: wrap;
+}
+.ent-folge-feld .erfassung-zeile input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.ent-rolle {
+  width: auto;
+  max-width: 7em;
+  flex: none;
+}
+.ent-folge-entwurf {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+}
+.ent-folge-entwurf li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--linie);
+  overflow-wrap: anywhere;
+}
+
+/* Heute */
+.ent-karte-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 220px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+/* Chef-Mappe */
+.ent-festhalten {
+  margin: 4px 0 10px;
+}
+.mappe-entscheiden-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--linie);
+}
+.mappe-entscheiden-zeile > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mappe-entscheiden-zeile .ent-festhalten {
+  margin: 0;
+}
+
+/* Kalender */
+.kal-chip.kal-entscheidung {
+  color: var(--text);
+  background: var(--blau-20);
+  border-color: var(--blau);
+  border-style: dashed;
+}
+.kal-chip.kal-entscheidung .icon {
+  flex: none;
+  color: var(--textblau);
+}
+.kal-punkt.kal-entscheidung {
+  border-radius: 2px;
+  background: var(--blau);
+  transform: rotate(45deg);
+}
+.kal-art-entscheidung {
+  background: var(--blau-20);
+}
+
+@media (max-width: 480px) {
+  .ent-daten {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .ent-daten dd {
+    margin-bottom: 6px;
+  }
+  .ent-filter select {
+    flex: 1 1 100%;
+  }
+}
+
+/* Gesprächsmodus: vierter Knopf „Entscheidung“ */
+.gespraech-entscheidung {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gespraech-entscheidung input {
+  min-width: 0;
+}
+.gespraech-entscheidung .erfassung-zeile {
+  flex-wrap: wrap;
+}
+.gespraech-entscheidung .erfassung-zeile input {
+  flex: 1 1 140px;
+  border: 1px solid var(--linie);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.gespraech-entscheidung .gespraech-entscheider {
+  flex: 0 1 160px;
+}
+.gespraech-entscheidungen li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.gespraech-entscheidungen .icon-knopf {
+  margin-left: auto;
+}

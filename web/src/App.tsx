@@ -25,6 +25,7 @@ import { Heute, Rollen, WartetAuf } from './Ansichten.tsx';
 import { PersonDetail, PersonenListe } from './Personen.tsx';
 import { Tagesabschluss, Woche } from './Rituale.tsx';
 import { AufgabenDetailHost, oeffneAufgabe } from './Aufgaben.tsx';
+import { ZielnachweisHost } from './Zielnachweis.tsx';
 import { Erfassung, KurzschriftHilfe } from './Erfassung.tsx';
 import { FrageHost, Icon, QrCode, rollenCodes, Sheet } from './ui.tsx';
 import { ApiZugaenge } from './Zugaenge.tsx';
@@ -311,6 +312,7 @@ export function App() {
       </Sheet>
 
       <AufgabenDetailHost />
+      <ZielnachweisHost />
       <FrageHost />
       {z.meldung && (
         <div className={`meldung meldung-${z.meldung.art}`} role="status">

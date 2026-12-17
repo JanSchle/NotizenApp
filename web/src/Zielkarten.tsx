@@ -186,6 +186,14 @@ export function GewichtsPruefung({ summe }: { summe: number }) {
 const istLink = (s: string) => /^https?:\/\//i.test(s.trim());
 export function Fundstelle({ f }: { f: string }) {
   if (!f) return null;
+  // Nachweis beim Abhaken: „Aufgabe #123“ führt zurück zur Aufgabe
+  const aufgabe = /^Aufgabe #(\d+)$/.exec(f.trim());
+  if (aufgabe)
+    return (
+      <button type="button" className="knopf text klein zk-link" onClick={() => oeffneAufgabe(Number(aufgabe[1]))}>
+        {f.trim()}
+      </button>
+    );
   return istLink(f) ? (
     <a href={f.trim()} target="_blank" rel="noopener noreferrer" className="zk-link">
       {f.trim().replace(/^https?:\/\//i, '').slice(0, 60)}

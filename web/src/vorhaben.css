@@ -1,0 +1,257 @@
+/* Vorhaben: Liste, Detail, Abschnitt auf „Heute“, Block im Gesprächsmodus, Einträge im Kalender */
+
+:root {
+  --vh-gruen: #2e8540;
+  --vh-gelb: #ffb81c;
+  --vh-rot: #c0392b;
+}
+[data-theme='dunkel'] {
+  --vh-gruen: #6fcf86;
+  --vh-gelb: #f3c552;
+  --vh-rot: #f08a80;
+}
+
+/* ---------- Ampel ---------- */
+.vh-ampel {
+  flex: none;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+.vh-ampel-gross {
+  width: 14px;
+  height: 14px;
+}
+.vh-ampel-gruen {
+  background: var(--vh-gruen);
+}
+.vh-ampel-gelb {
+  background: var(--vh-gelb);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+.vh-ampel-rot {
+  background: var(--vh-rot);
+}
+
+/* ---------- Liste ---------- */
+.vh-zeile {
+  align-items: flex-start;
+}
+.vh-zeile > .vh-ampel {
+  margin-top: 6px;
+}
+.vh-ziel-kurz {
+  font-size: 0.88rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.vh-chip {
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+}
+
+/* ---------- Detail ---------- */
+.vh-zurueck {
+  margin-bottom: 4px;
+}
+.vh-kopf h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.vh-kopf-text {
+  min-width: 0;
+}
+.vh-ziel {
+  background: var(--flaeche-2);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  margin: 0 0 12px;
+}
+.vh-ziel h3 {
+  margin: 0 0 4px;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+.vh-ziel p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.vh-ampel-leiste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  margin-bottom: 12px;
+}
+.vh-ampel-wahl {
+  margin: 8px 0 12px;
+}
+
+.vh-raster {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .vh-raster {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Meilensteine als Zeitleiste */
+.vh-zeitleiste {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0 0 0 4px;
+  position: relative;
+}
+.vh-zeitleiste::before {
+  content: '';
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  bottom: 14px;
+  border-left: 2px solid var(--linie);
+}
+.vh-meilenstein {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  position: relative;
+}
+.vh-meilenstein .haken {
+  background: var(--flaeche);
+}
+.vh-meilenstein.vh-erreicht .zeile-titel {
+  color: var(--text-2);
+}
+.vh-meilenstein.vh-ueber .haken {
+  border-color: var(--vh-rot);
+}
+
+/* Aufgaben nach Meilenstein */
+.vh-gruppe {
+  margin-bottom: 12px;
+}
+.vh-gruppe-kopf {
+  margin: 8px 0 6px;
+  font-size: 0.85rem;
+  color: var(--text-2);
+  font-weight: 600;
+}
+.vh-schnell {
+  margin-top: 6px;
+}
+.vh-schnell input {
+  min-width: 0;
+}
+
+.vh-zwei {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+@media (max-width: 600px) {
+  .vh-zwei {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Mitglieder */
+.vh-kein-klick {
+  cursor: default;
+}
+.vh-mitglied-suche {
+  margin-top: 10px;
+}
+.vh-treffer {
+  margin-top: 6px;
+}
+.vh-loeschen {
+  margin-top: 8px;
+}
+
+/* Verlauf */
+.vh-art {
+  margin-bottom: 8px;
+}
+.vh-verlauf {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.vh-eintrag {
+  padding: 8px 0;
+  border-top: 1px solid var(--linie);
+}
+.vh-eintrag p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.vh-eintrag-kopf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--text-2);
+}
+.vh-eintrag-kopf .icon-knopf {
+  margin-left: auto;
+}
+.vh-eintrag-entscheidung {
+  border-left: 3px solid var(--textblau);
+  padding-left: 10px;
+}
+
+/* Gesprächsmodus */
+.vh-ueber-liste {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+
+/* ---------- Kalender ---------- */
+.kal-chip.kal-vorhaben {
+  color: var(--text);
+  background: var(--flaeche);
+  border: 1px solid var(--textblau);
+}
+.kal-chip.kal-vorhaben .icon {
+  flex: none;
+  color: var(--textblau);
+}
+.kal-chip.kal-meilenstein {
+  font-weight: 600;
+  border-style: dashed;
+}
+.kal-chip.kal-erreicht span {
+  text-decoration: line-through;
+}
+.kal-art-vorhaben {
+  background: var(--flaeche);
+  border: 1px solid var(--textblau);
+  color: var(--textblau);
+}
+.kal-vorhaben-liste .zeile-titel .icon {
+  vertical-align: -2px;
+  color: var(--textblau);
+}
+.kal-punkt.kal-vorhaben-punkt {
+  background: var(--flaeche);
+  box-shadow: inset 0 0 0 2px var(--textblau);
+}

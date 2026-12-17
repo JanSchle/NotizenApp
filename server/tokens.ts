@@ -141,7 +141,9 @@ export function pruefeToken(db: DB, token: string): TokenZugang | null {
     | undefined;
   const jetzt = new Date().toISOString();
   if (!r || r.revoked_at || r.aktiv !== 1 || (r.expires_at && r.expires_at <= jetzt)) return null;
-  db.prepare('UPDATE api_tokens SET last_used_at = ? WHERE id = ?').run(jetzt, r.id);
+  // letzte Nutzung höchstens einmal pro Stunde schreiben (Sicherheitsübersicht, KONZEPT.md 21.5)
+  const vorStunde = new Date(Date.now() - 3600000).toISOString();
+  db.prepare('UPDATE api_tokens SET last_used_at = ? WHERE id = ? AND (last_used_at IS NULL OR last_used_at < ?)').run(jetzt, r.id, vorStunde);
   return { tokenId: r.id, userId: r.user_id, name: r.name, rechte: leseRechte(r.rechte) };
 }
 

@@ -3,6 +3,7 @@
 import { WennFunktion } from './funktionen.tsx';
 import { WiederholungFeld, WiederholungZeichen, nachSerienErledigung } from './WiederholungFeld.tsx';
 import { MappeFeld } from './ChefMappe.tsx';
+import { InsVorhabenKnopf } from './Vorhaben.tsx';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Aufgabe, Eintrag, Person, Rolle, Status } from '../../shared/types.ts';
 import { MAX_ABHAENGIGKEITEN, MAX_PERSONEN_JE_AUFGABE, MAX_TIEFE } from '../../shared/types.ts';
@@ -30,6 +31,7 @@ import { blockierer, fortschritt, index, istAktiv, nachkommen, personenVon, seit
 import { VorschauChips } from './Erfassung.tsx';
 import { Icon, RollenBadge, Sheet, SuchAuswahl, frage, normal, rolleKurz, rollenCodes, rolleStil, type Treffer } from './ui.tsx';
 import { ZuweisenVormerken, ZuweisungChips, ZuweisungFeld, ZuweisungVon } from './Zuweisung.tsx';
+import { frageNachweis } from './Zielnachweis.tsx';
 
 // ---------- Geöffnete Aufgabe ----------
 
@@ -95,6 +97,8 @@ export async function erledigen(a: Aufgabe): Promise<boolean> {
   const ok = await schliesseAb(a, 'erledigt', { mitUnteraufgaben });
   // Wiederkehrend: der Server hat die nächste angelegt; neu laden und „Nächste fällig am …“ melden
   if (ok && (a.wiederholung || (mitUnteraufgaben && offen.some((x) => x.wiederholung)))) void nachSerienErledigung(a);
+  // Nachweis beim Abhaken: passt die Aufgabe zu einer vereinbarten Zielkarte, fragt die App nach dem Ziel
+  if (ok) void frageNachweis(a.id);
   return ok;
 }
 
@@ -543,6 +547,9 @@ function AufgabenDetail({ a, onZu, onFertig }: { a: Aufgabe; onZu: () => void; o
         >
           <Icon name="papierkorb" gross={16} /> Löschen
         </button>
+        <WennFunktion f="vorhaben">
+          <InsVorhabenKnopf a={a} onFertig={onZu} />
+        </WennFunktion>
         {!erledigt && (
           <button className="knopf" onClick={() => schliesseAb(a, 'verworfen').then((ok) => ok && onFertig())}>
             Verwerfen

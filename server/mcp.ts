@@ -43,6 +43,7 @@ import { ALLTAG } from './alltag/index.ts';
 import { naechsterTermin, regelText } from '../shared/termin.ts';
 import type { Termin } from '../shared/types.ts';
 import { listeTermine } from './alltag/termine.ts';
+import { zielHinweis } from './alltag/zielnachweis.ts';
 
 export const MCP_PFAD = '/roboter';
 
@@ -763,6 +764,8 @@ const WERKZEUGE: Werkzeug[] = [
           ? { warnung: `${offen.length} Unteraufgabe${offen.length === 1 ? ' ist' : 'n sind'} noch offen`, offene_unteraufgaben: offen.map(kurz) }
           : {}),
         jetzt_frei: abgeschlossen(alt.status) ? [] : freiGeworden(c, mit ? [id, ...offen] : [id]),
+        // Nachweis beim Abhaken: über MCP nur als Hinweis, angelegt wird nichts (KONZEPT.md 21.3)
+        ...(status === 'erledigt' ? zielHinweis(c.k, id) : {}),
       };
     },
   },

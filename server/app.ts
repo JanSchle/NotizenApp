@@ -329,7 +329,15 @@ export function erstelleApp(opt: AppOptionen) {
     const r = anmelden(db, haupt, benutzername.trim(), passwort, code || undefined, c.herkunft);
     if ('totpNoetig' in r) return { status: 401, json: { fehler: 'Bitte den Code aus der Authenticator-App eingeben', totp: true } };
     if ('fehler' in r) {
-      bremse.fehlversuch(...schluessel);
+      // Sperre durch Fehlversuche einmal je Sperre protokollieren (Sicherheitsübersicht, Admin-Mails)
+      for (const s of bremse.fehlversuch(...schluessel)) {
+        const konto = s.startsWith('u:') ? (db.prepare('SELECT id FROM users WHERE benutzername = ?').get(benutzername.trim()) as { id: number } | undefined) : undefined;
+        protokolliere(db, 'gesperrt_fehlversuche', {
+          userId: konto?.id ?? null,
+          herkunft: c.herkunft,
+          details: s.startsWith('u:') ? { art: 'konto', ...(konto ? {} : { name: benutzername.trim().slice(0, 32) }) } : { art: 'ip' },
+        });
+      }
       throw new Fehler(401, r.fehler === 'code' ? 'Code falsch oder schon benutzt' : 'Benutzername oder Passwort falsch');
     }
     bremse.erfolg(...schluessel);
@@ -923,17 +931,20 @@ export function erstelleApp(opt: AppOptionen) {
 
   // ---------- Export ----------
   const tag = () => new Date().toISOString().slice(0, 10);
-  voll('GET', '/api/export/csv', (c) => ({
+  // Export im Sicherheitsprotokoll vermerken (ohne Inhalte, nur Format und Zugang)
+  const exportLog = (c: AngemeldeteAnfrage, format: string) =>
+    protokolliere(db, 'export', { userId: c.sitzung.userId, herkunft: c.herkunft, details: { format, durch: c.api ? c.api.name : 'Oberfläche' } });
+  voll('GET', '/api/export/csv', (c) => (exportLog(c, 'csv'), {
     text: exportCsv(c.k, c.query.get('alle') === '1'),
     typ: 'text/csv; charset=utf-8',
     header: datei(`aufgaben-${tag()}.csv`),
   }));
-  voll('GET', '/api/export/markdown', (c) => ({
+  voll('GET', '/api/export/markdown', (c) => (exportLog(c, 'markdown'), {
     text: exportMarkdown(c.k),
     typ: 'text/markdown; charset=utf-8',
     header: datei(`aufgaben-${tag()}.md`),
   }));
-  voll('GET', '/api/export/json', (c) => ({
+  voll('GET', '/api/export/json', (c) => (exportLog(c, 'json'), {
     text: exportJson(c.k),
     typ: 'application/json; charset=utf-8',
     header: datei(`aufgaben-${tag()}.json`),

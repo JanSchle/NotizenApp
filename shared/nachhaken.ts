@@ -87,6 +87,8 @@ export interface Protokoll {
   stand: ProtokollPunkt[];
   /** neue Aufgaben und Zusagen */
   neu: ProtokollPunkt[];
+  /** Entscheidungen (titel = Entscheidung, notiz = Begründung, wer = entschieden von, id = Eintrag im Entscheidungslog); fehlt in älteren Protokollen */
+  entscheidungen?: ProtokollPunkt[];
   notizen: string;
 }
 
@@ -127,6 +129,7 @@ export function protokollText(p: Protokoll, beginn: string, ende: string | null)
   block('Vertagt', p.vertagt);
   block('Stand delegierter Aufgaben', p.stand);
   block('Neue Aufgaben und Zusagen', p.neu);
+  if (p.entscheidungen?.length) zeilen.push('', 'Entscheidungen:', ...p.entscheidungen.map((x) => punktText(x, ', Begründung: ')));
   if (p.notizen.trim()) zeilen.push('', 'Notizen:', p.notizen.trim());
   return zeilen.join('\n');
 }
@@ -175,6 +178,9 @@ export function pruefeProtokoll(roh: unknown): Protokoll {
     neu: punkte(o.neu, 'neu'),
     notizen: text(o.notizen, 'notizen', 50_000),
   };
+  // Entscheidungen erst seit dem Entscheidungslog; leer oder fehlend bleibt das Feld weg
+  const entscheidungen = punkte(o.entscheidungen, 'entscheidungen');
+  if (entscheidungen.length) p.entscheidungen = entscheidungen;
   if (JSON.stringify(p).length > MAX_PROTOKOLL_ZEICHEN) throw new Error('Protokoll ist zu lang');
   return p;
 }

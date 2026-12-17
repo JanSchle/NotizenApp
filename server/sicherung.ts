@@ -61,10 +61,13 @@ interface Inhalt {
   ziele?: Zeile[];
   ziel_nachweise?: Zeile[];
   ziel_verlauf?: Zeile[];
+  /** ab Schema 12: Entscheidungslog (Inhalt verschlüsselt) und Folgeaufgaben; fehlen in älteren Sicherungen */
+  entscheidungen?: Zeile[];
+  entscheidung_aufgaben?: Zeile[];
 }
 
 /** Teile, die erst spätere Schemas kennen und in älteren Sicherungen fehlen dürfen */
-const OPTIONAL = new Set(['aufgaben_personen', 'abhaengigkeiten', 'gespraeche', 'personalakte', 'termine', 'zielkarten', 'ziele', 'ziel_nachweise', 'ziel_verlauf']);
+const OPTIONAL = new Set(['aufgaben_personen', 'abhaengigkeiten', 'gespraeche', 'personalakte', 'termine', 'zielkarten', 'ziele', 'ziel_nachweise', 'ziel_verlauf', 'entscheidungen', 'entscheidung_aufgaben']);
 
 const aad = (userId: number, erstellt: string) => `sicherung:v${VERSION}:${userId}:${erstellt}`;
 
@@ -113,6 +116,10 @@ function lies(k: Kontext): Inhalt {
       .all(k.userId) as Zeile[],
     ziel_verlauf: db
       .prepare(`SELECT ${ohne('ziel_verlauf', [])} FROM ziel_verlauf x JOIN zielkarten c ON c.id = x.zielkarte_id WHERE c.user_id = ? ORDER BY x.id`)
+      .all(k.userId) as Zeile[],
+    entscheidungen: db.prepare(`SELECT ${ohne('entscheidungen', ['user_id'])} FROM entscheidungen x WHERE x.user_id = ? ORDER BY x.id`).all(k.userId) as Zeile[],
+    entscheidung_aufgaben: db
+      .prepare('SELECT x.entscheidung_id, x.task_id FROM entscheidung_aufgaben x JOIN entscheidungen e ON e.id = x.entscheidung_id WHERE e.user_id = ? ORDER BY x.rowid')
       .all(k.userId) as Zeile[],
   };
 }
@@ -166,6 +173,8 @@ function oeffne(k: Kontext, datei: unknown): { kopf: SicherungsDatei; inhalt: In
     'ziele',
     'ziel_nachweise',
     'ziel_verlauf',
+    'entscheidungen',
+    'entscheidung_aufgaben',
   ] as const) {
     const liste = inhalt?.[teil];
     // spätere Teile (Verknüpfungen ab Schema 6, Gespräche und Personalakte ab Schema 8) fehlen in älteren Sicherungen
@@ -216,6 +225,8 @@ export function spieleSicherungEin(k: Kontext, datei: unknown): Pruefung {
     db.prepare('DELETE FROM ziel_nachweise WHERE ziel_id IN (SELECT z.id FROM ziele z JOIN zielkarten c ON c.id = z.zielkarte_id WHERE c.user_id = ?)').run(k.userId);
     db.prepare('DELETE FROM ziele WHERE zielkarte_id IN (SELECT id FROM zielkarten WHERE user_id = ?)').run(k.userId);
     db.prepare('DELETE FROM zielkarten WHERE user_id = ?').run(k.userId);
+    // Entscheidungen verweisen auf Gespräche, Personen und Aufgaben (Folgeaufgaben per Kaskade)
+    db.prepare('DELETE FROM entscheidungen WHERE user_id = ?').run(k.userId);
     db.prepare('DELETE FROM gespraeche WHERE user_id = ?').run(k.userId);
     db.prepare('DELETE FROM personalakte WHERE user_id = ?').run(k.userId);
     db.prepare('DELETE FROM termine WHERE user_id = ?').run(k.userId);
@@ -294,7 +305,9 @@ export function spieleSicherungEin(k: Kontext, datei: unknown): Pruefung {
       if (taskId) einfuegen('entries', e, ['id'], { task_id: taskId });
     }
     // Gesprächsprotokolle und Personalakte hängen an Personen
-    for (const g of inhalt.gespraeche ?? []) einfuegen('gespraeche', g, ['id', 'user_id'], { user_id: k.userId, person_id: person(g.person_id) });
+    const gespraeche = new Map<number, number>();
+    for (const g of inhalt.gespraeche ?? [])
+      gespraeche.set(Number(g.id), einfuegen('gespraeche', g, ['id', 'user_id'], { user_id: k.userId, person_id: person(g.person_id) }));
     for (const e of inhalt.personalakte ?? []) {
       const p = person(e.person_id);
       if (p != null) einfuegen('personalakte', e, ['id', 'user_id'], { user_id: k.userId, person_id: p });
@@ -328,6 +341,34 @@ export function spieleSicherungEin(k: Kontext, datei: unknown): Pruefung {
           ziel_id: v.ziel_id == null ? null : (ziele.get(Number(v.ziel_id)) ?? null),
           aufgabe_id: aufgabe(v.aufgabe_id),
         });
+    }
+    // Entscheidungslog: Ids von Person, Gespräch und Aufgabe neu zuordnen, „ersetzt durch“ nach allen Entscheidungen
+    const entscheidungen = new Map<number, number>();
+    for (const e of inhalt.entscheidungen ?? [])
+      entscheidungen.set(
+        Number(e.id),
+        einfuegen('entscheidungen', e, ['id', 'user_id'], {
+          user_id: k.userId,
+          person_id: person(e.person_id),
+          gespraech_id: e.gespraech_id == null ? null : (gespraeche.get(Number(e.gespraech_id)) ?? null),
+          aufgabe_id: aufgabe(e.aufgabe_id),
+          ersetzt_durch: null,
+        }),
+      );
+    const ersetztDurch = db.prepare('UPDATE entscheidungen SET ersetzt_durch = ? WHERE id = ?');
+    for (const e of inhalt.entscheidungen ?? []) {
+      const id = entscheidungen.get(Number(e.id));
+      const neu = e.ersetzt_durch == null ? null : (entscheidungen.get(Number(e.ersetzt_durch)) ?? null);
+      if (id == null) continue;
+      if (neu != null) ersetztDurch.run(neu, id);
+      // fehlt die neuere Entscheidung, gilt die alte wieder
+      else if (e.status === 'ersetzt') db.prepare("UPDATE entscheidungen SET status = 'gueltig' WHERE id = ?").run(id);
+    }
+    const folge = db.prepare('INSERT OR IGNORE INTO entscheidung_aufgaben(entscheidung_id, task_id) VALUES (?, ?)');
+    for (const z of inhalt.entscheidung_aufgaben ?? []) {
+      const e = entscheidungen.get(Number(z.entscheidung_id));
+      const t = aufgabe(z.task_id);
+      if (e != null && t != null) folge.run(e, t);
     }
     const setze = db.prepare('INSERT INTO settings(user_id, key, value) VALUES (?, ?, ?)');
     for (const s of inhalt.einstellungen) if (typeof s.key === 'string' && typeof s.value === 'string') setze.run(k.userId, s.key, s.value);

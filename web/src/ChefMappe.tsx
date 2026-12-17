@@ -11,6 +11,7 @@ import { betrifftPerson, istAktiv, sortiere } from './logik.ts';
 import { Liste } from './Aufgaben.tsx';
 import { Abschnitt, Icon } from './ui.tsx';
 import { kopiere } from './Nachhaken.tsx';
+import { MappeEntscheidungen } from './Entscheidungen.tsx';
 import './gespraech.css';
 
 /** Feld „Chef-Mappe“ im Aufgaben-Detail (nur bei Themen). */
@@ -56,6 +57,7 @@ export function ChefMappeAbschnitt({ p }: { p: Person }) {
             {g.titel} <span className="zaehler">{g.themen.length}</span>
           </h4>
           <Liste aufgaben={g.themen} />
+          {g.mappe === 'entscheiden' && <MappeEntscheidungen themen={g.themen} person={p} />}
         </div>
       ))}
       {mitMappe.length > 0 && (

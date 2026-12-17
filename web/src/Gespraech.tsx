@@ -40,6 +40,7 @@ import { kopiere } from "./Nachhaken.tsx";
 import "./gespraech.css";
 import { WennFunktion } from "./funktionen.tsx";
 import { GespraechVorhaben } from "./Vorhaben.tsx";
+import { ladeEntscheidungen } from "./Entscheidungen.tsx";
 
 // ---------- Namen ----------
 
@@ -91,6 +92,8 @@ interface Entwurf {
   themen: Record<number, ThemaStand>;
   delegiert: Record<number, DelegStand>;
   neu: ProtokollPunkt[];
+  /** Entscheidungen (Knopf „Entscheidung“); beim Beenden kommen sie ins Entscheidungslog */
+  entscheidungen?: ProtokollPunkt[];
   freieNotizen: string;
   /** Runde: Themen der Mitglieder einbeziehen */
   mitglieder: boolean;
@@ -160,6 +163,7 @@ interface Gruppe {
 function GespraechLauf({ id }: { id: number }) {
   const { personen, aufgaben, benutzer, vertraulichZeigen } = useZustand();
   const chefmappeAn = useFunktion("chefmappe");
+  const entscheidungenAn = useFunktion("entscheidungen");
   const nutzer = benutzer?.name ?? "";
   const absender = benutzer?.anzeigename || benutzer?.name || "";
   const [entwurf, setEntwurf] = useState<Entwurf | null>(() =>
@@ -431,6 +435,9 @@ function GespraechLauf({ id }: { id: number }) {
       vertagt,
       stand,
       neu: entwurf.neu,
+      ...(entwurf.entscheidungen?.length
+        ? { entscheidungen: entwurf.entscheidungen }
+        : {}),
       notizen: entwurf.freieNotizen,
     };
   };
@@ -448,6 +455,7 @@ function GespraechLauf({ id }: { id: number }) {
         protokoll: inhalt,
       });
       loescheEntwurf(nutzer, id);
+      if (inhalt.entscheidungen?.length) void ladeEntscheidungen();
       setFertig(protokollText(g.protokoll ?? inhalt, g.beginn, g.ende));
       setEntwurf(null);
       window.scrollTo(0, 0);
@@ -606,6 +614,18 @@ function GespraechLauf({ id }: { id: number }) {
               onGespeichert={(x) =>
                 aendereEntwurf((e) => ({ ...e, neu: [...e.neu, x] }))
               }
+              entscheider={
+                runde || p.beziehung === "chef" ? p.name : absender
+              }
+              onEntscheidung={
+                entscheidungenAn
+                  ? (x) =>
+                      aendereEntwurf((e) => ({
+                        ...e,
+                        entscheidungen: [...(e.entscheidungen ?? []), x],
+                      }))
+                  : undefined
+              }
             />
             {entwurf.neu.length > 0 && (
               <ul className="gespraech-neu">
@@ -613,6 +633,31 @@ function GespraechLauf({ id }: { id: number }) {
                   <li key={i}>
                     <Icon name="check" gross={14} /> {x.titel}
                     {x.wer && <span className="leise"> · {x.wer}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {(entwurf.entscheidungen?.length ?? 0) > 0 && (
+              <ul className="gespraech-neu gespraech-entscheidungen">
+                {entwurf.entscheidungen!.map((x, i) => (
+                  <li key={i}>
+                    <Icon name="entscheidung" gross={14} /> {x.titel}
+                    {x.wer && <span className="leise"> · {x.wer}</span>}
+                    {x.notiz && <span className="leise"> · {x.notiz}</span>}
+                    <button
+                      className="icon-knopf"
+                      aria-label="Entscheidung entfernen"
+                      onClick={() =>
+                        aendereEntwurf((e) => ({
+                          ...e,
+                          entscheidungen: (e.entscheidungen ?? []).filter(
+                            (_, j) => j !== i,
+                          ),
+                        }))
+                      }
+                    >
+                      <Icon name="x" gross={12} />
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -843,6 +888,8 @@ function ZusageFeld({
   teilnehmer,
   absender,
   onGespeichert,
+  entscheider,
+  onEntscheidung,
 }: {
   text: string;
   setText: (t: string) => void;
@@ -852,8 +899,13 @@ function ZusageFeld({
   teilnehmer: Person[];
   absender: string;
   onGespeichert: (p: ProtokollPunkt) => void;
+  /** wer entschieden hat (Vorschlag): Chef bzw. Runde, sonst ich */
+  entscheider: string;
+  /** vierter Knopf „Entscheidung“ (nur mit eingeschaltetem Entscheidungslog) */
+  onEntscheidung?: (p: ProtokollPunkt) => void;
 }) {
   const { personen, rollen } = useZustand();
+  const [entscheidung, setEntscheidung] = useState(false);
   const [gewaehlt, setGewaehlt] = useState<Rolle | null>(null);
   const [beschaeftigt, setBeschaeftigt] = useState(false);
   const p = useMemo(
@@ -873,8 +925,10 @@ function ZusageFeld({
   const name = (id: number | null, roh: string) =>
     id != null ? (personen.find((x) => x.id === id)?.name ?? roh) : roh;
 
-  const praefix = (neu: string) =>
+  const praefix = (neu: string) => {
+    setEntscheidung(false);
     setText(`${neu}${text.replace(PRAEFIX, "")}`);
+  };
 
   const speichern = async () => {
     if (!p.titel || !rolle || beschaeftigt) return;
@@ -929,7 +983,28 @@ function ZusageFeld({
         >
           +{kurz(person)}
         </button>
+        {onEntscheidung && (
+          <button
+            className={`knopf klein ${entscheidung ? "primaer" : ""}`}
+            aria-pressed={entscheidung}
+            onClick={() => setEntscheidung((x) => !x)}
+            title="Entscheidung festhalten (kommt ins Protokoll und ins Entscheidungslog)"
+          >
+            Entscheidung
+          </button>
+        )}
       </div>
+      {entscheidung && onEntscheidung ? (
+        <EntscheidungFeld
+          entscheider={entscheider}
+          onFertig={(x) => {
+            onEntscheidung(x);
+            setEntscheidung(false);
+            melde("Entscheidung vorgemerkt, sie wird beim Beenden gespeichert");
+          }}
+        />
+      ) : (
+      <>
       <div className="erfassung-zeile">
         <Icon name="plus" />
         <input
@@ -967,6 +1042,71 @@ function ZusageFeld({
           <VorschauChips p={p} />
         </div>
       )}
+      </>
+      )}
+    </div>
+  );
+}
+
+/** Eingabe einer Entscheidung im Gespräch: Text, wer entschieden hat, Begründung (optional). */
+function EntscheidungFeld({
+  entscheider,
+  onFertig,
+}: {
+  entscheider: string;
+  onFertig: (p: ProtokollPunkt) => void;
+}) {
+  const [text, setText] = useState("");
+  const [wer, setWer] = useState(entscheider);
+  const [grund, setGrund] = useState("");
+  const fertig = () => {
+    if (!text.trim()) return;
+    onFertig({
+      titel: text.trim(),
+      ...(wer.trim() ? { wer: wer.trim() } : {}),
+      ...(grund.trim() ? { notiz: grund.trim() } : {}),
+    });
+  };
+  const enter = (e: { key: string }) => e.key === "Enter" && fertig();
+  return (
+    <div className="gespraech-entscheidung">
+      <input
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={enter}
+        placeholder="Was wurde entschieden?"
+        aria-label="Entscheidung"
+        maxLength={500}
+        autoFocus
+        enterKeyHint="done"
+        autoComplete="off"
+      />
+      <div className="erfassung-zeile">
+        <input
+          value={wer}
+          onChange={(e) => setWer(e.target.value)}
+          onKeyDown={enter}
+          placeholder="entschieden von"
+          aria-label="Entschieden von"
+          maxLength={100}
+          className="gespraech-entscheider"
+        />
+        <input
+          value={grund}
+          onChange={(e) => setGrund(e.target.value)}
+          onKeyDown={enter}
+          placeholder="Begründung (optional)"
+          aria-label="Begründung"
+          maxLength={5000}
+        />
+        <button
+          className="knopf primaer"
+          onClick={fertig}
+          disabled={!text.trim()}
+        >
+          Festhalten
+        </button>
+      </div>
     </div>
   );
 }

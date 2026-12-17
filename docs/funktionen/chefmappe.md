@@ -4,7 +4,7 @@
 
 Im Jour fixe ist die Zeit knapp. Die Chef-Mappe sortiert deine Themen für den Chef danach, was du von ihm brauchst:
 
-- **Entscheiden lassen:** Er muss etwas freigeben oder entscheiden.
+- **Entscheiden lassen:** Er muss etwas freigeben oder entscheiden. Ist entschieden, hält **Entscheidung festhalten** das Ergebnis im [Entscheidungslog](entscheidungen.md) fest und hakt das Thema ab.
 - **Eskalieren:** Etwas hängt, und du brauchst seine Unterstützung.
 - **Informieren:** Er soll Bescheid wissen, es gibt nichts zu tun.
 

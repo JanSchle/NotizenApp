@@ -631,6 +631,9 @@ Die Teile sind weitgehend unabhängig und können parallel gebaut werden: Entsch
 
 ## 22. Offene Punkte
 
+- [ ] Vorhaben: gemeinsame Aufgaben auch im Kanban und Block in der Chef-Mappe; Personenfilter im Kalender für Vorhaben-Einträge
+- [ ] Entscheidungen auch in `/api/kalender` und im MCP-Werkzeug `kalender`
+- [ ] Sperren nach Fehlversuchen auch bei ungültigen API-Tokens protokollieren
 - [ ] Zuweisungen an Kollegen mit zwei echten Konten auf iPhone und Mac durchspielen; Mail-Versand an einem echten Postfach prüfen
 - [ ] Kanban und Kalender: Ziehen per langem Drücken auf einem echten iPhone prüfen
 - [ ] Dashboards: Ältere erledigte Aufgaben aus dem Drill-down lassen sich noch nicht im Detail öffnen

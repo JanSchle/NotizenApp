@@ -289,6 +289,7 @@ test('MCP tools/list richtet sich nach den Rechten, schreibende Werkzeuge sind g
     'chef_mappe',
     'dashboard_auswerten',
     'dashboards',
+    'entscheidungen',
     'gespraech_vorbereiten',
     'gespraeche',
     'kalender',
@@ -299,6 +300,8 @@ test('MCP tools/list richtet sich nach den Rechten, schreibende Werkzeuge sind g
     'scans_status',
     'tagesueberblick',
     'termine',
+    'vorhaben',
+    'vorhaben_details',
     'wartet_auf',
     'wochenplanung',
     'wochenrueckblick',
@@ -309,8 +312,8 @@ test('MCP tools/list richtet sich nach den Rechten, schreibende Werkzeuge sind g
     'zuweisungen',
   ]);
   const alle = (await mcp(tokens.schreiben, 'tools/list')).daten.result.tools;
-  // lesende und schreibende; die schreibenden der Alltagsmodule: nachgehakt, gespraech_protokoll_speichern, personalakte_eintrag, termin_*, Zielkarten
-  assert.equal(alle.length, lesen.length + 23);
+  // lesende und schreibende; die schreibenden der Alltagsmodule: nachgehakt, gespraech_protokoll_speichern, personalakte_eintrag, termin_*, Zielkarten, Vorhaben (4), Entscheidungen (2)
+  assert.equal(alle.length, lesen.length + 29);
   for (const t of alle) {
     assert.equal(t.inputSchema.type, 'object');
     const schreibt = [
@@ -337,6 +340,12 @@ test('MCP tools/list richtet sich nach den Rechten, schreibende Werkzeuge sind g
       'aufgabe_zuweisen',
       'zuweisung_annehmen',
       'zuweisung_ablehnen',
+      'vorhaben_anlegen',
+      'vorhaben_aufgabe_anlegen',
+      'vorhaben_aufgabe_aendern',
+      'meilenstein_setzen',
+      'entscheidung_anlegen',
+      'entscheidung_aendern',
     ].includes(t.name);
     assert.equal(t.annotations.readOnlyHint, !schreibt, t.name);
     assert.equal(t.description.startsWith('[schreibt]'), schreibt, t.name);
@@ -440,7 +449,7 @@ test('stdio-Einstieg reicht JSON-RPC an den MCP-Pfad weiter', async () => {
   await new Promise((ok) => kind.once('exit', ok));
   const nachId = new Map(antworten.map((a) => [a.id, a]));
   assert.equal(nachId.get(1).result.serverInfo.name, 'aufgaben');
-  assert.equal(nachId.get(2).result.tools.length, 24); // nur lesende (Token mit Recht „lesen“)
+  assert.equal(nachId.get(2).result.tools.length, 27); // nur lesende (Token mit Recht „lesen“), davon 2 aus Vorhaben, 1 aus Entscheidungen
 });
 
 test('stdio-Einstieg: ungültiges Token wird als JSON-RPC-Fehler gemeldet', async () => {

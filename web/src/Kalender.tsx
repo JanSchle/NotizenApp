@@ -14,6 +14,8 @@ import { Erfassung } from './Erfassung.tsx';
 import { Icon, Leer, RollenBadge, Sheet, rolleStil, textFarbe } from './ui.tsx';
 import { navigiere } from './navigation.ts';
 import { terminName } from './Termin.tsx';
+import { EntscheidungenKalender, KalEntscheidungChips, KalEntscheidungListe, KalEntscheidungPunkt, useKalEntscheidungen, useKalEntscheidungenVon } from './Entscheidungen.tsx';
+import { useVorhabenAnzahl, VorhabenChips, VorhabenKalender, VorhabenListe, VorhabenPunkt } from './Vorhaben.tsx';
 import {
   ARTEN,
   STANDARD_FILTER,
@@ -336,6 +338,8 @@ function Monat({ datum, t, proTag, griff, gezogen, ziel, onNeu, onTag }: Ansicht
                 {regel.map((r) => (
                   <RegelChip key={r.key} r={r} />
                 ))}
+                <KalEntscheidungChips tag={tag} />
+                <VorhabenChips tag={tag} />
                 {(zuViele ? liste.slice(0, MAX_IM_TAG) : liste).map((e) => (
                   <EintragChip key={e.key} e={e} griff={griff} gezogen={gezogen === e.key} />
                 ))}
@@ -394,6 +398,8 @@ function MonatKompakt({ datum, t, proTag, griff, gezogen, ziel, onNeu, waehle }:
                   <span className="kal-tag-nummer">{tagDesMonats(tag)}</span>
                   <span className="kal-punkte" aria-hidden="true">
                     {regelVon(tag).length > 0 && <i className="kal-punkt kal-regel" />}
+                    <KalEntscheidungPunkt tag={tag} />
+                    <VorhabenPunkt tag={tag} />
                     {l.slice(0, MAX_IM_TAG).map((e) => (
                       <i key={e.key} className={`kal-punkt kal-${e.art} ${e.erledigt ? 'kal-erledigt' : ''} ${e.ueberfaellig ? 'kal-ueberfaellig' : ''}`} style={punktStil(e, rollen)} />
                     ))}
@@ -432,7 +438,10 @@ function TagAbschnitt({
   immer?: boolean;
 }) {
   const regel = useRegel(tag);
-  if (!liste.length && !regel.length && !immer) return null;
+  const entsch = useKalEntscheidungen(tag);
+  const nVorhaben = useVorhabenAnzahl()(tag);
+  const n = liste.length + regel.length + entsch.length + nVorhaben;
+  if (!n && !immer) return null;
   return (
     <section
       data-kal-tag={tag}
@@ -441,7 +450,7 @@ function TagAbschnitt({
     >
       <h3 className="kal-tagabschnitt-kopf">
         <span>{tagUeberschrift(tag, t)}</span>
-        {liste.length + regel.length > 0 && <span className="zaehler">{liste.length + regel.length}</span>}
+        {n > 0 && <span className="zaehler">{n}</span>}
         <button
           className="icon-knopf leise kal-neu"
           aria-label={`Neue Aufgabe am ${tagKurz(tag, t)}`}
@@ -455,7 +464,9 @@ function TagAbschnitt({
         </button>
       </h3>
       <RegelListe liste={regel} />
-      {liste.length ? <EintragListe liste={liste} griff={griff} zug={gezogen} /> : !regel.length && <p className="kal-frei">Frei. Antippen legt eine Aufgabe für diesen Tag an.</p>}
+      <KalEntscheidungListe tag={tag} />
+      <VorhabenListe tag={tag} />
+      {liste.length ? <EintragListe liste={liste} griff={griff} zug={gezogen} /> : !regel.length && !entsch.length && !nVorhaben && <p className="kal-frei">Frei. Antippen legt eine Aufgabe für diesen Tag an.</p>}
     </section>
   );
 }
@@ -488,6 +499,8 @@ function Woche({ datum, t, proTag, griff, gezogen, ziel, onNeu }: AnsichtProps) 
             {regelVon(tag).map((r) => (
               <RegelChip key={r.key} r={r} lang />
             ))}
+            <KalEntscheidungChips tag={tag} lang />
+            <VorhabenChips tag={tag} lang />
             {liste.map((e) => (
               <EintragChip key={e.key} e={e} griff={griff} gezogen={gezogen === e.key} lang />
             ))}
@@ -512,9 +525,12 @@ function WocheListe(p: AnsichtProps) {
 function Agenda({ datum, t, proTag, alle, griff, gezogen, ziel, onNeu }: AnsichtProps & { alle: KalEintrag[] }) {
   const bis = plusTage(datum, AGENDA_TAGE - 1);
   const regelVon = useContext(RegelKontext);
+  const entschVon = useKalEntscheidungenVon();
+  const vorhabenVon = useVorhabenAnzahl();
+  const belegt = (d: string) => proTag.has(d) || regelVon(d).length > 0 || entschVon(d).length > 0 || vorhabenVon(d) > 0;
   const ueber = datum <= t ? alle.filter((e) => e.ueberfaellig && e.datum < datum) : [];
-  const tage = tageVon(datum, bis).filter((d) => proTag.has(d) || regelVon(d).length > 0 || d === t);
-  const leer = !ueber.length && !tage.some((d) => proTag.has(d) || regelVon(d).length > 0);
+  const tage = tageVon(datum, bis).filter((d) => belegt(d) || d === t);
+  const leer = !ueber.length && !tage.some(belegt);
   return (
     <div className="kal-tagliste">
       {ueber.length > 0 && (
@@ -599,6 +615,7 @@ function FilterLeiste({ f, setze }: { f: KalenderFilter; setze: (f: KalenderFilt
 function TagSheet({ tag, neu, liste, onZu, onNeu }: { tag: string; neu: boolean; liste: KalEintrag[]; onZu: () => void; onNeu: () => void }) {
   const t = heute();
   const regel = useRegel(tag);
+  const entsch = useKalEntscheidungen(tag);
   return (
     <Sheet offen onZu={onZu} titel={neu ? `Neue Aufgabe · ${tagKurz(tag, t)}` : tagLang(tag, t)}>
       {neu ? (
@@ -609,7 +626,9 @@ function TagSheet({ tag, neu, liste, onZu, onNeu }: { tag: string; neu: boolean;
       ) : (
         <>
           <RegelListe liste={regel} />
-          {liste.length ? <EintragListe liste={liste} vorOeffnen={onZu} /> : !regel.length && <Leer>Keine Einträge an diesem Tag.</Leer>}
+          <KalEntscheidungListe tag={tag} />
+          <VorhabenListe tag={tag} />
+          {liste.length ? <EintragListe liste={liste} vorOeffnen={onZu} /> : !regel.length && !entsch.length && <Leer>Keine Einträge an diesem Tag.</Leer>}
           <button className="knopf kal-sheet-neu" onClick={onNeu}>
             <Icon name="plus" gross={16} /> Neue Aufgabe an diesem Tag
           </button>
@@ -698,6 +717,8 @@ export function KalenderSeite() {
 
   return (
     <RegelKontext.Provider value={regelVon}>
+    <EntscheidungenKalender>
+    <VorhabenKalender datum={datum}>
     <div className="ansicht kalender-seite">
       <header className="ansicht-kopf kal-kopf">
         <div>
@@ -757,6 +778,8 @@ export function KalenderSeite() {
 
       {tagSheet && <TagSheet tag={tagSheet.tag} neu={tagSheet.neu} liste={proTag.get(tagSheet.tag) ?? []} onZu={sheetZu} onNeu={() => setTagSheet({ tag: tagSheet.tag, neu: true })} />}
     </div>
+    </VorhabenKalender>
+    </EntscheidungenKalender>
     </RegelKontext.Provider>
   );
 }
