@@ -565,6 +565,13 @@ const MIGRATIONEN: string[] = [
   );
   CREATE INDEX person_zugaenge_person ON person_zugaenge(user_id, person_id);
   `,
+  // 17: Abnahme: Ein Mitarbeiter hat die Aufgabe als erledigt gemeldet (Zugang für Tools oder Zuweisung in
+  // der App); sie bleibt offen bzw. wartend und markiert, bis der Benutzer sie abnimmt oder zurückgibt.
+  // gemeldet_person ist die Person beim Benutzer (nur die Id, nichts Verschlüsseltes).
+  `
+  ALTER TABLE tasks ADD COLUMN gemeldet_at TEXT;
+  ALTER TABLE tasks ADD COLUMN gemeldet_person INTEGER;
+  `,
 ];
 
 export type DB = DatabaseSync;

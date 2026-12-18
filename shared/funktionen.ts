@@ -26,7 +26,8 @@ export type FunktionKey =
   | 'team'
   | 'sichten'
   | 'dubletten'
-  | 'personenzugang';
+  | 'personenzugang'
+  | 'abnahme';
 
 export interface FunktionInfo {
   key: FunktionKey;
@@ -84,6 +85,12 @@ export const FUNKTIONEN: FunktionInfo[] = [
     kurz: 'Je Person ein API-Schlüssel, mit dem ihre eigenen Tools ihre Aufgaben bei dir abrufen und zurückschreiben (REST und MCP). Standardmäßig aus; ausgeschaltet sind alle Personen-Zugänge gesperrt.',
     hilfe: 'f-personenzugang',
     optIn: true,
+  },
+  {
+    key: 'abnahme',
+    name: 'Abnahme',
+    kurz: 'Was Mitarbeiter als erledigt melden (über ihren Zugang oder die Zuweisung in der App), bleibt farbig markiert in deinen Listen, bis du es abnimmst oder zurückgibst.',
+    hilfe: 'f-abnahme',
   },
   { key: 'vorhaben', name: 'Vorhaben', kurz: 'Größere Themen mit Meilensteinen, Ampel und gemeinsamen Aufgaben, auch mit Kollegen in der App.', hilfe: 'f-vorhaben', pfad: '/vorhaben' },
 ];

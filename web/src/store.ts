@@ -365,6 +365,30 @@ export async function schliesseAb(a: Aufgabe, status: 'erledigt' | 'verworfen', 
   return true;
 }
 
+/** Abnahme: von einem Mitarbeiter als erledigt gemeldete Aufgabe abnehmen (wird erledigt, mit Verlaufseintrag). */
+export async function nimmAb(a: Aufgabe): Promise<boolean> {
+  try {
+    ersetze(normalisiere(await api<Aufgabe>('POST', `/api/aufgaben/${a.id}/abnehmen`)));
+    melde(`Abgenommen: ${anzeigeName(a)}`);
+    return true;
+  } catch (err) {
+    melde((err as Error).message, 'fehler');
+    return false;
+  }
+}
+
+/** Abnahme: zurückgeben statt abnehmen (Markierung weg, Grund im Verlauf, beim Kollegen in der App wieder offen). */
+export async function gibZurueck(a: Aufgabe, grund: string): Promise<boolean> {
+  try {
+    ersetze(normalisiere(await api<Aufgabe>('POST', `/api/aufgaben/${a.id}/zurueckgeben`, { grund })));
+    melde(`Zurückgegeben: ${anzeigeName(a)}`);
+    return true;
+  } catch (err) {
+    melde((err as Error).message, 'fehler');
+    return false;
+  }
+}
+
 /** Alle Aufgaben inkl. erledigter und verworfener (für die Suche). */
 export async function alleAufgaben(): Promise<Aufgabe[]> {
   return (await api<Aufgabe[]>('GET', '/api/aufgaben?status=alle')).map(normalisiere);

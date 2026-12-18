@@ -14,7 +14,8 @@ import type { Aufgabe, Rolle } from '../../shared/types.ts';
 import { heute, kalenderwoche } from '../../shared/dates.ts';
 import { nachhakDatum, nachhakKnopfText, nachhakTage } from '../../shared/nachhakfrist.ts';
 import { aendere, neuerEintrag, useZustand } from './store.ts';
-import { blockierteNachHinten, heuteAnsicht, istAktiv, sortiereNach, sortiereNachhaken } from './logik.ts';
+import { blockierteNachHinten, heuteAnsicht, istAktiv, sortiere, sortiereNach, sortiereNachhaken } from './logik.ts';
+import { istGemeldet } from './Abnahme.tsx';
 import { SortierWahl, useSortierung } from './Sortierung.tsx';
 import type { Person } from '../../shared/types.ts';
 
@@ -43,6 +44,7 @@ export function Heute({ onTagesabschluss }: { onTagesabschluss: () => void }) {
   };
   const [alleZeigen, setAlleZeigen] = useState(false);
   const abends = new Date().getHours() >= 16;
+  const zurAbnahme = sortiere(aufgaben.filter(istGemeldet));
 
   return (
     <div className="ansicht">
@@ -60,6 +62,20 @@ export function Heute({ onTagesabschluss }: { onTagesabschluss: () => void }) {
       </header>
 
       <NeuZugewiesen />
+
+      {/* Abnahme: von Mitarbeitern als erledigt gemeldet; bleiben zusätzlich in ihren Abschnitten stehen */}
+      <WennFunktion f="abnahme">
+        {zurAbnahme.length > 0 && (
+          <Abschnitt
+            titel="Zur Abnahme"
+            anzahl={zurAbnahme.length}
+            akzent
+            hinweis="Von Mitarbeitern als erledigt gemeldet. Der Haken nimmt ab; antippen, um das Ergebnis zu prüfen oder die Aufgabe zurückzugeben."
+          >
+            <Liste aufgaben={zurAbnahme} />
+          </Abschnitt>
+        )}
+      </WennFunktion>
 
       <WennFunktion f="termine">
         <HeuteTermine />

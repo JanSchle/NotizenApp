@@ -140,6 +140,9 @@ export interface Aufgabe {
   /** Zuletzt nachgehakt (Zeitpunkt) und wie oft insgesamt. */
   nachgehakt_at: string | null;
   nachgehakt_n: number;
+  /** Abnahme: von einem Mitarbeiter als erledigt gemeldet (Zeitpunkt, Person), wartet auf Abnehmen oder Zurückgeben. */
+  gemeldet_at: string | null;
+  gemeldet_person: number | null;
 }
 
 export type Mappe = 'entscheiden' | 'eskalieren' | 'informieren';
@@ -198,7 +201,7 @@ export interface Eintrag {
 }
 
 export type AufgabeEingabe = Partial<
-  Omit<Aufgabe, 'id' | 'created_at' | 'updated_at' | 'erledigt_at' | 'delegiert_at' | 'zuweisung' | 'serie_id' | 'nachgehakt_at' | 'nachgehakt_n'>
+  Omit<Aufgabe, 'id' | 'created_at' | 'updated_at' | 'erledigt_at' | 'delegiert_at' | 'zuweisung' | 'serie_id' | 'nachgehakt_at' | 'nachgehakt_n' | 'gemeldet_at' | 'gemeldet_person'>
 > & {
   titel?: string;
   /** true (mit wartet_auf_id): in der App des verknüpften Kollegen zuweisen; false: Zuweisung zurückziehen, die Delegation bleibt. */

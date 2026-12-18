@@ -21,7 +21,7 @@ import type { Aufgabe, Person } from '../shared/types.ts';
 import { istRunde } from '../shared/types.ts';
 import { heute } from '../shared/dates.ts';
 import { naechsterTermin } from '../shared/termin.ts';
-import { aendereAufgabe, erstelleAufgabe, erstelleEintrag, Fehler, holeAufgabe, listeAufgaben, listeEintraege, listePersonen, rollen, type Kontext } from './repo.ts';
+import { aendereAufgabe, erstelleAufgabe, erstelleEintrag, Fehler, meldeErledigt, holeAufgabe, listeAufgaben, listeEintraege, listePersonen, rollen, type Kontext } from './repo.ts';
 import { holeBenutzer, kontext } from './auth.ts';
 import { funktionAn } from './funktionen.ts';
 import { Ratenbegrenzung } from './tokens.ts';
@@ -108,6 +108,8 @@ function fuerPerson(x: Extern, a: Aufgabe, alle: Aufgabe[]): Record<string, unkn
     erstellt: a.created_at,
     geaendert: a.updated_at,
     erledigt_am: a.erledigt_at,
+    // Abnahme: als erledigt gemeldet, der Besitzer hat noch nicht abgenommen
+    ...(a.gemeldet_at && a.status !== 'erledigt' && a.status !== 'verworfen' ? { wartet_auf_abnahme: true, gemeldet_am: a.gemeldet_at } : {}),
     kommentare: kommentareVon(x, a.id),
   };
 }
@@ -237,8 +239,15 @@ function erledigtMelden(x: Extern, id: unknown, kommentarRoh: unknown): Record<s
   const bezug = bezugVon(a, x.person.id);
   if (bezug === 'beteiligt') throw new Fehler(403, 'Erledigt melden geht nur bei Aufgaben, die an dich delegiert sind, und bei Themen');
   if (abgeschlossen(a)) throw new Fehler(409, `Die Aufgabe ist schon ${a.status}`);
+  if (a.gemeldet_at) throw new Fehler(409, 'Die Aufgabe ist schon als erledigt gemeldet und wartet auf die Abnahme');
+  // Abnahme (Standard): die Aufgabe bleibt beim Benutzer markiert, bis er sie abnimmt oder zurückgibt
+  if (funktionAn(x.k, 'abnahme')) {
+    eintrag(x, a.id, `erledigt gemeldet${kommentar ? ` – ${kommentar}` : ''} – wartet auf Abnahme`);
+    meldeErledigt(x.k, a.id, x.person.id);
+    return aufgabeDetails(x, a.id);
+  }
   eintrag(x, a.id, `erledigt gemeldet${kommentar ? ` – ${kommentar}` : ''}`);
-  // wie ein normales Abhaken: Wiederholung, Abhängigkeiten und Abgleich mit Kollegen laufen in repo.aendereAufgabe
+  // ohne Abnahme wie ein normales Abhaken: Wiederholung, Abhängigkeiten und Abgleich mit Kollegen laufen in repo.aendereAufgabe
   aendereAufgabe(x.k, a.id, { status: 'erledigt' });
   return aufgabeDetails(x, a.id);
 }

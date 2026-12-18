@@ -317,7 +317,7 @@ test('MCP tools/list richtet sich nach den Rechten, schreibende Werkzeuge sind g
   ]);
   const alle = (await mcp(tokens.schreiben, 'tools/list')).daten.result.tools;
   // lesende und schreibende; die schreibenden der Alltagsmodule: nachgehakt, gespraech_protokoll_speichern, personalakte_eintrag, termin_*, Zielkarten, Vorhaben (4), Entscheidungen (2), Sammelaktion (aufgaben_sammel)
-  assert.equal(alle.length, lesen.length + 30);
+  assert.equal(alle.length, lesen.length + 32);
   for (const t of alle) {
     assert.equal(t.inputSchema.type, 'object');
     const schreibt = [
@@ -351,6 +351,8 @@ test('MCP tools/list richtet sich nach den Rechten, schreibende Werkzeuge sind g
       'entscheidung_anlegen',
       'entscheidung_aendern',
       'aufgaben_sammel',
+      'abnehmen',
+      'zurueckgeben',
     ].includes(t.name);
     assert.equal(t.annotations.readOnlyHint, !schreibt, t.name);
     assert.equal(t.description.startsWith('[schreibt]'), schreibt, t.name);

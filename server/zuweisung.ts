@@ -25,6 +25,7 @@ import { abgeschlossen } from '../shared/struktur.ts';
 import { entschluessele, verschluessele } from './crypto.ts';
 import { kontext, leseEmail } from './auth.ts';
 import * as repo from './repo.ts';
+import { funktionAn } from './funktionen.ts';
 import { Fehler, type Kontext } from './repo.ts';
 import { mailBereit, sende, type Nachricht } from './mail.ts';
 import { absatz, esc, F, karte, knopf, mailRahmen } from './mail-html.ts';
@@ -358,6 +359,13 @@ function meldeZurueck(k: Kontext, z: ZRow, neuerStatus: 'erledigt' | 'verworfen'
   const kVon = fremd(k, z.von_user, z);
   const name = nameBeimAbsender(kVon, z);
   if (aufgabeDa(kVon, z.von_task)) {
+    // Abnahme: beim Absender bleibt die Aufgabe markiert, bis er sie abnimmt oder zurückgibt
+    if (neuerStatus === 'erledigt' && funktionAn(kVon, 'abnahme')) {
+      repo.meldeErledigt(kVon, z.von_task, z.von_person);
+      eintrag(kVon, z.von_task, `Erledigt gemeldet von ${name} – bitte abnehmen`);
+      setzeStatus(k.db, z.id, neuerStatus);
+      return;
+    }
     if (neuerStatus === 'erledigt') repo.aendereAufgabe(kVon, z.von_task, { status: 'erledigt' });
     else if (neuerStatus === 'verworfen') repo.aendereAufgabe(kVon, z.von_task, { wartet_auf_id: null, status: 'offen' });
     else {
@@ -368,6 +376,23 @@ function meldeZurueck(k: Kontext, z: ZRow, neuerStatus: 'erledigt' | 'verworfen'
     eintrag(kVon, z.von_task, `${was} von ${name}`);
   }
   setzeStatus(k.db, z.id, neuerStatus);
+}
+
+/**
+ * Abnahme, Zurückgeben: Der Absender nimmt eine als erledigt gemeldete Aufgabe nicht ab. Beim Kollegen
+ * ist sie wieder offen (mit dem Grund im Verlauf), die Zuweisung läuft weiter. true, wenn es eine gab.
+ */
+export function gibZurueck(k: Kontext, taskId: number, grund: string): boolean {
+  const zs = laufende(k.db, 'von', k.userId, taskId, ['erledigt']);
+  for (const z of zs) {
+    const kAn = fremd(k, z.an_user, z);
+    if (aufgabeDa(kAn, z.an_task)) {
+      repo.aendereAufgabe(kAn, z.an_task, { status: 'offen' });
+      eintrag(kAn, z.an_task, `${nameBeimEmpfaenger(kAn, z.von_user)}: Zurückgegeben, noch nicht abgenommen${grund ? ` – ${grund}` : ''}`);
+    }
+    setzeStatus(k.db, z.id, 'angenommen');
+  }
+  return zs.length > 0;
 }
 
 /** Vor dem Löschen einer Aufgabe: als Absender zurückziehen, als Empfänger dem Absender melden. */

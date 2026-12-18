@@ -29,6 +29,7 @@ The app's interface is in German. These pages keep the German labels so you can 
 | [Recurring tasks](recurring.md) (Wiederkehrende Aufgaben) | Tasks that create their next occurrence by themselves when you complete them. |
 | [Weekly planning](weekly-planning.md) (Wochenplanung) | A guided 15 minutes at the start or end of the week. |
 | [Triage](triage.md) (Sichten) | New and undated tasks one at a time: today, this week, delegate, done or discard with one tap or key; hint on Today. |
+| [Acceptance](acceptance.md) (Abnahme) | What employees report as done stays marked in yellow in your lists until you accept it or hand it back. |
 | [Hint on duplicates](duplicates.md) (Hinweis auf Doppeltes) | When you capture, scan or import a task that looks like an existing one, the app says so: create anyway, open the existing one or attach the text as a comment. |
 | [Stale tasks](stale-tasks.md) (Liegengebliebenes) | Asks once a week about tasks that have not moved for a long time. |
 | [Personnel file](personnel-file.md) (Personalakte) | Goals, feedback and notes per employee for the annual review, always confidential. |

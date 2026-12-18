@@ -45,7 +45,7 @@ Only if your key has the right **schreiben** (write). Everything appears in the 
 
 | Action | What happens |
 |---|---|
-| **Report done** | Only for tasks delegated to you and for topics. The task is completed for the other person; recurring tasks create the next one. Optionally with a comment. |
+| **Report done** | Only for tasks delegated to you and for topics. Optionally with a comment. Usually the other person still checks the result: until they accept it, the task returns `wartet_auf_abnahme: true` and stays open; if they hand it back, the reason is in their history and you can report again. Without acceptance it is ticked off right away (recurring tasks create the next one). |
 | **Comment** | An entry in the history. |
 | **Question** | A comment with `rueckfrage: true`. The task also shows up on the other person's „Heute“ (Today) screen. |
 | **Suggest a new date** | Does **not** change the due date. The suggestion is in the history and the task shows up on „Heute“; the other person decides. |

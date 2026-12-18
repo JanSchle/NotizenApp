@@ -34,6 +34,8 @@ import { Icon, RollenBadge, Sheet, SuchAuswahl, frage, normal, rolleKurz, rollen
 import { ZuweisenVormerken, ZuweisungChips, ZuweisungFeld, ZuweisungVon } from './Zuweisung.tsx';
 import { frageNachweis } from './Zielnachweis.tsx';
 import { AuswahlHaken, auswahlUmschalten, langDruck, useAuswahl, useAuswahlListe } from './Auswahl.tsx';
+import { AbnahmeBox, AbnahmeChip, abnehmen, istGemeldet } from './Abnahme.tsx';
+import { useFunktion } from './funktionen.tsx';
 
 // ---------- Geöffnete Aufgabe ----------
 
@@ -142,8 +144,11 @@ export function Zeile({
   const fs = fortschritt(a.id, idx);
   const eltern = a.parent_id != null && !ohneEltern ? idx.nachId.get(a.parent_id) : undefined;
 
+  // Abnahme: von einem Mitarbeiter als erledigt gemeldet; der Haken nimmt ab
+  const gemeldet = useFunktion('abnahme') && istGemeldet(a);
   const umschalten = async () => {
     if (erledigt) await aendere(a.id, { status: 'offen' as Status });
+    else if (gemeldet) await abnehmen(a);
     else await erledigen(a);
   };
   const blockText = block.length ? `Blockiert: wartet auf ${block.map((x) => `„${anzeigeTitel(x, vertraulichZeigen)}“`).join(', ')}` : '';
@@ -153,11 +158,11 @@ export function Zeile({
   const gewaehlt = waehlbar && auswahl.ids.has(a.id);
 
   return (
-    <li className={`zeile ${erledigt ? 'zeile-erledigt' : ''} ${a.art === 'thema' ? 'zeile-thema' : ''} ${block.length ? 'zeile-blockiert' : ''} ${gewaehlt ? 'zeile-gewaehlt' : ''}`}>
+    <li className={`zeile ${erledigt ? 'zeile-erledigt' : ''} ${a.art === 'thema' ? 'zeile-thema' : ''} ${block.length ? 'zeile-blockiert' : ''} ${gewaehlt ? 'zeile-gewaehlt' : ''} ${gemeldet ? 'zeile-gemeldet' : ''}`}>
       {waehlbar ? (
         <AuswahlHaken a={a} gewaehlt={gewaehlt} />
       ) : (
-      <button className={`haken ${erledigt ? 'an' : ''}`} onClick={umschalten} aria-label={erledigt ? 'Wieder öffnen' : 'Erledigt'}>
+      <button className={`haken ${erledigt ? 'an' : ''}`} onClick={umschalten} aria-label={erledigt ? 'Wieder öffnen' : gemeldet ? 'Abnehmen' : 'Erledigt'}>
         <Icon name="check" gross={16} />
       </button>
       )}
@@ -178,6 +183,7 @@ export function Zeile({
         </span>
         <span className="zeile-meta">
           {zeigeRolle && <RollenBadge rolle={a.rolle} />}
+          <AbnahmeChip a={a} />
           {block.length > 0 && (
             <span className="chip chip-blockiert" title={blockText} aria-label={blockText}>
               <Icon name="schloss" gross={12} /> blockiert
@@ -363,6 +369,7 @@ function AufgabenDetail({ a, onZu, onFertig }: { a: Aufgabe; onZu: () => void; o
         </div>
       )}
       <ZuweisungVon a={a} />
+      <AbnahmeBox a={a} />
       {erledigt && (
         <p className="status-hinweis">
           {a.status === 'erledigt' ? 'Erledigt' : 'Verworfen'}

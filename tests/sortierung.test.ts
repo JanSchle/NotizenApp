@@ -8,7 +8,7 @@ function a(id: number, x: Partial<Aufgabe> = {}): Aufgabe {
     id, titel: `A${id}`, notiz: '', rolle: 'K', art: 'aufgabe', status: 'offen', prio: 0, faellig: null,
     person_id: null, personen: [], wartet_auf_id: null, parent_id: null, haengt_von: [], nachhaken: null,
     delegiert_at: null, termin: '', termin_datum: null, vertraulich: false, fokus: null, tags: [], quelle: 'test',
-    created_at: '', updated_at: '', erledigt_at: null, wiederholung: null, serie_id: null, ruhe_bis: null, mappe: null, nachgehakt_at: null, nachgehakt_n: 0, ...x,
+    created_at: '', updated_at: '', erledigt_at: null, wiederholung: null, serie_id: null, ruhe_bis: null, mappe: null, nachgehakt_at: null, nachgehakt_n: 0, gemeldet_at: null, gemeldet_person: null, ...x,
   };
 }
 

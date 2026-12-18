@@ -1,0 +1,41 @@
+/* Abnahme: von Mitarbeitern als erledigt gemeldete Aufgaben, auffällig bis zur Abnahme */
+.zeile.zeile-gemeldet {
+  background: color-mix(in srgb, var(--gelb) 16%, transparent);
+  box-shadow: inset 4px 0 0 var(--gelb);
+}
+.chip.chip-gemeldet {
+  background: var(--gelb);
+  color: #000;
+  font-weight: 600;
+  white-space: normal;
+  max-width: 100%;
+}
+.abnahme-box {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  margin: 0 0 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--gelb) 18%, transparent);
+  border: 1px solid var(--gelb);
+}
+.abnahme-inhalt {
+  flex: 1;
+  min-width: 0;
+}
+.abnahme-inhalt p {
+  margin: 0 0 8px;
+}
+.abnahme-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.abnahme-zurueck textarea {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.abnahme-liste .zeile-aktion {
+  white-space: nowrap;
+}

@@ -45,7 +45,7 @@ Nur, wenn dein Schlüssel das Recht **schreiben** hat. Alles erscheint im Verlau
 
 | Aktion | Was passiert |
 |---|---|
-| **Erledigt melden** | Nur bei an dich delegierten Aufgaben und bei Themen. Die Aufgabe wird beim Gegenüber abgehakt; wiederkehrende legen die nächste an. Optional mit Kommentar. |
+| **Erledigt melden** | Nur bei an dich delegierten Aufgaben und bei Themen. Optional mit Kommentar. Meist prüft dein Gegenüber das Ergebnis noch: Bis zur Abnahme liefert die Aufgabe `wartet_auf_abnahme: true` und bleibt offen; gibt er sie zurück, steht der Grund in seinem Verlauf und du kannst erneut melden. Ohne Abnahme wird sie gleich abgehakt (wiederkehrende legen die nächste an). |
 | **Kommentieren** | Ein Eintrag im Verlauf. |
 | **Rückfrage** | Kommentar mit `rueckfrage: true`. Die Aufgabe erscheint zusätzlich auf dem Bildschirm „Heute“ deines Gegenübers. |
 | **Neues Datum vorschlagen** | Ändert die Fälligkeit **nicht**. Der Vorschlag steht im Verlauf und die Aufgabe erscheint auf „Heute“; dein Gegenüber entscheidet. |

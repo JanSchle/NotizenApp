@@ -29,6 +29,7 @@ export const DOKUMENTE: DokuEintrag[] = [
   { id: 'f-vorhaben', titel: 'Vorhaben', datei: 'docs/funktionen/vorhaben.md', admin: false },
   { id: 'f-team', titel: 'Team-Übersicht', datei: 'docs/funktionen/team.md', admin: false },
   { id: 'f-personenzugang', titel: 'Zugänge für Personen', datei: 'docs/funktionen/personenzugang.md', admin: false },
+  { id: 'f-abnahme', titel: 'Abnahme', datei: 'docs/funktionen/abnahme.md', admin: false },
   { id: 'f-zielkarten', titel: 'Zielkarten', datei: 'docs/funktionen/zielkarten.md', admin: false },
   { id: 'f-zielnachweis', titel: 'Nachweis beim Abhaken', datei: 'docs/funktionen/zielnachweis.md', admin: false },
   { id: 'f-chefmappe', titel: 'Chef-Mappe', datei: 'docs/funktionen/chefmappe.md', admin: false },

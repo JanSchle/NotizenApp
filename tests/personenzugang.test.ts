@@ -330,7 +330,8 @@ test('Neues Datum vorschlagen ändert die Fälligkeit nicht', async () => {
   assert.equal((await bearer(s.schreiben, 'POST', `/api/extern/aufgaben/${t.wartetTom}/datum`, { datum: '2027-02-30' })).status, 400);
 });
 
-test('Erledigt melden wirkt wie Abhaken: Abhängigkeiten, Wiederholung', async () => {
+test('Erledigt melden ohne Abnahme wirkt wie Abhaken: Abhängigkeiten, Wiederholung', async () => {
+  repo.setzeEinstellung(k, 'funktionen_aus', JSON.stringify(['abnahme']));
   assert.equal((await bearer(s.schreiben, 'POST', `/api/extern/aufgaben/${t.betrifft}/erledigt`)).status, 403, 'nur Delegiertes und Themen');
   const r = await bearer(s.schreiben, 'POST', `/api/extern/aufgaben/${t.delegiert}/erledigt`, { kommentar: 'liegt im Teams-Ordner' });
   assert.equal(r.status, 200);
@@ -352,6 +353,43 @@ test('Erledigt melden wirkt wie Abhaken: Abhängigkeiten, Wiederholung', async (
   assert.equal(repo.holeAufgabe(k, t.thema).status, 'erledigt');
   const erledigt = await bearer(s.lesen, 'GET', '/api/extern/aufgaben?status=erledigt');
   assert.equal(erledigt.daten.length, 3);
+  repo.setzeEinstellung(k, 'funktionen_aus', null);
+});
+
+test('Abnahme: Erledigt melden markiert nur, Abnehmen hakt ab, Zurückgeben öffnet wieder', async () => {
+  const neu = (titel: string) => repo.erstelleAufgabe(k, { titel, rolle: repo.rollen(k)[0].code, wartet_auf_id: martina } as never).id;
+  const a = neu('Lagebild liefern');
+  const b = neu('Playbook prüfen');
+  const r = await bearer(s.schreiben, 'POST', `/api/extern/aufgaben/${a}/erledigt`, { kommentar: 'liegt bereit' });
+  assert.equal(r.status, 200);
+  assert.equal(r.daten.wartet_auf_abnahme, true, 'die Person sieht, dass die Abnahme aussteht');
+  const x = repo.holeAufgabe(k, a);
+  assert.equal(x.status, 'wartet', 'bleibt in der Liste');
+  assert.ok(x.gemeldet_at);
+  assert.equal(x.gemeldet_person, martina);
+  assert.match(verlauf(a)[0].text, /erledigt gemeldet – liegt bereit – wartet auf Abnahme$/);
+  assert.equal((await bearer(s.schreiben, 'POST', `/api/extern/aufgaben/${a}/erledigt`)).status, 409, 'doppelt melden');
+  // Abnehmen über die API des Besitzers
+  const ab = await jan.api('POST', `/api/aufgaben/${a}/abnehmen`);
+  assert.equal(ab.status, 200);
+  assert.equal(ab.daten.status, 'erledigt');
+  assert.equal(ab.daten.gemeldet_at, null);
+  assert.equal((await jan.api('POST', `/api/aufgaben/${a}/abnehmen`)).status, 409, 'nur gemeldete');
+  // Zurückgeben: Markierung weg, wartet weiter, Grund im Verlauf
+  await bearer(s.schreiben, 'POST', `/api/extern/aufgaben/${b}/erledigt`);
+  assert.equal((await jan.api('GET', '/api/abnahme')).daten.map((y: { id: number }) => y.id).includes(b), true);
+  const zu = await jan.api('POST', `/api/aufgaben/${b}/zurueckgeben`, { grund: 'Abschnitt 3 fehlt' });
+  assert.equal(zu.status, 200);
+  assert.equal(zu.daten.status, 'wartet');
+  assert.equal(zu.daten.gemeldet_at, null);
+  assert.ok(zu.daten.nachhaken);
+  assert.match(verlauf(b)[0].text, /^Zurückgegeben, noch nicht abgenommen – Abschnitt 3 fehlt$/);
+  const sicht = await bearer(s.lesen, 'GET', `/api/extern/aufgaben/${b}`);
+  assert.equal(sicht.daten.wartet_auf_abnahme, undefined);
+  // erneut melden geht nach dem Zurückgeben wieder; normales Abhaken beendet die Meldung ebenfalls
+  await bearer(s.schreiben, 'POST', `/api/extern/aufgaben/${b}/erledigt`);
+  repo.aendereAufgabe(k, b, { status: 'erledigt' });
+  assert.equal(repo.holeAufgabe(k, b).gemeldet_at, null);
 });
 
 test('Thema für die nächste Agenda anlegen', async () => {

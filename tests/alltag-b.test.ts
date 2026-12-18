@@ -76,6 +76,8 @@ function aufgabe(teil: Partial<Aufgabe>): Aufgabe {
     mappe: null,
     nachgehakt_at: null,
     nachgehakt_n: 0,
+    gemeldet_at: null,
+    gemeldet_person: null,
     ...teil,
   };
 }

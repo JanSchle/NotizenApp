@@ -41,7 +41,7 @@ Mit dem Recht **Schreiben**. Alles steht im Verlauf der Aufgabe als „Martina B
 
 | Aktion | Wirkung bei dir |
 |---|---|
-| **Erledigt melden** | Nur bei an sie delegierten Aufgaben und Themen. Die Aufgabe wird abgehakt wie von dir: wiederkehrende legen die nächste an, abhängige werden frei, Zuweisungen werden abgeglichen. |
+| **Erledigt melden** | Nur bei an sie delegierten Aufgaben und Themen. Mit der Funktion [Abnahme](abnahme.md) (Standard) bleibt die Aufgabe gelb markiert stehen, bis du sie abnimmst oder zurückgibst. Ohne Abnahme wird sie abgehakt wie von dir: wiederkehrende legen die nächste an, abhängige werden frei, Zuweisungen werden abgeglichen. |
 | **Kommentar** | Eintrag im Verlauf. |
 | **Rückfrage** | Eintrag im Verlauf, und die Aufgabe kommt auf **Heute**: wartet sie (delegiert), rückt das Nachhak-Datum auf heute; ist sie offen, kommt sie für heute in die Top 3, solange dort noch Platz ist. Deine eigene Auswahl verdrängt eine Rückfrage nie; ist die Top 3 voll, steht sie nur im Verlauf. Deine Fälligkeit bleibt. |
 | **Neues Datum vorschlagen** | Ändert deine Fälligkeit **nicht**. Eintrag „schlägt neues Datum vor: …“ und die Aufgabe kommt auf Heute (wie bei der Rückfrage). Du entscheidest. |

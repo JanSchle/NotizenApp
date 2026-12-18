@@ -63,7 +63,7 @@ Eine Aufgabe kann mehrere Personen haben (Feld personen, die erste ist die Haupt
 Unteraufgaben: unteraufgabe_von verweist auf die Eltern-Aufgabe (höchstens 3 Ebenen), Rolle und Vertraulichkeit werden ohne eigene Angabe übernommen. Abhängigkeiten: haengt_von nennt Aufgaben, die vorher erledigt sein müssen; solange eine davon offen ist oder wartet, ist die Aufgabe blockiert (Feld blockiert_durch). aufgabe_details zeigt alle Bezüge einer Aufgabe.
 Kalender: kalender liefert Fälligkeiten, Nachhaken-Termine und Termin-Daten in einem Zeitraum (höchstens ${MAX_KALENDER_TAGE} Tage).
 Dashboards: dashboards listet die eigenen Dashboards mit ihren Bausteinen (kennzahl, balken, verlauf, anteil, liste, kanban, kalender); dashboard_auswerten rechnet eines aus, z. B. „Wie sieht mein Wochenstart-Dashboard aus?“. dashboard_anlegen (auch aus einer Vorlage wie „Wochenstart“, „Team und Führung“, „Nur Kennzahlen“) und baustein_hinzufuegen ändern sie. Ein Baustein besteht nur aus Filter und Darstellung, nie aus Aufgabeninhalten.
-Zuweisen an Kollegen in der App: Eine Person kann mit einem App-Benutzer verknüpft sein (person_aendern mit benutzer = Anzeigename; nur Kollegen, die Zuweisungen empfangen). aufgabe_zuweisen delegiert an diese Person und legt die Aufgabe in ihrer App zum Annehmen bereit. zuweisungen zeigt offene eingehende (zum Annehmen mit zuweisung_annehmen oder Ablehnen mit zuweisung_ablehnen), angenommene und ausgehende. Danach gleicht die App beide Seiten ab: Erledigt/Verworfen kommt zurück, Verlaufseinträge erscheinen beim anderen als „Name: Text“, Titel, Notiz und Fälligkeit des Absenders kommen beim Empfänger an. Feld zuweisung an Aufgaben: an (Kollege, Status, Unteraufgaben als Zahlen) bzw. von (Absender).
+Zuweisen an Kollegen in der App: Eine Person kann mit einem App-Benutzer verknüpft sein (person_aendern mit benutzer = Anzeigename; nur Kollegen, die Zuweisungen empfangen). aufgabe_zuweisen delegiert an diese Person und legt die Aufgabe in ihrer App zum Annehmen bereit. zuweisungen zeigt offene eingehende (zum Annehmen mit zuweisung_annehmen oder Ablehnen mit zuweisung_ablehnen), angenommene und ausgehende. Danach gleicht die App beide Seiten ab: Erledigt/Verworfen kommt zurück (Erledigt mit der Funktion Abnahme als Meldung erledigt_gemeldet, die der Benutzer mit abnehmen oder zurueckgeben abschließt; tagesueberblick listet sie unter zur_abnahme), Verlaufseinträge erscheinen beim anderen als „Name: Text“, Titel, Notiz und Fälligkeit des Absenders kommen beim Empfänger an. Feld zuweisung an Aufgaben: an (Kollege, Status, Unteraufgaben als Zahlen) bzw. von (Absender).
 Aufgaben mit "verdeckt": true sind vertraulich; dieser Zugang darf ihren Inhalt nicht sehen oder ändern. In Zahlen zählen sie mit.
 Schreibende Werkzeuge vor dem Aufruf mit dem Benutzer abstimmen.`;
 
@@ -265,6 +265,10 @@ function kompakt(a: Aufgabe, p: Personen, tag: string, notizMax = 500, nachId?: 
     if (a.nachgehakt_at) o.zuletzt_nachgehakt = isoTag(new Date(a.nachgehakt_at));
   }
   if (a.ruhe_bis && a.ruhe_bis > tag) o.ruhe_bis = a.ruhe_bis;
+  if (a.gemeldet_at && (a.status === 'offen' || a.status === 'wartet')) {
+    // Abnahme: von einem Mitarbeiter als erledigt gemeldet, wartet auf abnehmen oder zurueckgeben
+    o.erledigt_gemeldet = { am: isoTag(new Date(a.gemeldet_at)), von: p.name(a.gemeldet_person) };
+  }
   return o;
 }
 
@@ -517,7 +521,7 @@ const WERKZEUGE: Werkzeug[] = [
     name: 'tagesueberblick',
     title: 'Tagesüberblick',
     description:
-      'Top 3 für heute, Überfälliges, heute Fälliges, heute nachzuhaken (Delegiertes) und weitere offene Aufgaben. Blockierte Aufgaben tragen blockiert_durch (IDs der offenen Voraussetzungen); heute_frei_geworden listet Aufgaben, deren letzte Voraussetzung heute erledigt wurde.',
+      'Top 3 für heute, Überfälliges, heute Fälliges, heute nachzuhaken (Delegiertes) und weitere offene Aufgaben. Blockierte Aufgaben tragen blockiert_durch (IDs der offenen Voraussetzungen); heute_frei_geworden listet Aufgaben, deren letzte Voraussetzung heute erledigt wurde; zur_abnahme die von Mitarbeitern als erledigt gemeldeten (abnehmen oder zurueckgeben).',
     recht: 'lesen',
     schreibend: false,
     inputSchema: obj({ datum: { ...S.datum, description: 'Stichtag, Standard heute' } }),
@@ -547,6 +551,7 @@ const WERKZEUGE: Werkzeug[] = [
         heute_faellig: h.heuteFaellig.map(k),
         nachhaken: h.nachhaken.map(k),
         heute_frei_geworden: sortiere(frei).map(k),
+        zur_abnahme: funktionAn(c.k, 'abnahme') ? sortiere(aktiv.filter((a) => a.gemeldet_at)).map(k) : [],
         weitere_offen: { anzahl: h.weitere.length, auswahl: h.weitere.slice(0, 10).map(k) },
       };
     },

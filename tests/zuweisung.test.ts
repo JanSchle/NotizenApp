@@ -172,6 +172,8 @@ test('Verknüpfen nur mit auffindbaren Benutzern, je Kollege eine Person', async
 });
 
 test('Ablauf: zuweisen → annehmen (Rolle aus der Beziehung) → Unteraufgaben → erledigen, wieder öffnen, verwerfen', async () => {
+  // das bisherige Verhalten ohne Abnahme (Erledigt beim Kollegen hakt beim Absender gleich ab); die Abnahme hat einen eigenen Test
+  assert.equal((await max.api('PUT', '/api/einstellungen/funktionen_aus', { value: '["abnahme"]' })).status, 200);
   const a = (await max.api('POST', '/api/aufgaben', { titel: 'Konzept prüfen', rolle: 'S', faellig: '2027-01-15', notiz: 'Bitte bis Mitte Januar' })).daten;
   ids.a = a.id;
   // nicht verknüpfte Person: 409, nichts wird geändert
@@ -566,6 +568,33 @@ test('MCP: verknüpfen per Anzeigename, zuweisen, annehmen, ablehnen, Zuweisunge
   assert.equal(aus.status, 'abgelehnt');
   assert.equal(aus.grund, 'Falsche Ansprechpartnerin');
   assert.equal((await werkzeug(tMax, 'zuweisung_ablehnen', { id: zb.id })).fehler, true, 'fremde Zuweisung');
+});
+
+test('Abnahme: Erledigt beim Kollegen bleibt beim Absender markiert; Zurückgeben öffnet beim Kollegen, Abnehmen hakt ab', async () => {
+  assert.equal((await max.api('PUT', '/api/einstellungen/funktionen_aus', { value: null })).status, 200);
+  const a = (await max.api('POST', '/api/aufgaben', { titel: 'Bericht zur Abnahme', rolle: 'S', wartet_auf_id: ids.pMartina, zuweisen: true })).daten;
+  const m = (await martina.api('POST', `/api/zuweisungen/${a.zuweisung.id}/annehmen`, {})).daten;
+  await martina.api('PATCH', `/api/aufgaben/${m.id}`, { status: 'erledigt' });
+  const x = await aufgabeVon(max, a.id);
+  assert.equal(x.status, 'wartet', 'bleibt beim Absender in der Liste');
+  assert.ok(x.gemeldet_at);
+  assert.equal(x.gemeldet_person, ids.pMartina);
+  assert.ok((await verlaufVon(max, a.id)).some((e) => e.text === 'Erledigt gemeldet von Martina – bitte abnehmen'));
+  // zurückgeben: bei Martina wieder offen, mit Grund
+  const zu = await max.api('POST', `/api/aufgaben/${a.id}/zurueckgeben`, { grund: 'Quellen fehlen' });
+  assert.equal(zu.status, 200);
+  assert.equal(zu.daten.gemeldet_at, null);
+  assert.equal(zu.daten.status, 'wartet');
+  assert.equal((await aufgabeVon(martina, m.id)).status, 'offen');
+  assert.ok((await verlaufVon(martina, m.id)).some((e) => e.text === 'Max: Zurückgegeben, noch nicht abgenommen – Quellen fehlen'));
+  assert.equal((await aufgabeVon(max, a.id)).zuweisung.status, 'angenommen');
+  // erneut erledigt, dann abnehmen
+  await martina.api('PATCH', `/api/aufgaben/${m.id}`, { status: 'erledigt' });
+  assert.ok((await aufgabeVon(max, a.id)).gemeldet_at);
+  const ab = await max.api('POST', `/api/aufgaben/${a.id}/abnehmen`);
+  assert.equal(ab.status, 200);
+  assert.equal(ab.daten.status, 'erledigt');
+  assert.equal((await aufgabeVon(martina, m.id)).status, 'erledigt', 'beim Kollegen bleibt es erledigt');
 });
 
 test('Sicherung: Verknüpfungen werden nicht mitgesichert, Einspielen löst die Zuweisungen des Kontos', async () => {

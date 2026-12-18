@@ -3,6 +3,7 @@
 import type { DB } from '../db.ts';
 import type { AlltagModul, JobOptionen } from './basis.ts';
 import { modul as nachhaken } from './nachhaken.ts';
+import { modul as abnahme } from './abnahme.ts';
 import { modul as gespraeche } from './gespraeche.ts';
 import { modul as wochenplanung } from './wochenplanung.ts';
 import { modul as personalakte } from './personalakte.ts';
@@ -22,7 +23,7 @@ import { modul as personenzugang } from './personenzugang.ts';
 // Mehrfachauswahl mit Sammelaktionen (liegt außerhalb von alltag/, nutzt aber dieselbe Schnittstelle)
 import { modul as sammel } from '../sammel.ts';
 
-export const ALLTAG: AlltagModul[] = [nachhaken, gespraeche, wochenplanung, personalakte, schnell, mehrzeilig, push, termine, zielkarten, entscheidungen, vorhaben, datenschutz, sicherheit, zielnachweis, team, suche, sammel, personenzugang];
+export const ALLTAG: AlltagModul[] = [nachhaken, gespraeche, wochenplanung, personalakte, schnell, mehrzeilig, push, termine, zielkarten, entscheidungen, vorhaben, datenschutz, sicherheit, zielnachweis, team, suche, sammel, personenzugang, abnahme];
 
 /** Vor dem Löschen eines Kontos: Hooks aller Module (z. B. Vorhaben übergeben). */
 export function alltagVorKontoLoeschen(db: DB, haupt: Buffer, userId: number): void {

@@ -257,7 +257,7 @@ function leseWiederholung(roh: string | null): Wiederholung | null {
 
 const SPALTEN = `id, titel, notiz, rolle, art, status, prio, faellig, person_id, wartet_auf_id, parent_id, nachhaken, delegiert_at,
   termin, termin_datum, vertraulich, fokus, tags, quelle, created_at, updated_at, erledigt_at,
-  wiederholung, serie_id, ruhe_bis, mappe, nachgehakt_at, nachgehakt_n`;
+  wiederholung, serie_id, ruhe_bis, mappe, nachgehakt_at, nachgehakt_n, gemeldet_at, gemeldet_person`;
 
 /** Verknüpfungen einer Aufgabe (nur Ids, nichts Verschlüsseltes). */
 interface Links {
@@ -280,6 +280,8 @@ const zuAufgabe = (k: Kontext, r: TaskRow, l: Links): Aufgabe => {
     mappe: r.mappe ?? null,
     nachgehakt_at: r.nachgehakt_at ?? null,
     nachgehakt_n: r.nachgehakt_n ?? 0,
+    gemeldet_at: r.gemeldet_at ?? null,
+    gemeldet_person: r.gemeldet_person ?? null,
   };
   return k.verdecken && r.vertraulich === 1
     ? // wie in der Oberfläche: Titel „Vertraulich“, Inhalte werden gar nicht erst entschlüsselt
@@ -624,6 +626,11 @@ function abgleichen(alt: Aufgabe | null, s: Record<string, string | number | nul
     s.delegiert_at = s.wartet_auf_id ? jetzt() : null;
   }
   const neuerStatus = (s.status ?? status) as Status;
+  // Abnahme: Abhaken, Verwerfen oder eine neue Delegation beenden die Meldung „erledigt gemeldet“
+  if (alt?.gemeldet_at && ((s.status !== undefined && s.status !== alt.status) || (s.wartet_auf_id !== undefined && s.wartet_auf_id !== alt.wartet_auf_id))) {
+    s.gemeldet_at = null;
+    s.gemeldet_person = null;
+  }
   if (s.status !== undefined) {
     const warErledigt = alt?.status === 'erledigt' || alt?.status === 'verworfen';
     const istErledigt = neuerStatus === 'erledigt' || neuerStatus === 'verworfen';
@@ -823,6 +830,21 @@ export function listeEintraege(k: Kontext, taskId: number): Eintrag[] {
       .prepare('SELECT id, task_id, text, quelle, created_at FROM entries WHERE task_id = ? ORDER BY created_at DESC, id DESC')
       .all(taskId) as unknown as Eintrag[]
   ).map((e) => ({ ...e, text: dec(k, 'entries.text', e.text) }));
+}
+
+/**
+ * Abnahme: Ein Mitarbeiter meldet die Aufgabe als erledigt. Status und Fälligkeit bleiben, die Aufgabe
+ * wird nur markiert (gemeldet_at, gemeldet_person), bis der Benutzer sie abnimmt (erledigt) oder zurückgibt.
+ */
+export function meldeErledigt(k: Kontext, taskId: number, personId: number | null): Aufgabe {
+  const jetztZeit = jetzt();
+  k.db.prepare('UPDATE tasks SET gemeldet_at = ?, gemeldet_person = ?, updated_at = ? WHERE id = ? AND user_id = ?').run(jetztZeit, personId, jetztZeit, taskId, k.userId);
+  return holeAufgabe(k, taskId);
+}
+
+/** Abnahme: Meldung entfernen (beim Zurückgeben); Status bleibt. */
+export function loescheMeldung(k: Kontext, taskId: number): void {
+  k.db.prepare('UPDATE tasks SET gemeldet_at = NULL, gemeldet_person = NULL, updated_at = ? WHERE id = ? AND user_id = ?').run(jetzt(), taskId, k.userId);
 }
 
 export function erstelleEintrag(k: Kontext, taskId: number, text: unknown, quelle = k.zugang?.quelle ?? 'manuell'): Eintrag {
