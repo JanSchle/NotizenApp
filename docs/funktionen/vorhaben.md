@@ -17,6 +17,8 @@ Ein Vorhaben kannst du allein führen oder mit Kollegen, die die App ebenfalls n
 
 **Mitglieder:** Im Vorhaben unter **Mitglieder** suchst du Kollegen über ihren Anzeigenamen (mindestens 2 Zeichen). Finden kannst du nur Kollegen, die im Konto unter **Zusammenarbeit** „Aufgaben von Kollegen empfangen“ eingeschaltet haben. Wer zusätzlich „E-Mail bei neuen Zuweisungen“ eingeschaltet hat, bekommt eine kurze Mail mit dem Namen des Vorhabens und einem Link.
 
+**Personen ohne Konto (Zugang für Tools):** Hat eine deiner Personen einen gültigen Schlüssel (Funktion [Zugänge für Personen](personenzugang.md)), wählst du sie unter **Mitglieder → Person mit Zugang für Tools einbinden** aus. Sie hat kein Konto in der App, ruft das Vorhaben aber mit ihrem Schlüssel per API oder MCP ab: Ziel, Ampel, Meilensteine, alle Aufgaben (ihre gekennzeichnet), Beteiligte und die letzten Verlaufseinträge. Mit Schreibrecht meldet sie ihre Aufgaben als erledigt, kommentiert im Verlauf und legt Aufgaben an. Jedes Mitglied kann eigene Personen einbinden. Entfernen kann sie, wer sie eingebunden hat, oder der Verantwortliche; tritt das Mitglied aus, scheiden seine Personen mit aus. Ihren Namen sehen alle Mitglieder, gespeichert verschlüsselt mit dem Schlüssel des Vorhabens.
+
 **Wer darf was:**
 
 | | Mitglied | Verantwortlicher |
@@ -29,7 +31,9 @@ Ein Vorhaben kannst du allein führen oder mit Kollegen, die die App ebenfalls n
 
 **Meilensteine:** Unter **Meilensteine** legst du Zwischenziele mit Datum an, z. B. „Internes Audit“ am 15.2. Mit dem Haken markierst du einen Meilenstein als erreicht. Überfällige Meilensteine sind rot umrandet.
 
-**Gemeinsame Aufgaben:** Unter **Aufgaben** stehen die Aufgaben des Vorhabens, gruppiert nach Meilenstein. In jeder Gruppe legst du mit **Neue Aufgabe …** schnell eine an. Antippen öffnet sie: Titel, Notiz, **Zuständig** (ein Mitglied, „anderer Name …“ für jemanden ohne App, z. B. „Externe Beratung“, oder niemand), Fälligkeit, Priorität, Status und Meilenstein.
+**Gemeinsame Aufgaben:** Unter **Aufgaben** stehen die Aufgaben des Vorhabens, gruppiert nach Meilenstein. In jeder Gruppe legst du mit **Neue Aufgabe …** schnell eine an, mit derselben Kurzschrift wie überall in der App: `>Martina Lagebild liefern bis fr !` macht Martina zuständig (Mitglied oder eingebundene Person, auch `@Name`), setzt die Fälligkeit und die Priorität (`!`, `!!`). Datumsangaben wie `bis fr`, `15.1.`, `kw3` oder `+3` funktionieren wie gewohnt; ein Rollenbuchstabe vorn wird ignoriert, ein unbekannter Name wird als freier Name eingetragen. Unter dem Feld zeigt eine Vorschau, was erkannt wurde. Antippen öffnet eine Aufgabe: Titel, Notiz, **Zuständig** (ein Mitglied, eine eingebundene Person „(Tool)“, „anderer Name …“ für jemanden ohne App, z. B. „Externe Beratung“, oder niemand), Fälligkeit, Priorität, Status und Meilenstein.
+
+**Abnahme:** Meldet eine eingebundene Person ihre Aufgabe als erledigt, bleibt sie offen und gelb markiert („erledigt gemeldet · Name“), wie bei der [Abnahme](abnahme.md) eigener Aufgaben. Jedes Mitglied nimmt sie mit dem Haken oder im Detail mit **Abnehmen** ab oder gibt sie mit **Zurückgeben …** und einem Hinweis zurück; der Hinweis steht im Verlauf, den die Person über ihren Zugang liest. Ist die Abnahme bei dem Mitglied ausgeschaltet, das die Person eingebunden hat, gilt die Meldung sofort als erledigt.
 
 Gemeinsame Aufgaben liegen im Vorhaben, nicht in deinen eigenen Listen. Bist du zuständig, erscheinen sie zusätzlich:
 
@@ -66,7 +70,10 @@ Mit **Ampel setzen** übersteuerst du sie von Hand, mit einem Grund, der im Verl
 ## Per API und MCP
 
 - REST: `GET /api/vorhaben`, `POST /api/vorhaben`, `GET/PATCH/DELETE /api/vorhaben/{id}`, Mitglieder, Übergabe, Meilensteine, Aufgaben und Verlauf darunter, `GET /api/vorhaben/meine-aufgaben`, `GET /api/vorhaben/kalender`, `POST /api/aufgaben/{id}/ins-vorhaben`. Details in der OpenAPI-Beschreibung unter `/api/openapi.json`.
-- MCP-Werkzeuge: `vorhaben` (meine Vorhaben), `vorhaben_details`, `vorhaben_anlegen`, `vorhaben_aufgabe_anlegen`, `vorhaben_aufgabe_aendern`, `meilenstein_setzen`. Schreibende Werkzeuge brauchen das Recht „schreiben“. Beispiel: „Leg im Vorhaben Rezertifizierung eine Aufgabe ‚Richtlinien prüfen‘ für Max bis Freitag an.“
+- Aufgaben anlegen und ändern verstehen das Feld `kurzschrift` (z. B. `">Martina Lagebild bis fr !"`); ausdrücklich angegebene Felder gehen vor. Zuständig sein kann ein Mitglied (`zustaendig_id`), eine eingebundene Person (`zustaendig_person_id`) oder ein freier Name (`zustaendig_name`).
+- Eingebundene Personen: `GET /api/vorhaben/personen-auswahl` (eigene Personen mit gültigem Schlüssel), `POST /api/vorhaben/{id}/personen` mit `person_id`, `DELETE /api/vorhaben/{id}/personen/{pid}`. Abnahme: `POST /api/vorhaben/{id}/aufgaben/{aid}/abnehmen` und `…/zurueckgeben` mit `grund`.
+- Die Person selbst nutzt ihren Zugang: `GET /api/extern/vorhaben`, `GET /api/extern/vorhaben/{id}`, `POST /api/extern/vorhaben/{id}/aufgaben` (Kurzschrift), `…/aufgaben/{aid}/erledigt`, `…/kommentar`, bzw. die MCP-Werkzeuge `meine_vorhaben`, `vorhaben_aufgabe_erledigt`, `vorhaben_kommentieren`, `vorhaben_aufgabe_anlegen` unter `/roboter/extern`. Siehe [Zugang für deine Tools](../extern.md).
+- MCP-Werkzeuge: `vorhaben` (meine Vorhaben), `vorhaben_details`, `vorhaben_anlegen`, `vorhaben_aufgabe_anlegen` (auch mit `kurzschrift`), `vorhaben_aufgabe_aendern`, `meilenstein_setzen`. Schreibende Werkzeuge brauchen das Recht „schreiben“. Beispiel: „Leg im Vorhaben Rezertifizierung eine Aufgabe ‚Richtlinien prüfen‘ für Max bis Freitag an.“
 - Auch über API und MCP sieht jeder nur Vorhaben, in denen er Mitglied ist.
 
 ## Einstellungen

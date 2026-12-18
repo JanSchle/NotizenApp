@@ -275,7 +275,7 @@ test('Nur-Lesen-Schlüssel schreibt nicht', async () => {
   assert.equal((await bearer(s.lesen, 'POST', `/api/extern/aufgaben/${t.betrifft}/kommentar`, { text: 'x' })).status, 403);
   assert.equal((await bearer(s.lesen, 'POST', '/api/extern/themen', { titel: 'x' })).status, 403);
   const liste = await rpc(s.lesen, 'tools/list');
-  assert.deepEqual(liste.daten.result.tools.map((w: { name: string }) => w.name).sort(), ['aufgabe_details', 'anleitung', 'meine_aufgaben'].sort());
+  assert.deepEqual(liste.daten.result.tools.map((w: { name: string }) => w.name).sort(), ['aufgabe_details', 'anleitung', 'meine_aufgaben', 'meine_vorhaben'].sort());
   const r = await werkzeug(s.lesen, 'erledigt_melden', { id: t.delegiert });
   assert.ok(r.fehler);
   assert.equal(repo.holeAufgabe(k, t.delegiert).status, 'wartet');

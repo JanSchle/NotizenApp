@@ -66,6 +66,11 @@ All requests with `Authorization: Bearer pers_…`. Responses are JSON, errors `
 | `POST /api/extern/aufgaben/{id}/kommentar` | `{"text": "…", "rueckfrage": false}` |
 | `POST /api/extern/aufgaben/{id}/datum` | `{"datum": "2027-01-31", "kommentar": "…"}` |
 | `POST /api/extern/themen` | `{"titel": "…", "beschreibung": "…"}` |
+| `GET /api/extern/vorhaben` | Initiatives the user added you to |
+| `GET /api/extern/vorhaben/{id}` | One initiative with milestones, tasks (`ich_zustaendig`, `wartet_auf_abnahme`), people involved and the latest 20 history entries |
+| `POST /api/extern/vorhaben/{id}/aufgaben` | `{"kurzschrift": ">Max Freigabe einholen bis fr !"}` or `{"titel": "…"}`; without `>Name` you are responsible |
+| `POST /api/extern/vorhaben/{id}/aufgaben/{aid}/erledigt` | Report your task in the initiative as done, optionally `{"kommentar": "…"}` |
+| `POST /api/extern/vorhaben/{id}/kommentar` | `{"text": "…", "aufgabe": 7}` (task optional) |
 | `GET /api/extern/doku` | This guide (Markdown) |
 | `GET /api/extern/openapi.json` | Interface description |
 
@@ -102,7 +107,9 @@ Other clients, as a JSON configuration:
 }
 ```
 
-Tools: `meine_aufgaben` (my tasks), `aufgabe_details`, `anleitung` (this guide) and, with the write right, `erledigt_melden` (report done), `kommentieren` (comment), `datum_vorschlagen` (suggest a date), `thema_anlegen` (add a topic).
+Tools: `meine_aufgaben` (my tasks), `aufgabe_details`, `anleitung` (this guide) and, with the write right, `erledigt_melden` (report done), `kommentieren` (comment), `datum_vorschlagen` (suggest a date), `thema_anlegen` (add a topic). For initiatives: `meine_vorhaben` (my initiatives) and, with the write right, `vorhaben_aufgabe_erledigt`, `vorhaben_kommentieren`, `vorhaben_aufgabe_anlegen`.
+
+**Initiatives:** If the other person adds you to a shared initiative, you see it under `meine_vorhaben` or `GET /api/extern/vorhaben`. You add new tasks with the same shorthand as in the app: `>Name` makes someone responsible, `bis fr`, `15.1.` or `kw3` set the due date, `!` and `!!` the priority.
 
 ## Security
 

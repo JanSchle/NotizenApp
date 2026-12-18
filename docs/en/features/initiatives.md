@@ -19,6 +19,8 @@ You can run an initiative on your own or with colleagues who also use the app. A
 
 **Members:** In the initiative under **Mitglieder** (members) you search colleagues by display name (at least 2 characters). You can only find colleagues who have switched on „Aufgaben von Kollegen empfangen“ (receive tasks from colleagues) under **Zusammenarbeit** (collaboration) in their account. Those who have also switched on „E-Mail bei neuen Zuweisungen“ (email on new assignments) receive a short email with the name of the initiative and a link.
 
+**People without an account (access for tools):** If one of your people has a valid key (feature [Access for people](person-access.md)), you pick them under **Mitglieder → Person mit Zugang für Tools einbinden** (members → add a person with access for tools). They have no account in the app, but they read the initiative with their key via API or MCP: goal, traffic light, milestones, all tasks (theirs marked), people involved and the latest history entries. With the write right they report their tasks as done, comment in the history and add tasks. Every member can add their own people. Whoever added a person, or the person responsible, can remove them; if that member leaves, their people leave too. All members see the name, stored encrypted with the initiative's key.
+
 **Who may do what:**
 
 | | Member | Owner |
@@ -31,7 +33,9 @@ You can run an initiative on your own or with colleagues who also use the app. A
 
 **Milestones:** Under **Meilensteine** you add intermediate goals with a date, e.g. "Internes Audit" on 15 February. The check mark marks a milestone as reached. Overdue milestones have a red outline.
 
-**Shared tasks:** Under **Aufgaben** (tasks) you find the initiative's tasks, grouped by milestone. In each group, **Neue Aufgabe …** (new task) adds one quickly. Tapping a task opens it: title, note, **Zuständig** (responsible: a member, „anderer Name …“ for someone without the app, e.g. "external consultants", or nobody), due date, priority, status and milestone.
+**Shared tasks:** Under **Aufgaben** (tasks) you find the initiative's tasks, grouped by milestone. In each group, **Neue Aufgabe …** (new task) adds one quickly, with the same shorthand as everywhere in the app: `>Martina Lagebild liefern bis fr !` makes Martina responsible (a member or a person added via access for tools, `@Name` works too), sets the due date and the priority (`!`, `!!`). Dates such as `bis fr`, `15.1.`, `kw3` or `+3` work as usual; a role letter in front is ignored and an unknown name is entered as a free name. A preview under the field shows what was recognised. Tapping a task opens it: title, note, **Zuständig** (responsible: a member, a person added with access for tools „(Tool)“, „anderer Name …“ for someone without the app, e.g. "external consultants", or nobody), due date, priority, status and milestone.
+
+**Acceptance:** When a person added with access for tools reports their task as done, it stays open and is marked in yellow („erledigt gemeldet · Name“), just like [acceptance](acceptance.md) of your own tasks. Any member accepts it with the tick, or with **Abnehmen** (accept) in the detail, or hands it back with **Zurückgeben …** (hand back) and a note; the note goes into the history, which the person reads through their access. If acceptance is switched off for the member who added the person, a report counts as done right away.
 
 Shared tasks live in the initiative, not in your own lists. If you are responsible, they also appear:
 
@@ -68,7 +72,10 @@ With **Ampel setzen** (set traffic light) you override it by hand, with a reason
 ## Via API and MCP
 
 - REST: `GET /api/vorhaben`, `POST /api/vorhaben`, `GET/PATCH/DELETE /api/vorhaben/{id}`, with members, hand-over, milestones, tasks and history below it, `GET /api/vorhaben/meine-aufgaben`, `GET /api/vorhaben/kalender`, `POST /api/aufgaben/{id}/ins-vorhaben`. Details in the OpenAPI description at `/api/openapi.json`.
-- MCP tools: `vorhaben` (my initiatives), `vorhaben_details`, `vorhaben_anlegen`, `vorhaben_aufgabe_anlegen`, `vorhaben_aufgabe_aendern`, `meilenstein_setzen`. Writing tools need the right "schreiben" (write).
+- Creating and changing tasks accept the field `kurzschrift` (e.g. `">Martina Lagebild bis fr !"`); fields given explicitly take precedence. Responsible can be a member (`zustaendig_id`), a person added with access for tools (`zustaendig_person_id`) or a free name (`zustaendig_name`).
+- People added with access for tools: `GET /api/vorhaben/personen-auswahl` (your own people with a valid key), `POST /api/vorhaben/{id}/personen` with `person_id`, `DELETE /api/vorhaben/{id}/personen/{pid}`. Acceptance: `POST /api/vorhaben/{id}/aufgaben/{aid}/abnehmen` and `…/zurueckgeben` with `grund`.
+- The person uses their own access: `GET /api/extern/vorhaben`, `GET /api/extern/vorhaben/{id}`, `POST /api/extern/vorhaben/{id}/aufgaben` (shorthand), `…/aufgaben/{aid}/erledigt`, `…/kommentar`, or the MCP tools `meine_vorhaben`, `vorhaben_aufgabe_erledigt`, `vorhaben_kommentieren`, `vorhaben_aufgabe_anlegen` under `/roboter/extern`. See [Access for your tools](../extern.md).
+- MCP tools: `vorhaben` (my initiatives), `vorhaben_details`, `vorhaben_anlegen`, `vorhaben_aufgabe_anlegen` (also with `kurzschrift`), `vorhaben_aufgabe_aendern`, `meilenstein_setzen`. Writing tools need the right "schreiben" (write).
 - Via API and MCP, too, everyone only sees initiatives they are a member of.
 
 ## Settings

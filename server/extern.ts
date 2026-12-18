@@ -27,6 +27,13 @@ import { funktionAn } from './funktionen.ts';
 import { Ratenbegrenzung } from './tokens.ts';
 import { MCP_PFAD, mcpVerarbeiteMit, mcpWerkzeugInfo, type Args, type McpServerDef } from './mcp.ts';
 import { listeTermine } from './alltag/termine.ts';
+import {
+  personKommentiertVorhaben,
+  personLegtVorhabenAufgabeAn,
+  personMeldetVorhabenErledigt,
+  vorhabenDetailFuerPerson,
+  vorhabenFuerPerson,
+} from './alltag/vorhaben.ts';
 import { pruefePersonSchluessel, schluesselNamen, TEXT_AUS, type PersonSchluesselZugang } from './alltag/personenzugang.ts';
 import {
   EXTERN_PFAD,
@@ -190,6 +197,43 @@ function ich(x: Extern): Record<string, unknown> {
   };
 }
 
+// ---------- Vorhaben, in die die Person eingebunden ist ----------
+
+const vid = (v: unknown): number => {
+  const n = typeof v === 'number' ? v : Number(v);
+  if (!Number.isInteger(n) || n < 1) throw new Fehler(404, 'Nicht gefunden');
+  return n;
+};
+
+function meineVorhaben(x: Extern): unknown[] {
+  return vorhabenFuerPerson(x.k, x.person.id);
+}
+
+function vorhabenDetail(x: Extern, id: unknown): unknown {
+  return vorhabenDetailFuerPerson(x.k, x.person.id, vid(id));
+}
+
+function vorhabenErledigt(x: Extern, id: unknown, aid: unknown, kommentarRoh: unknown): unknown {
+  return personMeldetVorhabenErledigt(x.k, x.person.id, x.person.name, vid(id), vid(aid), text(kommentarRoh, 'kommentar', false));
+}
+
+function vorhabenKommentar(x: Extern, id: unknown, textRoh: unknown, aidRoh: unknown): unknown {
+  const aid = aidRoh === undefined || aidRoh === null ? undefined : vid(aidRoh);
+  return personKommentiertVorhaben(x.k, x.person.id, x.person.name, vid(id), text(textRoh, 'text', true), aid);
+}
+
+function vorhabenAufgabe(x: Extern, id: unknown, d: Record<string, unknown>): unknown {
+  const kurz = text(d.kurzschrift, 'kurzschrift', false, 1000);
+  const titel = text(d.titel, 'titel', false, 500);
+  if (!kurz && !titel) throw new Fehler(400, 'kurzschrift oder titel angeben');
+  return personLegtVorhabenAufgabeAn(x.k, x.person.id, x.person.name, vid(id), {
+    ...(kurz ? { kurzschrift: kurz } : {}),
+    ...(titel ? { titel } : {}),
+    ...(d.notiz !== undefined ? { notiz: text(d.notiz, 'notiz', false) } : {}),
+    ...(d.faellig !== undefined ? { faellig: d.faellig } : {}),
+  });
+}
+
 // ---------- Zurückschreiben ----------
 
 function text(v: unknown, feld: string, pflicht: boolean, max = MAX_KOMMENTAR): string {
@@ -302,6 +346,7 @@ function dokuText(sprache: unknown): string {
 const ANLEITUNG = `Aufgaben, die ein Benutzer der Aufgaben-App (dein Gegenüber, z. B. deine Führungskraft) für dich führt. Dieser Zugang gehört genau einer Person und zeigt nur, woran sie beteiligt ist: an sie delegierte Aufgaben (bezug "delegiert"), Themen für das nächste Gespräch (bezug "thema") und Aufgaben, bei denen sie eingetragen ist (bezug "beteiligt"), aus allen Bereichen des Benutzers. Vertrauliche Aufgaben, Notizen des Benutzers (außer freigegeben), andere Personen und sein Verlauf sind nicht sichtbar.
 Status aus deiner Sicht: offen = du bist dran (auch: an dich delegiert), wartet = der Benutzer wartet auf jemand anderen, erledigt, verworfen. erwartet_bis = bis wann der Benutzer bei Delegiertem eine Rückmeldung erwartet.
 Zurückschreiben (nur mit Recht schreiben): erledigt_melden (nur Delegiertes und Themen), kommentieren (rueckfrage: true holt die Aufgabe auf den Heute-Bildschirm des Benutzers), datum_vorschlagen (ändert die Fälligkeit nicht, der Benutzer entscheidet), thema_anlegen (Thema für die nächste Agenda). Alles erscheint im Verlauf der Aufgabe mit deinem Namen. Höchstens ${MAX_SCHREIBEN_PRO_STUNDE} Schreibvorgänge pro Stunde.
+Vorhaben: Bindet der Benutzer dich in ein gemeinsames Vorhaben ein, liefert meine_vorhaben es mit Meilensteinen und Aufgaben (ich_zustaendig = deine). Mit Recht schreiben: vorhaben_aufgabe_erledigt (nur deine; wartet dann meist auf die Abnahme), vorhaben_kommentieren (in den Verlauf des Vorhabens, optional zu einer Aufgabe) und vorhaben_aufgabe_anlegen (Kurzschrift wie in der App: ">Name Titel bis fr !", ohne >Name bist du zuständig).
 Datumsangaben: YYYY-MM-DD. Ausführliche Anleitung: Werkzeug anleitung.
 Schreibende Werkzeuge vor dem Aufruf mit dem Benutzer abstimmen.`;
 
@@ -379,6 +424,42 @@ const WERKZEUGE: ExternWerkzeug[] = [
     inputSchema: obj({ titel: { type: 'string', maxLength: MAX_THEMA_TITEL }, beschreibung: { type: 'string', maxLength: MAX_KOMMENTAR } }, ['titel']),
     aufruf: (a, x) => themaAnlegen(x, a.titel, a.beschreibung),
   },
+  {
+    name: 'meine_vorhaben',
+    title: 'Meine Vorhaben',
+    description: 'Vorhaben, in die dich der Benutzer eingebunden hat: Name, Ziel, Status, Ampel, nächster Meilenstein, offene und deine offenen Aufgaben. Mit id: ein Vorhaben mit Meilensteinen, allen Aufgaben (ich_zustaendig = deine), Beteiligten und den letzten 20 Verlaufseinträgen.',
+    schreibend: false,
+    inputSchema: obj({ id: { type: 'integer', description: 'ID des Vorhabens; ohne: alle' } }),
+    aufruf: (a, x) => (a.id === undefined || a.id === null ? meineVorhaben(x) : vorhabenDetail(x, a.id)),
+  },
+  {
+    name: 'vorhaben_aufgabe_erledigt',
+    title: 'Vorhaben-Aufgabe erledigt melden',
+    description: 'Meldet eine Aufgabe im Vorhaben, für die du zuständig bist, als erledigt, optional mit Kommentar. Meist prüft ein Mitglied das Ergebnis noch: bis dahin wartet_auf_abnahme.',
+    schreibend: true,
+    inputSchema: obj({ vorhaben: { type: 'integer' }, aufgabe: { type: 'integer' }, kommentar: { type: 'string', maxLength: MAX_KOMMENTAR } }, ['vorhaben', 'aufgabe']),
+    aufruf: (a, x) => vorhabenErledigt(x, a.vorhaben, a.aufgabe, a.kommentar),
+  },
+  {
+    name: 'vorhaben_kommentieren',
+    title: 'Im Vorhaben kommentieren',
+    description: 'Schreibt einen Eintrag mit deinem Namen in den Verlauf des Vorhabens, optional zu einer Aufgabe.',
+    schreibend: true,
+    inputSchema: obj({ vorhaben: { type: 'integer' }, text: { type: 'string', maxLength: MAX_KOMMENTAR }, aufgabe: { type: 'integer' } }, ['vorhaben', 'text']),
+    aufruf: (a, x) => vorhabenKommentar(x, a.vorhaben, a.text, a.aufgabe),
+  },
+  {
+    name: 'vorhaben_aufgabe_anlegen',
+    title: 'Aufgabe im Vorhaben anlegen',
+    description:
+      'Legt eine Aufgabe im Vorhaben an, per Kurzschrift wie in der App (">Max Abstimmung vorbereiten bis fr !": >Name = zuständig, Datum, ! / !! Priorität) oder mit titel. Ohne >Name bist du zuständig.',
+    schreibend: true,
+    inputSchema: obj(
+      { vorhaben: { type: 'integer' }, kurzschrift: { type: 'string', maxLength: 1000 }, titel: { type: 'string', maxLength: 500 }, notiz: { type: 'string', maxLength: MAX_KOMMENTAR }, faellig: { type: 'string', description: 'YYYY-MM-DD' } },
+      ['vorhaben'],
+    ),
+    aufruf: (a, x) => vorhabenAufgabe(x, a.vorhaben, a),
+  },
 ];
 
 /** Die Namen der Werkzeuge (für Tests und Doku) */
@@ -450,6 +531,32 @@ function externOpenapi(): Record<string, unknown> {
         'Legt ein Thema (art thema) mit dir als Person an.',
         { type: 'object', required: ['titel'], properties: { titel: { type: 'string', maxLength: MAX_THEMA_TITEL }, beschreibung: { type: 'string', maxLength: MAX_KOMMENTAR } } },
         false,
+      ),
+      [`${EXTERN_PFAD}/vorhaben`]: {
+        get: { summary: 'Vorhaben, in die du eingebunden bist', 'x-recht': 'lesen', responses: { 200: ok({ type: 'array', items: { type: 'object' } }), ...STANDARD } },
+      },
+      [`${EXTERN_PFAD}/vorhaben/{id}`]: {
+        get: {
+          summary: 'Ein Vorhaben mit Meilensteinen, Aufgaben (ich_zustaendig, wartet_auf_abnahme), Beteiligten und den letzten 20 Verlaufseinträgen',
+          'x-recht': 'lesen',
+          parameters: [idParam],
+          responses: { 200: ok({ type: 'object' }), 404: fehler, ...STANDARD },
+        },
+      },
+      [`${EXTERN_PFAD}/vorhaben/{id}/aufgaben`]: schreib(
+        'Aufgabe im Vorhaben anlegen',
+        'Kurzschrift wie in der App (">Max Abstimmung vorbereiten bis fr !") oder titel, optional notiz und faellig. Ohne >Name bist du zuständig.',
+        { type: 'object', properties: { kurzschrift: { type: 'string', maxLength: 1000 }, titel: { type: 'string', maxLength: 500 }, notiz: { type: 'string' }, faellig: { type: 'string', format: 'date' } } },
+      ),
+      [`${EXTERN_PFAD}/vorhaben/{id}/aufgaben/{aid}/erledigt`]: schreib(
+        'Vorhaben-Aufgabe erledigt melden',
+        'Nur Aufgaben, für die du zuständig bist. Meist wartet sie danach auf die Abnahme (wartet_auf_abnahme).',
+        { type: 'object', properties: { kommentar: { type: 'string', maxLength: MAX_KOMMENTAR } } },
+      ),
+      [`${EXTERN_PFAD}/vorhaben/{id}/kommentar`]: schreib(
+        'Im Vorhaben kommentieren',
+        'Eintrag mit deinem Namen im Verlauf des Vorhabens, optional zu einer Aufgabe (aufgabe: ID).',
+        { type: 'object', required: ['text'], properties: { text: { type: 'string', maxLength: MAX_KOMMENTAR }, aufgabe: { type: 'integer' } } },
       ),
       [`${EXTERN_PFAD}/doku`]: {
         get: {
@@ -581,6 +688,30 @@ export function externVerteiler(opt: ExternOptionen) {
       handler: async (x, m, _q, b) => {
         const d = await b();
         return datumVorschlagen(x, m[1], d.datum, d.kommentar);
+      },
+    },
+    { methode: 'GET', muster: /^\/vorhaben$/, handler: (x) => meineVorhaben(x) },
+    { methode: 'GET', muster: /^\/vorhaben\/([^/]+)$/, handler: (x, m) => vorhabenDetail(x, m[1]) },
+    {
+      methode: 'POST',
+      muster: /^\/vorhaben\/([^/]+)\/aufgaben$/,
+      schreibend: true,
+      status: 201,
+      handler: async (x, m, _q, b) => vorhabenAufgabe(x, m[1], await b()),
+    },
+    {
+      methode: 'POST',
+      muster: /^\/vorhaben\/([^/]+)\/aufgaben\/([^/]+)\/erledigt$/,
+      schreibend: true,
+      handler: async (x, m, _q, b) => vorhabenErledigt(x, m[1], m[2], (await b()).kommentar),
+    },
+    {
+      methode: 'POST',
+      muster: /^\/vorhaben\/([^/]+)\/kommentar$/,
+      schreibend: true,
+      handler: async (x, m, _q, b) => {
+        const d = await b();
+        return vorhabenKommentar(x, m[1], d.text, d.aufgabe);
       },
     },
     {

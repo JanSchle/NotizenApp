@@ -21,8 +21,13 @@ import {
   type VorhabenMeilenstein,
   type VorhabenStatus,
   type VorhabenVerlauf,
+  parseVorhabenKurzschrift,
+  type VorhabenBeteiligter,
 } from '../../shared/vorhaben.ts';
-import { api, laden, melde, sucheKollegen } from './store.ts';
+import { api, laden, melde, sucheKollegen, zustand } from './store.ts';
+
+/** Rollen des Benutzers: ein vorangestellter Rollenbuchstabe wird in Vorhaben ignoriert */
+const rollenDefs = () => zustand().rollen;
 import { Abschnitt, frage, Icon, Leer, Sheet } from './ui.tsx';
 import { navigiere } from './navigation.ts';
 import { useFunktion } from './funktionen.tsx';
@@ -508,18 +513,29 @@ function AufgabeZeile({ v, a, onOeffnen }: { v: VorhabenDetail; a: VorhabenAufga
   const t = heute();
   const erledigt = !istOffen(a.status);
   const ueber = !erledigt && a.faellig !== null && a.faellig < t;
+  // Abnahme: von einer eingebundenen Person als erledigt gemeldet; der Haken nimmt ab
+  const gemeldet = !erledigt && !!a.gemeldet_at;
   return (
-    <li className={`zeile ${erledigt ? 'zeile-erledigt' : ''}`}>
+    <li className={`zeile ${erledigt ? 'zeile-erledigt' : ''} ${gemeldet ? 'zeile-gemeldet' : ''}`}>
       <button
         className={`haken ${erledigt ? 'an' : ''}`}
-        aria-label={erledigt ? 'Wieder öffnen' : 'Erledigt'}
-        onClick={() => schreibe('PATCH', `/api/vorhaben/${v.id}/aufgaben/${a.id}`, { status: erledigt ? 'offen' : 'erledigt' })}
+        aria-label={erledigt ? 'Wieder öffnen' : gemeldet ? 'Abnehmen' : 'Erledigt'}
+        onClick={() =>
+          gemeldet
+            ? schreibe('POST', `/api/vorhaben/${v.id}/aufgaben/${a.id}/abnehmen`)
+            : schreibe('PATCH', `/api/vorhaben/${v.id}/aufgaben/${a.id}`, { status: erledigt ? 'offen' : 'erledigt' })
+        }
       >
         <Icon name="check" gross={16} />
       </button>
       <button className="zeile-text" onClick={onOeffnen}>
         <span className="zeile-titel">{a.titel}</span>
         <span className="zeile-meta">
+          {gemeldet && (
+            <span className="chip chip-gemeldet" title="Als erledigt gemeldet. Abnehmen oder zurückgeben.">
+              <Icon name="check" gross={12} /> erledigt gemeldet{a.gemeldet_von ? ` · ${a.gemeldet_von}` : ''}
+            </span>
+          )}
           {a.prio > 0 && <span className="chip chip-prio">{a.prio === 2 ? '!!' : '!'}</span>}
           {a.faellig && !erledigt && (
             <span className={`chip ${ueber ? 'chip-warn' : ''}`}>
@@ -527,8 +543,9 @@ function AufgabeZeile({ v, a, onOeffnen }: { v: VorhabenDetail; a: VorhabenAufga
             </span>
           )}
           {a.zustaendig_name && (
-            <span className={`chip ${a.zustaendig_id === v.ich ? '' : 'chip-leise'}`}>
+            <span className={`chip ${a.zustaendig_id === v.ich ? '' : 'chip-leise'}`} title={a.zustaendig_person_id != null ? 'Person ohne Konto, über ihren Zugang für Tools' : undefined}>
               <Icon name="person" gross={12} /> {a.zustaendig_id === v.ich ? 'ich' : a.zustaendig_name}
+              {a.zustaendig_person_id != null ? ' · Tool' : ''}
             </span>
           )}
           {a.status === 'wartet' && <span className="chip chip-wartet">wartet</span>}
@@ -539,26 +556,57 @@ function AufgabeZeile({ v, a, onOeffnen }: { v: VorhabenDetail; a: VorhabenAufga
   );
 }
 
+/** Mitglieder und eingebundene Personen des Vorhabens für die Kurzschrift */
+function beteiligteVon(v: VorhabenDetail): VorhabenBeteiligter[] {
+  return [
+    ...v.mitglieder_liste.map((m) => ({ art: 'mitglied' as const, id: m.user_id, name: m.name })),
+    ...v.personen_liste.map((p) => ({ art: 'person' as const, id: p.person_id, name: p.name })),
+  ];
+}
+
+/** Schnellerfassung mit derselben Kurzschrift wie überall: „>Martina Lagebild bis fr !“ */
 function SchnellAufgabe({ v, mid }: { v: VorhabenDetail; mid: number | null }) {
   const [text, setText] = useState('');
+  const t = heute();
+  const vorschau = useMemo(() => (text.trim() ? parseVorhabenKurzschrift(text, beteiligteVon(v), t, rollenDefs()) : null), [text, v, t]);
   const anlegen = async () => {
-    const titel = text.trim();
-    if (!titel) return;
-    if ((await schreibe('POST', `/api/vorhaben/${v.id}/aufgaben`, { titel, meilenstein_id: mid })) !== null) setText('');
+    const kurzschrift = text.trim();
+    if (!kurzschrift) return;
+    if ((await schreibe('POST', `/api/vorhaben/${v.id}/aufgaben`, { kurzschrift, meilenstein_id: mid })) !== null) setText('');
   };
+  const zust = vorschau?.zustaendig?.name ?? vorschau?.zustaendig_frei ?? null;
   return (
-    <div className="mit-knopf vh-schnell">
-      <input
-        value={text}
-        placeholder="Neue Aufgabe …"
-        aria-label="Neue gemeinsame Aufgabe"
-        enterKeyHint="done"
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && anlegen()}
-      />
-      <button className="knopf klein" onClick={anlegen} disabled={!text.trim()}>
-        Anlegen
-      </button>
+    <div className="vh-schnell-block">
+      <div className="mit-knopf vh-schnell">
+        <input
+          value={text}
+          placeholder="Neue Aufgabe … z. B. >Martina Lagebild bis fr !"
+          aria-label="Neue gemeinsame Aufgabe (Kurzschrift)"
+          enterKeyHint="done"
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && anlegen()}
+        />
+        <button className="knopf klein" onClick={anlegen} disabled={!text.trim()}>
+          Anlegen
+        </button>
+      </div>
+      {vorschau && (zust || vorschau.faellig || vorschau.prio > 0) && (
+        <p className="zeile-meta vh-vorschau">
+          <b>{vorschau.titel}</b>
+          {zust && (
+            <span className={`chip ${vorschau.zustaendig ? '' : 'chip-leise'}`} title={vorschau.zustaendig ? undefined : 'kein Mitglied und keine eingebundene Person: wird als Name eingetragen'}>
+              <Icon name="person" gross={12} /> {zust}
+              {vorschau.zustaendig?.art === 'person' ? ' · Tool' : ''}
+            </span>
+          )}
+          {vorschau.faellig && (
+            <span className="chip">
+              <Icon name="kalender" gross={12} /> {datumText(vorschau.faellig, t)}
+            </span>
+          )}
+          {vorschau.prio > 0 && <span className="chip chip-prio">{vorschau.prio === 2 ? '!!' : '!'}</span>}
+        </p>
+      )}
     </div>
   );
 }
@@ -570,9 +618,14 @@ function AufgabeSheet({ v, a, onZu }: { v: VorhabenDetail; a: VorhabenAufgabe; o
   const [prio, setPrio] = useState<0 | 1 | 2>(a.prio);
   const [status, setStatus] = useState<VorhabenAufgabeStatus>(a.status);
   const [mid, setMid] = useState(a.meilenstein_id == null ? '' : String(a.meilenstein_id));
-  // Zuständig: Mitglied (u<id>), frei eingetragener Name („frei“) oder niemand („“)
-  const [zust, setZust] = useState(a.zustaendig_id != null ? `u${a.zustaendig_id}` : a.zustaendig_name ? 'frei' : '');
-  const [frei, setFrei] = useState(a.zustaendig_id == null ? a.zustaendig_name : '');
+  // Zuständig: Mitglied (u<id>), eingebundene Person ohne Konto (p<id>), frei eingetragener Name („frei“) oder niemand („“)
+  const [zust, setZust] = useState(
+    a.zustaendig_id != null ? `u${a.zustaendig_id}` : a.zustaendig_person_id != null ? `p${a.zustaendig_person_id}` : a.zustaendig_name ? 'frei' : '',
+  );
+  const [frei, setFrei] = useState(a.zustaendig_id == null && a.zustaendig_person_id == null ? a.zustaendig_name : '');
+  const [grund, setGrund] = useState('');
+  const [zurueck, setZurueck] = useState(false);
+  const gemeldet = istOffen(a.status) && !!a.gemeldet_at;
   const speichern = async () => {
     const body = {
       titel: titel.trim(),
@@ -581,12 +634,66 @@ function AufgabeSheet({ v, a, onZu }: { v: VorhabenDetail; a: VorhabenAufgabe; o
       prio,
       status,
       meilenstein_id: mid ? Number(mid) : null,
-      ...(zust.startsWith('u') ? { zustaendig_id: Number(zust.slice(1)) } : { zustaendig_id: null, zustaendig_name: zust === 'frei' ? frei.trim() : '' }),
+      ...(zust.startsWith('u')
+        ? { zustaendig_id: Number(zust.slice(1)) }
+        : zust.startsWith('p')
+          ? { zustaendig_person_id: Number(zust.slice(1)) }
+          : { zustaendig_id: null, zustaendig_person_id: null, zustaendig_name: zust === 'frei' ? frei.trim() : '' }),
     };
+    // unveränderte Zuständigkeit nicht mitschicken: das würde eine offene Meldung zur Abnahme beenden
+    const vorher = a.zustaendig_id != null ? `u${a.zustaendig_id}` : a.zustaendig_person_id != null ? `p${a.zustaendig_person_id}` : null;
+    if (vorher && zust === vorher) {
+      delete (body as Record<string, unknown>).zustaendig_id;
+      delete (body as Record<string, unknown>).zustaendig_person_id;
+    }
+    if (status === a.status) delete (body as Record<string, unknown>).status;
     if ((await schreibe('PATCH', `/api/vorhaben/${v.id}/aufgaben/${a.id}`, body)) !== null) onZu();
   };
   return (
     <Sheet offen onZu={onZu} titel="Gemeinsame Aufgabe">
+      {gemeldet && (
+        <div className="abnahme-box" role="note">
+          <Icon name="check" gross={18} />
+          <div className="abnahme-inhalt">
+            <p>
+              <b>Erledigt gemeldet</b>
+              {a.gemeldet_von ? ` von ${a.gemeldet_von}` : ''} am {new Date(a.gemeldet_at!).toLocaleDateString('de-DE')}. Prüfe das Ergebnis und nimm die Aufgabe ab, oder gib sie mit einem Hinweis zurück.
+            </p>
+            {zurueck ? (
+              <div className="abnahme-zurueck">
+                <textarea value={grund} rows={2} maxLength={2000} placeholder="Was fehlt noch? (steht im Verlauf des Vorhabens)" onChange={(e) => setGrund(e.target.value)} autoFocus />
+                <div className="abnahme-knoepfe">
+                  <button
+                    className="knopf"
+                    onClick={async () => {
+                      if ((await schreibe('POST', `/api/vorhaben/${v.id}/aufgaben/${a.id}/zurueckgeben`, { grund: grund.trim() })) !== null) onZu();
+                    }}
+                  >
+                    Zurückgeben
+                  </button>
+                  <button className="knopf text" onClick={() => setZurueck(false)}>
+                    Abbrechen
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="abnahme-knoepfe">
+                <button
+                  className="knopf primaer"
+                  onClick={async () => {
+                    if ((await schreibe('POST', `/api/vorhaben/${v.id}/aufgaben/${a.id}/abnehmen`)) !== null) onZu();
+                  }}
+                >
+                  <Icon name="check" gross={16} /> Abnehmen
+                </button>
+                <button className="knopf" onClick={() => setZurueck(true)}>
+                  Zurückgeben …
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       <div className="feld">
         <label htmlFor="vh-a-titel">Titel</label>
         <input id="vh-a-titel" value={titel} maxLength={500} onChange={(e) => setTitel(e.target.value)} />
@@ -599,6 +706,11 @@ function AufgabeSheet({ v, a, onZu }: { v: VorhabenDetail; a: VorhabenAufgabe; o
             {v.mitglieder_liste.map((m) => (
               <option key={m.user_id} value={`u${m.user_id}`}>
                 {m.user_id === v.ich ? `ich (${m.name})` : m.name}
+              </option>
+            ))}
+            {v.personen_liste.map((p) => (
+              <option key={`p${p.person_id}`} value={`p${p.person_id}`}>
+                {p.name} (Tool)
               </option>
             ))}
             <option value="frei">anderer Name …</option>
@@ -672,6 +784,43 @@ function AufgabeSheet({ v, a, onZu }: { v: VorhabenDetail; a: VorhabenAufgabe; o
 
 // ---------- Mitglieder ----------
 
+/**
+ * Eigene Personen mit gültigem Schlüssel (Zugang für Tools) einbinden: Sie haben kein Konto in der App, rufen das
+ * Vorhaben aber über ihren Schlüssel per API oder MCP ab, melden eigene Aufgaben als erledigt und kommentieren.
+ */
+function PersonenEinbinden({ v }: { v: VorhabenDetail }) {
+  const an = useFunktion('personenzugang');
+  const { daten } = useDaten<{ id: number; name: string }[]>(an ? '/api/vorhaben/personen-auswahl' : null);
+  const [wahl, setWahl] = useState('');
+  const frei = (daten ?? []).filter((p) => !v.personen_liste.some((x) => x.person_id === p.id));
+  if (!an || !frei.length) return null;
+  return (
+    <div className="feld vh-personen-einbinden">
+      <label htmlFor="vh-person">Person mit Zugang für Tools einbinden</label>
+      <div className="mit-knopf">
+        <select id="vh-person" value={wahl} onChange={(e) => setWahl(e.target.value)}>
+          <option value="">Person wählen …</option>
+          {frei.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+        <button
+          className="knopf klein"
+          disabled={!wahl}
+          onClick={async () => {
+            if ((await schreibe('POST', `/api/vorhaben/${v.id}/personen`, { person_id: Number(wahl) })) !== null) setWahl('');
+          }}
+        >
+          Einbinden
+        </button>
+      </div>
+      <p className="hinweis">Nur deine Personen mit gültigem Schlüssel. Sie rufen das Vorhaben per API oder MCP ab, melden ihre Aufgaben als erledigt (zur Abnahme) und kommentieren.</p>
+    </div>
+  );
+}
+
 function Mitglieder({ v }: { v: VorhabenDetail }) {
   const verantwortlich = v.rolle === 'verantwortlich';
   const [suche, setSuche] = useState('');
@@ -737,7 +886,36 @@ function Mitglieder({ v }: { v: VorhabenDetail }) {
             )}
           </li>
         ))}
+        {v.personen_liste.map((p) => (
+          <li key={`p${p.person_id}`} className="zeile vh-mitglied">
+            <span className="zeile-text vh-kein-klick">
+              <span className="zeile-titel">{p.name}</span>
+              <span className="zeile-meta">
+                <span className="chip" title="Ohne eigenes Konto: ruft das Vorhaben mit ihrem Schlüssel per API oder MCP ab und meldet zurück">
+                  <Icon name="kette" gross={12} /> Zugang für Tools
+                </span>
+                <span className="chip chip-leise">über {p.eingebunden_von === v.ich ? 'mich' : p.eingebunden_von_name}</span>
+                <span className="chip chip-leise">seit {tagText(p.seit.slice(0, 10))}</span>
+              </span>
+            </span>
+            {(p.eingebunden_von === v.ich || verantwortlich) && (
+              <span className="zeile-aktionen">
+                <button
+                  className="icon-knopf leise"
+                  aria-label={`${p.name} entfernen`}
+                  onClick={async () => {
+                    if (confirm(`${p.name} aus dem Vorhaben entfernen? Ihre Aufgaben behalten den Namen als freien Eintrag, ihr Zugang sieht das Vorhaben nicht mehr.`))
+                      await schreibe('DELETE', `/api/vorhaben/${v.id}/personen/${p.person_id}`);
+                  }}
+                >
+                  <Icon name="x" gross={14} />
+                </button>
+              </span>
+            )}
+          </li>
+        ))}
       </ul>
+      <PersonenEinbinden v={v} />
       {verantwortlich ? (
         <div className="feld vh-mitglied-suche">
           <label htmlFor="vh-suche">Kollegen hinzufügen</label>

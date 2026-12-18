@@ -572,6 +572,23 @@ const MIGRATIONEN: string[] = [
   ALTER TABLE tasks ADD COLUMN gemeldet_at TEXT;
   ALTER TABLE tasks ADD COLUMN gemeldet_person INTEGER;
   `,
+  // 18: Vorhaben mit Personen ohne Konto: Ein Mitglied bindet eigene Personen mit gültigem Personen-Schlüssel ein;
+  // sie rufen das Vorhaben über /api/extern bzw. MCP ab. Der Name steht verschlüsselt mit dem Schlüssel des
+  // Vorhabens (inhalt), damit alle Mitglieder ihn lesen können. Aufgaben können einer solchen Person gehören und
+  // von ihr als erledigt gemeldet werden (Abnahme).
+  `
+  CREATE TABLE vorhaben_personen (
+    vorhaben_id INTEGER NOT NULL REFERENCES vorhaben(id) ON DELETE CASCADE,
+    person_id INTEGER NOT NULL REFERENCES persons(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    inhalt TEXT NOT NULL,
+    seit TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    PRIMARY KEY (vorhaben_id, person_id)
+  );
+  CREATE INDEX vorhaben_personen_person ON vorhaben_personen(person_id);
+  ALTER TABLE vorhaben_aufgaben ADD COLUMN zustaendig_person INTEGER REFERENCES persons(id) ON DELETE SET NULL;
+  ALTER TABLE vorhaben_aufgaben ADD COLUMN gemeldet_at TEXT;
+  `,
 ];
 
 export type DB = DatabaseSync;

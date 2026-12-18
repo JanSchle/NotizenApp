@@ -255,3 +255,19 @@
   background: var(--flaeche);
   box-shadow: inset 0 0 0 2px var(--textblau);
 }
+
+/* Kurzschrift-Vorschau und Personen mit Zugang für Tools */
+.vh-vorschau {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 6px 0 0;
+}
+.vh-personen-einbinden {
+  margin-top: 10px;
+}
+.vh-personen-einbinden select {
+  flex: 1;
+  min-width: 0;
+}

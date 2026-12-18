@@ -66,6 +66,11 @@ Alle Anfragen mit `Authorization: Bearer pers_…`. Antworten sind JSON, Fehler 
 | `POST /api/extern/aufgaben/{id}/kommentar` | `{"text": "…", "rueckfrage": false}` |
 | `POST /api/extern/aufgaben/{id}/datum` | `{"datum": "2027-01-31", "kommentar": "…"}` |
 | `POST /api/extern/themen` | `{"titel": "…", "beschreibung": "…"}` |
+| `GET /api/extern/vorhaben` | Vorhaben, in die dich der Benutzer eingebunden hat |
+| `GET /api/extern/vorhaben/{id}` | Ein Vorhaben mit Meilensteinen, Aufgaben (`ich_zustaendig`, `wartet_auf_abnahme`), Beteiligten und den letzten 20 Verlaufseinträgen |
+| `POST /api/extern/vorhaben/{id}/aufgaben` | `{"kurzschrift": ">Max Freigabe einholen bis fr !"}` oder `{"titel": "…"}`; ohne `>Name` bist du zuständig |
+| `POST /api/extern/vorhaben/{id}/aufgaben/{aid}/erledigt` | Deine Aufgabe im Vorhaben erledigt melden, optional `{"kommentar": "…"}` |
+| `POST /api/extern/vorhaben/{id}/kommentar` | `{"text": "…", "aufgabe": 7}` (Aufgabe optional) |
 | `GET /api/extern/doku` | Diese Anleitung (Markdown) |
 | `GET /api/extern/openapi.json` | Beschreibung der Schnittstelle |
 
@@ -102,7 +107,9 @@ Andere Clients, als JSON-Konfiguration:
 }
 ```
 
-Werkzeuge: `meine_aufgaben`, `aufgabe_details`, `anleitung` und mit Recht schreiben `erledigt_melden`, `kommentieren`, `datum_vorschlagen`, `thema_anlegen`.
+Werkzeuge: `meine_aufgaben`, `aufgabe_details`, `meine_vorhaben`, `anleitung` und mit Recht schreiben `erledigt_melden`, `kommentieren`, `datum_vorschlagen`, `thema_anlegen`, `vorhaben_aufgabe_erledigt`, `vorhaben_kommentieren`, `vorhaben_aufgabe_anlegen`.
+
+**Vorhaben:** Bindet dich dein Gegenüber in ein gemeinsames Vorhaben ein, siehst du es unter `meine_vorhaben` bzw. `GET /api/extern/vorhaben`. Neue Aufgaben legst du mit derselben Kurzschrift an wie in der App: `>Name` macht jemanden zuständig, `bis fr`, `15.1.` oder `kw3` setzen die Fälligkeit, `!` und `!!` die Priorität.
 
 ## Sicherheit
 

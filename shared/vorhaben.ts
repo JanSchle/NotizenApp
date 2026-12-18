@@ -2,6 +2,8 @@
 // Typen für Server und Oberfläche und die Ampel als reine Funktion.
 
 import { plusTage } from './dates.ts';
+import { parseErfassung } from './parse.ts';
+import type { RollenDef } from './types.ts';
 
 export type Ampel = 'gruen' | 'gelb' | 'rot';
 export type VorhabenStatus = 'aktiv' | 'pausiert' | 'abgeschlossen';
@@ -65,6 +67,16 @@ export interface VorhabenMitglied {
   verantwortlich: boolean;
 }
 
+/** Person ohne eigenes Konto, eingebunden über ihren Zugang für Tools (Personen-Schlüssel) */
+export interface VorhabenPerson {
+  person_id: number;
+  name: string;
+  seit: string;
+  /** Mitglied, zu dessen Personen sie gehört (nur der kann sie verwalten, ihr Schlüssel gehört zu seinem Konto) */
+  eingebunden_von: number;
+  eingebunden_von_name: string;
+}
+
 export interface VorhabenMeilenstein {
   id: number;
   titel: string;
@@ -82,8 +94,13 @@ export interface VorhabenAufgabe {
   notiz: string;
   /** zuständiges Mitglied, sonst null (dann ggf. zustaendig_name als freier Name) */
   zustaendig_id: number | null;
-  /** Anzeigename des Mitglieds bzw. frei eingetragener Name; leer = niemand */
+  /** zuständige eingebundene Person (ohne Konto), sonst null */
+  zustaendig_person_id: number | null;
+  /** Anzeigename des Mitglieds bzw. der Person bzw. frei eingetragener Name; leer = niemand */
   zustaendig_name: string;
+  /** Abnahme: von einer eingebundenen Person als erledigt gemeldet (Zeitpunkt, Name), wartet auf Abnehmen oder Zurückgeben */
+  gemeldet_at: string | null;
+  gemeldet_von: string | null;
   status: VorhabenAufgabeStatus;
   prio: 0 | 1 | 2;
   faellig: string | null;
@@ -134,6 +151,8 @@ export interface VorhabenDetail extends VorhabenKurz {
   /** meine Benutzer-Id (eigene Einträge, Austreten) */
   ich: number;
   mitglieder_liste: VorhabenMitglied[];
+  /** eingebundene Personen ohne Konto (Zugang für Tools) */
+  personen_liste: VorhabenPerson[];
   meilensteine: VorhabenMeilenstein[];
   aufgaben: VorhabenAufgabe[];
   verlauf: VorhabenVerlauf[];
@@ -152,4 +171,38 @@ export interface KalenderMeilenstein {
   titel: string;
   datum: string;
   erledigt: boolean;
+}
+
+// ---------- Kurzschrift für Vorhaben-Aufgaben ----------
+
+/** Wer in einem Vorhaben zuständig sein kann: Mitglied (App-Benutzer) oder eingebundene Person ohne Konto */
+export interface VorhabenBeteiligter {
+  art: 'mitglied' | 'person';
+  /** user_id bzw. person_id */
+  id: number;
+  name: string;
+}
+
+export interface VorhabenKurzschrift {
+  titel: string;
+  faellig: string | null;
+  prio: 0 | 1 | 2;
+  /** gefundener Beteiligter aus >Name bzw. @Name */
+  zustaendig: VorhabenBeteiligter | null;
+  /** >Name bzw. @Name ohne Treffer unter den Beteiligten: als freier Name übernommen */
+  zustaendig_frei: string | null;
+}
+
+/**
+ * Dieselbe Kurzschrift wie überall in der App: „>Martina Lagebild bis fr !“. >Name (oder @Name) macht ein Mitglied
+ * bzw. eine eingebundene Person zuständig, Datumsangaben wie „bis fr“, „15.1.“, „kw3“, „+3“ setzen die Fälligkeit,
+ * ! und !! die Priorität. Ein vorangestellter Rollenbuchstabe wird ignoriert (Vorhaben haben keine Rollen).
+ */
+export function parseVorhabenKurzschrift(text: string, beteiligte: VorhabenBeteiligter[], basis: string, rollen: RollenDef[] = []): VorhabenKurzschrift {
+  const lite = beteiligte.map((b, i) => ({ id: i + 1, name: b.name, kuerzel: '', beziehung: 'kollege' as const, aktiv: true }));
+  const e = parseErfassung(text, lite, basis, rollen);
+  const ref = e.wartetAuf ?? e.bezug ?? null;
+  const treffer = ref?.id != null ? beteiligte[ref.id - 1] : null;
+  const frei = ref && !treffer ? ref.roh.charAt(0).toUpperCase() + ref.roh.slice(1) : null;
+  return { titel: e.titel || text.trim(), faellig: e.faellig, prio: e.prio, zustaendig: treffer ?? null, zustaendig_frei: frei };
 }

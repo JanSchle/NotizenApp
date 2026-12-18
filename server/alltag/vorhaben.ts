@@ -26,8 +26,9 @@ import { absatz, esc, F, karte, knopf, mailRahmen } from '../mail-html.ts';
 import * as repo from '../repo.ts';
 import { Fehler, type Kontext } from '../repo.ts';
 import { anzeigeName, istAuffindbar } from '../zuweisung.ts';
+import { funktionAn } from '../funktionen.ts';
 import { heute as heuteIso, plusTage } from '../../shared/dates.ts';
-import { istRunde } from '../../shared/types.ts';
+import { istRunde, STANDARD_ROLLEN } from '../../shared/types.ts';
 import {
   AMPELN,
   AMPEL_TEXT,
@@ -42,11 +43,14 @@ import {
   type KalenderMeilenstein,
   type MeineVorhabenAufgabe,
   type VerlaufArt,
+  parseVorhabenKurzschrift,
   type VorhabenAufgabe,
   type VorhabenAufgabeStatus,
+  type VorhabenBeteiligter,
   type VorhabenDetail,
   type VorhabenKurz,
   type VorhabenMeilenstein,
+  type VorhabenPerson,
   type VorhabenStatus,
   type VorhabenVerlauf,
 } from '../../shared/vorhaben.ts';
@@ -80,7 +84,7 @@ function haupt(k: VK): Buffer {
   return k.haupt;
 }
 
-type Tabelle = 'vorhaben' | 'vorhaben_meilensteine' | 'vorhaben_aufgaben' | 'vorhaben_verlauf';
+type Tabelle = 'vorhaben' | 'vorhaben_meilensteine' | 'vorhaben_aufgaben' | 'vorhaben_verlauf' | 'vorhaben_personen';
 const enc = (k: VK, tab: Tabelle, vid: number, wert: unknown) => verschluessele(vorhabenSchluessel(haupt(k), vid), JSON.stringify(wert), `${tab}.inhalt:v${vid}`);
 function dec<T>(k: VK, tab: Tabelle, vid: number, wert: string): T {
   return JSON.parse(entschluessele(vorhabenSchluessel(haupt(k), vid), wert, `${tab}.inhalt:v${vid}`)) as T;
@@ -121,6 +125,8 @@ interface ARow {
   vorhaben_id: number;
   meilenstein_id: number | null;
   zustaendig_id: number | null;
+  zustaendig_person: number | null;
+  gemeldet_at: string | null;
   erstellt_von: number | null;
   status: VorhabenAufgabeStatus;
   prio: number;
@@ -133,8 +139,20 @@ interface ARow {
 interface AInhalt {
   titel: string;
   notiz?: string;
-  /** frei eingetragener Name, wenn kein Mitglied zuständig ist */
+  /** frei eingetragener Name, wenn kein Mitglied zuständig ist (auch der Name einer ausgeschiedenen Person) */
   zustaendig_name?: string;
+  /** Abnahme: Name der Person, die die Aufgabe als erledigt gemeldet hat */
+  gemeldet_von?: string;
+}
+interface PRow {
+  vorhaben_id: number;
+  person_id: number;
+  user_id: number;
+  inhalt: string;
+  seit: string;
+}
+interface PInhalt {
+  name: string;
 }
 interface LRow {
   id: number;
@@ -212,6 +230,19 @@ const istMitglied = (db: DB, vid: number, userId: number) => !!db.prepare('SELEC
 
 // ---------- Lesen ----------
 
+function personenZeilen(k: VK, vid: number): PRow[] {
+  return k.db.prepare('SELECT * FROM vorhaben_personen WHERE vorhaben_id = ? ORDER BY seit, person_id').all(vid) as unknown as PRow[];
+}
+function zuPerson(k: VK, r: PRow): VorhabenPerson {
+  return {
+    person_id: r.person_id,
+    name: dec<PInhalt>(k, 'vorhaben_personen', r.vorhaben_id, r.inhalt).name,
+    seit: r.seit,
+    eingebunden_von: r.user_id,
+    eingebunden_von_name: name(k, r.user_id),
+  };
+}
+
 function meilensteinZeilen(k: VK, vid: number): MRow[] {
   return k.db.prepare('SELECT * FROM vorhaben_meilensteine WHERE vorhaben_id = ? ORDER BY datum, pos, id').all(vid) as unknown as MRow[];
 }
@@ -224,8 +255,15 @@ function zuMeilenstein(k: VK, r: MRow): VorhabenMeilenstein {
   return { id: r.id, titel: i.titel, notiz: i.notiz ?? '', datum: r.datum, erledigt_at: r.erledigt_at, pos: r.pos };
 }
 
+/** Name einer eingebundenen Person (verschlüsselt mit dem Schlüssel des Vorhabens) */
+function personName(k: VK, vid: number, personId: number): string | null {
+  const r = k.db.prepare('SELECT inhalt FROM vorhaben_personen WHERE vorhaben_id = ? AND person_id = ?').get(vid, personId) as { inhalt: string } | undefined;
+  return r ? dec<PInhalt>(k, 'vorhaben_personen', vid, r.inhalt).name : null;
+}
+
 function zuAufgabe(k: VK, r: ARow): VorhabenAufgabe {
   const i = dec<AInhalt>(k, 'vorhaben_aufgaben', r.vorhaben_id, r.inhalt);
+  const gemeldet = r.gemeldet_at && istOffen(r.status) ? r.gemeldet_at : null;
   return {
     id: r.id,
     vorhaben_id: r.vorhaben_id,
@@ -233,7 +271,15 @@ function zuAufgabe(k: VK, r: ARow): VorhabenAufgabe {
     titel: i.titel,
     notiz: i.notiz ?? '',
     zustaendig_id: r.zustaendig_id,
-    zustaendig_name: r.zustaendig_id != null ? name(k, r.zustaendig_id) : (i.zustaendig_name ?? ''),
+    zustaendig_person_id: r.zustaendig_person ?? null,
+    gemeldet_at: gemeldet,
+    gemeldet_von: gemeldet ? (i.gemeldet_von ?? null) : null,
+    zustaendig_name:
+      r.zustaendig_id != null
+        ? name(k, r.zustaendig_id)
+        : r.zustaendig_person != null
+          ? (personName(k, r.vorhaben_id, r.zustaendig_person) ?? i.zustaendig_name ?? '')
+          : (i.zustaendig_name ?? ''),
     status: r.status,
     prio: Math.min(2, Math.max(0, r.prio)) as 0 | 1 | 2,
     faellig: r.faellig,
@@ -349,6 +395,7 @@ export function holeVorhaben(k: VK, id: unknown, tag = heuteIso()): VorhabenDeta
     ...kurz(k, v, tag),
     ich: k.userId,
     mitglieder_liste: mitglieder.map((m) => ({ user_id: m.user_id, name: name(k, m.user_id), seit: m.seit, verantwortlich: m.user_id === v.verantwortlich_id })),
+    personen_liste: personenZeilen(k, v.id).map((pr) => zuPerson(k, pr)),
     meilensteine: meilensteinZeilen(k, v.id).map((m) => zuMeilenstein(k, m)),
     aufgaben: aufgabenZeilen(k, v.id).map((a) => zuAufgabe(k, a)),
     verlauf: verlauf.map((l) => zuVerlauf(k, l)),
@@ -489,11 +536,260 @@ export function entferneMitglied(k: VK, id: unknown, userId: number): { ok: true
   if (!istMitglied(k.db, v.id, userId)) throw new Fehler(404, 'Kein Mitglied dieses Vorhabens');
   repo.transaktion(k.db, () => {
     zustaendigkeitLoesen(k, v.id, userId);
+    personenLoesen(k, v.id, userId);
     protokolliere(k, v.id, 'system', userId === k.userId ? `${name(k, userId)} ist ausgetreten` : `${name(k, userId)} ist kein Mitglied mehr`);
     k.db.prepare('DELETE FROM vorhaben_mitglieder WHERE vorhaben_id = ? AND user_id = ?').run(v.id, userId);
     beruehre(k, v.id);
   });
   return { ok: true };
+}
+
+// ---------- Personen ohne Konto (Zugang für Tools) ----------
+
+const MAX_VORHABEN_PERSONEN = 20;
+
+/** Eigene aktive Personen mit gültigem Personen-Schlüssel: nur sie lassen sich in ein Vorhaben einbinden. */
+export function personenAuswahl(k: Kontext): { id: number; name: string }[] {
+  if (!funktionAn(k, 'personenzugang')) return [];
+  const mitSchluessel = new Set(
+    (
+      k.db
+        .prepare('SELECT DISTINCT person_id FROM person_zugaenge WHERE user_id = ? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?)')
+        .all(k.userId, jetzt()) as { person_id: number }[]
+    ).map((r) => r.person_id),
+  );
+  return repo
+    .listePersonen(k)
+    .filter((p) => p.aktiv && !istRunde(p) && mitSchluessel.has(p.id))
+    .map((p) => ({ id: p.id, name: p.name }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+}
+
+/** Jedes Mitglied kann eigene Personen mit gültigem Schlüssel einbinden; sie rufen das Vorhaben über ihren Zugang ab. */
+export function fuegePersonHinzu(k: Kontext, id: unknown, body: unknown): VorhabenDetail {
+  const v = zeile(k, id);
+  const pid = objekt(body).person_id;
+  if (typeof pid !== 'number' || !Number.isInteger(pid)) throw new Fehler(400, 'person_id: Id einer eigenen Person mit Zugang für Tools');
+  const p = personenAuswahl(k).find((x) => x.id === pid);
+  if (!p) throw new Fehler(404, 'Person nicht gefunden. Einbinden lassen sich nur eigene aktive Personen mit gültigem Schlüssel (Zugang für Tools).');
+  const schon = k.db.prepare('SELECT user_id FROM vorhaben_personen WHERE vorhaben_id = ? AND person_id = ?').get(v.id, pid) as { user_id: number } | undefined;
+  if (schon) return holeVorhaben(k, v.id);
+  const n = (k.db.prepare('SELECT count(*) n FROM vorhaben_personen WHERE vorhaben_id = ?').get(v.id) as { n: number }).n;
+  if (n >= MAX_VORHABEN_PERSONEN) throw new Fehler(400, `Höchstens ${MAX_VORHABEN_PERSONEN} eingebundene Personen je Vorhaben`);
+  repo.transaktion(k.db, () => {
+    k.db
+      .prepare('INSERT INTO vorhaben_personen(vorhaben_id, person_id, user_id, inhalt) VALUES (?, ?, ?, ?)')
+      .run(v.id, pid, k.userId, enc(k, 'vorhaben_personen', v.id, { name: p.name } satisfies PInhalt));
+    protokolliere(k, v.id, 'system', `${p.name} ist eingebunden (Zugang für Tools)`);
+    beruehre(k, v.id);
+  });
+  return holeVorhaben(k, v.id);
+}
+
+/** Aufgaben einer ausscheidenden Person behalten ihren Namen als freien Eintrag. */
+function personZustaendigkeitLoesen(k: VK, vid: number, personId: number, n: string): void {
+  const rows = k.db.prepare('SELECT * FROM vorhaben_aufgaben WHERE vorhaben_id = ? AND zustaendig_person = ?').all(vid, personId) as unknown as ARow[];
+  for (const r of rows) {
+    const i = dec<AInhalt>(k, 'vorhaben_aufgaben', vid, r.inhalt);
+    k.db
+      .prepare('UPDATE vorhaben_aufgaben SET zustaendig_person = NULL, inhalt = ?, updated_at = ? WHERE id = ?')
+      .run(enc(k, 'vorhaben_aufgaben', vid, { ...i, zustaendig_name: n } satisfies AInhalt), jetzt(), r.id);
+  }
+}
+
+/** Personen, die ein ausscheidendes Mitglied eingebunden hat, scheiden mit aus (ihr Schlüssel gehört zu seinem Konto). */
+function personenLoesen(k: VK, vid: number, userId: number): void {
+  for (const r of k.db.prepare('SELECT * FROM vorhaben_personen WHERE vorhaben_id = ? AND user_id = ?').all(vid, userId) as unknown as PRow[]) {
+    const n = dec<PInhalt>(k, 'vorhaben_personen', vid, r.inhalt).name;
+    personZustaendigkeitLoesen(k, vid, r.person_id, n);
+    k.db.prepare('DELETE FROM vorhaben_personen WHERE vorhaben_id = ? AND person_id = ?').run(vid, r.person_id);
+    protokolliere(k, vid, 'system', `${n} ist nicht mehr eingebunden`);
+  }
+}
+
+/** Entfernen: wer die Person eingebunden hat oder der Verantwortliche. */
+export function entfernePerson(k: VK, id: unknown, personId: number): { ok: true } {
+  const v = zeile(k, id);
+  const r = k.db.prepare('SELECT * FROM vorhaben_personen WHERE vorhaben_id = ? AND person_id = ?').get(v.id, personId) as PRow | undefined;
+  if (!r) throw new Fehler(404, 'Diese Person ist nicht eingebunden');
+  if (r.user_id !== k.userId && v.verantwortlich_id !== k.userId) throw new Fehler(403, 'Nur wer die Person eingebunden hat oder der Verantwortliche kann sie entfernen.');
+  const n = dec<PInhalt>(k, 'vorhaben_personen', v.id, r.inhalt).name;
+  repo.transaktion(k.db, () => {
+    personZustaendigkeitLoesen(k, v.id, personId, n);
+    k.db.prepare('DELETE FROM vorhaben_personen WHERE vorhaben_id = ? AND person_id = ?').run(v.id, personId);
+    protokolliere(k, v.id, 'system', `${n} ist nicht mehr eingebunden`);
+    beruehre(k, v.id);
+  });
+  return { ok: true };
+}
+
+// ---------- Abnahme gemeldeter Vorhaben-Aufgaben ----------
+
+function gemeldeteVorhabenAufgabe(k: VK, id: unknown, aid: unknown): { v: VRow; a: ARow; i: AInhalt } {
+  const v = zeile(k, id);
+  const a = aufgabeZeile(k, v.id, aid);
+  if (!a.gemeldet_at || !istOffen(a.status)) throw new Fehler(409, 'Die Aufgabe ist nicht als erledigt gemeldet');
+  return { v, a, i: dec<AInhalt>(k, 'vorhaben_aufgaben', v.id, a.inhalt) };
+}
+
+export function nimmVorhabenAufgabeAb(k: VK, id: unknown, aid: unknown): VorhabenAufgabe {
+  const { v, a, i } = gemeldeteVorhabenAufgabe(k, id, aid);
+  protokolliere(k, v.id, 'status', `Aufgabe „${i.titel}“ abgenommen${i.gemeldet_von ? ` (gemeldet von ${i.gemeldet_von})` : ''}`);
+  return aendereVorhabenAufgabe(k, v.id, a.id, { status: 'erledigt' });
+}
+
+export function gibVorhabenAufgabeZurueck(k: VK, id: unknown, aid: unknown, grundRoh: unknown): VorhabenAufgabe {
+  const { v, a, i } = gemeldeteVorhabenAufgabe(k, id, aid);
+  const grund = textFeld({ grund: grundRoh }, 'grund', 2000) ?? '';
+  repo.transaktion(k.db, () => {
+    const neu: AInhalt = { ...i };
+    delete neu.gemeldet_von;
+    k.db.prepare('UPDATE vorhaben_aufgaben SET gemeldet_at = NULL, inhalt = ?, updated_at = ? WHERE id = ?').run(enc(k, 'vorhaben_aufgaben', v.id, neu), jetzt(), a.id);
+    protokolliere(k, v.id, 'notiz', `Aufgabe „${i.titel}“ zurückgegeben, noch nicht abgenommen${grund ? ` – ${grund}` : ''}`);
+    beruehre(k, v.id);
+  });
+  return zuAufgabe(k, aufgabeZeile(k, v.id, a.id));
+}
+
+// ---------- Sicht einer eingebundenen Person (über ihren Schlüssel, /api/extern und MCP) ----------
+
+/** k: Konto des Benutzers, dem die Person gehört. Prüft, dass sie eingebunden ist und er noch Mitglied ist. */
+function personZeile(k: VK, personId: number, id: unknown): VRow {
+  if (typeof id !== 'number' || !Number.isInteger(id)) throw new Fehler(404, 'Vorhaben nicht gefunden');
+  const r = k.db
+    .prepare(
+      `SELECT v.* FROM vorhaben v JOIN vorhaben_personen p ON p.vorhaben_id = v.id AND p.person_id = ? AND p.user_id = ?
+       JOIN vorhaben_mitglieder m ON m.vorhaben_id = v.id AND m.user_id = p.user_id WHERE v.id = ?`,
+    )
+    .get(personId, k.userId, id) as VRow | undefined;
+  if (!r) throw new Fehler(404, 'Vorhaben nicht gefunden');
+  return r;
+}
+
+function fuerPersonKurz(k: VK, personId: number, v: VRow, tag: string) {
+  const x = kurz(k, v, tag);
+  const meine = (k.db.prepare("SELECT count(*) n FROM vorhaben_aufgaben WHERE vorhaben_id = ? AND zustaendig_person = ? AND status IN ('offen', 'wartet')").get(v.id, personId) as {
+    n: number;
+  }).n;
+  return {
+    id: x.id,
+    name: x.name,
+    ziel: x.ziel,
+    status: x.status,
+    ampel: x.ampel,
+    ...(x.ampel_kommentar ? { ampel_kommentar: x.ampel_kommentar } : {}),
+    von: x.von,
+    bis: x.bis,
+    verantwortlich: x.verantwortlich_name,
+    naechster_meilenstein: x.naechster_meilenstein ? { titel: x.naechster_meilenstein.titel, datum: x.naechster_meilenstein.datum } : null,
+    offen: x.offen,
+    ueberfaellig: x.ueberfaellig,
+    meine_offen: meine,
+  };
+}
+
+function fuerPersonAufgabe(a: VorhabenAufgabe, personId: number, d: { meilensteine: VorhabenMeilenstein[] }) {
+  const ms = d.meilensteine.find((m) => m.id === a.meilenstein_id);
+  return {
+    id: a.id,
+    titel: a.titel,
+    ...(a.notiz ? { notiz: a.notiz } : {}),
+    status: a.status,
+    zustaendig: a.zustaendig_name || null,
+    ich_zustaendig: a.zustaendig_person_id === personId,
+    faellig: a.faellig,
+    prio: a.prio,
+    ...(ms ? { meilenstein: ms.titel } : {}),
+    ...(a.gemeldet_at ? { wartet_auf_abnahme: true, gemeldet_am: a.gemeldet_at } : {}),
+  };
+}
+
+export function vorhabenFuerPerson(k: VK, personId: number, tag = heuteIso()) {
+  const rows = k.db
+    .prepare(
+      `SELECT v.* FROM vorhaben v JOIN vorhaben_personen p ON p.vorhaben_id = v.id AND p.person_id = ? AND p.user_id = ?
+       JOIN vorhaben_mitglieder m ON m.vorhaben_id = v.id AND m.user_id = p.user_id ORDER BY v.id`,
+    )
+    .all(personId, k.userId) as unknown as VRow[];
+  return rows
+    .map((v) => fuerPersonKurz(k, personId, v, tag))
+    .sort((a, b) => STATUS_REIHE[a.status] - STATUS_REIHE[b.status] || (a.naechster_meilenstein?.datum ?? a.bis ?? '9999').localeCompare(b.naechster_meilenstein?.datum ?? b.bis ?? '9999'));
+}
+
+export function vorhabenDetailFuerPerson(k: VK, personId: number, id: unknown, tag = heuteIso()) {
+  const v = personZeile(k, personId, id);
+  const meilensteine = meilensteinZeilen(k, v.id).map((m) => zuMeilenstein(k, m));
+  const mitglieder = k.db.prepare('SELECT user_id FROM vorhaben_mitglieder WHERE vorhaben_id = ? ORDER BY seit, user_id').all(v.id) as unknown as { user_id: number }[];
+  const verlauf = k.db.prepare('SELECT * FROM vorhaben_verlauf WHERE vorhaben_id = ? ORDER BY datum DESC, id DESC LIMIT 20').all(v.id) as unknown as LRow[];
+  return {
+    ...fuerPersonKurz(k, personId, v, tag),
+    beteiligte: [...mitglieder.map((m) => name(k, m.user_id)), ...personenZeilen(k, v.id).map((p) => zuPerson(k, p).name)],
+    meilensteine: meilensteine.map((m) => ({ titel: m.titel, datum: m.datum, erreicht: m.erledigt_at != null })),
+    aufgaben: aufgabenZeilen(k, v.id).map((a) => fuerPersonAufgabe(zuAufgabe(k, a), personId, { meilensteine })),
+    verlauf: verlauf.map((l) => {
+      const x = zuVerlauf(k, l);
+      return { datum: x.datum, art: x.art, von: x.autor, text: x.text };
+    }),
+  };
+}
+
+/** Eintrag der Person im Verlauf des Vorhabens (ohne Benutzerkonto, mit ihrem Namen als Autor) */
+function personEintrag(k: VK, vid: number, personName: string, text: string): void {
+  protokolliere({ db: k.db, userId: 0, haupt: k.haupt }, vid, 'notiz', text, { autor: personName });
+  beruehre(k, vid);
+}
+
+/** Erledigt melden: nur eigene Aufgaben (zuständig die Person). Mit Abnahme des Benutzers markiert, sonst erledigt. */
+export function personMeldetVorhabenErledigt(k: Kontext, personId: number, personName: string, id: unknown, aid: unknown, kommentar: string) {
+  const v = personZeile(k, personId, id);
+  const a = aufgabeZeile(k, v.id, aid);
+  if (a.zustaendig_person !== personId) throw new Fehler(403, 'Erledigt melden geht nur bei Aufgaben, für die du zuständig bist');
+  if (!istOffen(a.status)) throw new Fehler(409, `Die Aufgabe ist schon ${a.status}`);
+  if (a.gemeldet_at) throw new Fehler(409, 'Die Aufgabe ist schon als erledigt gemeldet und wartet auf die Abnahme');
+  const i = dec<AInhalt>(k, 'vorhaben_aufgaben', v.id, a.inhalt);
+  repo.transaktion(k.db, () => {
+    if (funktionAn(k, 'abnahme')) {
+      k.db
+        .prepare('UPDATE vorhaben_aufgaben SET gemeldet_at = ?, inhalt = ?, updated_at = ? WHERE id = ?')
+        .run(jetzt(), enc(k, 'vorhaben_aufgaben', v.id, { ...i, gemeldet_von: personName } satisfies AInhalt), jetzt(), a.id);
+      personEintrag(k, v.id, personName, `Aufgabe „${i.titel}“ erledigt gemeldet${kommentar ? ` – ${kommentar}` : ''} – wartet auf Abnahme`);
+    } else {
+      k.db.prepare("UPDATE vorhaben_aufgaben SET status = 'erledigt', erledigt_at = ?, updated_at = ? WHERE id = ?").run(jetzt(), jetzt(), a.id);
+      personEintrag(k, v.id, personName, `Aufgabe „${i.titel}“ erledigt${kommentar ? ` – ${kommentar}` : ''}`);
+    }
+  });
+  return vorhabenDetailFuerPerson(k, personId, v.id);
+}
+
+/** Kommentar der Person im Verlauf, optional zu einer Aufgabe */
+export function personKommentiertVorhaben(k: VK, personId: number, personName: string, id: unknown, text: string, aid?: unknown) {
+  const v = personZeile(k, personId, id);
+  const titel = aid !== undefined && aid !== null ? dec<AInhalt>(k, 'vorhaben_aufgaben', v.id, aufgabeZeile(k, v.id, aid).inhalt).titel : null;
+  personEintrag(k, v.id, personName, titel ? `Zu „${titel}“: ${text}` : text);
+  return vorhabenDetailFuerPerson(k, personId, v.id);
+}
+
+/** Neue Aufgabe der Person im Vorhaben; zuständig ist sie selbst. */
+export function personLegtVorhabenAufgabeAn(k: VK, personId: number, personName: string, id: unknown, body: Record<string, unknown>) {
+  const v = personZeile(k, personId, id);
+  const n = (k.db.prepare('SELECT count(*) n FROM vorhaben_aufgaben WHERE vorhaben_id = ?').get(v.id) as { n: number }).n;
+  if (n >= MAX_VORHABEN_AUFGABEN) throw new Fehler(400, `Höchstens ${MAX_VORHABEN_AUFGABEN} Aufgaben je Vorhaben`);
+  const roh: Record<string, unknown> = { titel: body.titel, notiz: body.notiz, faellig: body.faellig, kurzschrift: body.kurzschrift };
+  for (const f of Object.keys(roh)) if (roh[f] === undefined) delete roh[f];
+  const e = mitKurzschrift(k, v.id, roh);
+  // ohne >Name in der Kurzschrift ist die Person selbst zuständig
+  if (e.zustaendig_id === undefined && e.zustaendig_person_id === undefined && e.zustaendig_name === undefined) e.zustaendig_person_id = personId;
+  const { s, neu } = aufgabeSpalten(k, v.id, e, null, null);
+  const aid = repo.transaktion(k.db, () => {
+    const spalten = { ...s, vorhaben_id: v.id, erstellt_von: null, inhalt: enc(k, 'vorhaben_aufgaben', v.id, neu) };
+    const namen = Object.keys(spalten);
+    const r = k.db
+      .prepare(`INSERT INTO vorhaben_aufgaben(${namen.join(', ')}) VALUES (${namen.map(() => '?').join(', ')}) RETURNING id`)
+      .get(...Object.values(spalten)) as { id: number };
+    personEintrag(k, v.id, personName, `Aufgabe „${neu.titel}“ angelegt`);
+    return r.id;
+  });
+  return fuerPersonAufgabe(zuAufgabe(k, aufgabeZeile(k, v.id, aid)), personId, { meilensteine: meilensteinZeilen(k, v.id).map((m) => zuMeilenstein(k, m)) });
 }
 
 export function uebergebe(k: VK, id: unknown, body: unknown): VorhabenDetail {
@@ -615,15 +911,34 @@ function aufgabeSpalten(k: VK, vid: number, e: Record<string, unknown>, alt: ARo
       if (typeof e.zustaendig_id !== 'number' || !Number.isInteger(e.zustaendig_id)) throw new Fehler(400, 'zustaendig_id: Id eines Mitglieds oder null');
       if (!istMitglied(k.db, vid, e.zustaendig_id)) throw new Fehler(400, 'Zuständig kann nur ein Mitglied des Vorhabens sein (sonst zustaendig_name)');
       delete neu.zustaendig_name;
+      s.zustaendig_person = null;
     }
     s.zustaendig_id = e.zustaendig_id as number | null;
   }
+  // eingebundene Person ohne Konto (Zugang für Tools)
+  if (e.zustaendig_person_id !== undefined) {
+    if (e.zustaendig_person_id !== null) {
+      if (typeof e.zustaendig_person_id !== 'number' || !Number.isInteger(e.zustaendig_person_id)) throw new Fehler(400, 'zustaendig_person_id: Id einer eingebundenen Person oder null');
+      if (e.zustaendig_id != null) throw new Fehler(400, 'Entweder zustaendig_id oder zustaendig_person_id');
+      const n = personName(k, vid, e.zustaendig_person_id);
+      if (n === null) throw new Fehler(400, 'Zuständig kann nur eine im Vorhaben eingebundene Person sein');
+      neu.zustaendig_name = n; // bleibt als Name stehen, falls die Person später ausscheidet
+      s.zustaendig_id = null;
+    }
+    s.zustaendig_person = e.zustaendig_person_id as number | null;
+  }
   const frei = textFeld(e, 'zustaendig_name', 100);
-  if (frei !== undefined && (e.zustaendig_id === undefined || e.zustaendig_id === null)) {
+  if (frei !== undefined && (e.zustaendig_id === undefined || e.zustaendig_id === null) && (e.zustaendig_person_id === undefined || e.zustaendig_person_id === null)) {
     if (frei) {
       neu.zustaendig_name = frei;
       s.zustaendig_id = null;
+      s.zustaendig_person = null;
     } else delete neu.zustaendig_name;
+  }
+  // Abnahme: neuer Status oder neue Zuständigkeit beenden die Meldung „erledigt gemeldet“
+  if (alt?.gemeldet_at && ((e.status !== undefined && e.status !== alt.status) || s.zustaendig_person !== undefined || s.zustaendig_id !== undefined)) {
+    s.gemeldet_at = null;
+    delete neu.gemeldet_von;
   }
   if (e.status !== undefined) {
     if (!AUFGABE_STATUS.includes(e.status as VorhabenAufgabeStatus)) throw new Fehler(400, `status: ${AUFGABE_STATUS.join(', ')}`);
@@ -645,11 +960,44 @@ function aufgabeSpalten(k: VK, vid: number, e: Record<string, unknown>, alt: ARo
   return { s, neu };
 }
 
+/** Mitglieder und eingebundene Personen eines Vorhabens (für die Kurzschrift) */
+function beteiligte(k: VK, vid: number): VorhabenBeteiligter[] {
+  const mitglieder = k.db.prepare('SELECT user_id FROM vorhaben_mitglieder WHERE vorhaben_id = ? ORDER BY seit, user_id').all(vid) as unknown as { user_id: number }[];
+  return [
+    ...mitglieder.map((m) => ({ art: 'mitglied' as const, id: m.user_id, name: name(k, m.user_id) })),
+    ...personenZeilen(k, vid).map((p) => ({ art: 'person' as const, id: p.person_id, name: zuPerson(k, p).name })),
+  ];
+}
+
+/**
+ * Kurzschrift wie überall in der App („>Martina Lagebild bis fr !“): füllt titel, faellig, prio und die Zuständigkeit,
+ * soweit sie nicht ausdrücklich angegeben sind. Unbekannte Namen werden zum freien Namen.
+ */
+function mitKurzschrift(k: VK & Partial<Kontext>, vid: number, e: Record<string, unknown>): Record<string, unknown> {
+  if (e.kurzschrift === undefined || e.kurzschrift === null) return e;
+  if (typeof e.kurzschrift !== 'string' || !e.kurzschrift.trim()) throw new Fehler(400, 'kurzschrift: Text erwartet');
+  if (e.kurzschrift.length > 1000) throw new Fehler(400, 'kurzschrift: höchstens 1000 Zeichen');
+  const rollen = k.schluessel ? repo.rollen(k as Kontext) : STANDARD_ROLLEN;
+  const x = parseVorhabenKurzschrift(e.kurzschrift, beteiligte(k, vid), heuteIso(), rollen);
+  const aus: Record<string, unknown> = { ...e };
+  delete aus.kurzschrift;
+  if (aus.titel === undefined) aus.titel = x.titel;
+  if (aus.faellig === undefined && x.faellig) aus.faellig = x.faellig;
+  if (aus.prio === undefined && x.prio) aus.prio = x.prio;
+  const ausdruecklich = aus.zustaendig_id !== undefined || aus.zustaendig_person_id !== undefined || aus.zustaendig_name !== undefined;
+  if (!ausdruecklich) {
+    if (x.zustaendig?.art === 'mitglied') aus.zustaendig_id = x.zustaendig.id;
+    else if (x.zustaendig?.art === 'person') aus.zustaendig_person_id = x.zustaendig.id;
+    else if (x.zustaendig_frei) aus.zustaendig_name = x.zustaendig_frei;
+  }
+  return aus;
+}
+
 export function erstelleVorhabenAufgabe(k: VK, id: unknown, body: unknown): VorhabenAufgabe {
   const v = zeile(k, id);
   const n = (k.db.prepare('SELECT count(*) n FROM vorhaben_aufgaben WHERE vorhaben_id = ?').get(v.id) as { n: number }).n;
   if (n >= MAX_VORHABEN_AUFGABEN) throw new Fehler(400, `Höchstens ${MAX_VORHABEN_AUFGABEN} Aufgaben je Vorhaben`);
-  const { s, neu } = aufgabeSpalten(k, v.id, objekt(body), null, null);
+  const { s, neu } = aufgabeSpalten(k, v.id, mitKurzschrift(k, v.id, objekt(body)), null, null);
   return repo.transaktion(k.db, () => {
     const spalten = { ...s, vorhaben_id: v.id, erstellt_von: k.userId, inhalt: enc(k, 'vorhaben_aufgaben', v.id, neu) };
     const namen = Object.keys(spalten);
@@ -665,7 +1013,7 @@ export function aendereVorhabenAufgabe(k: VK, id: unknown, aid: unknown, body: u
   const v = zeile(k, id);
   const alt = aufgabeZeile(k, v.id, aid);
   const altInhalt = dec<AInhalt>(k, 'vorhaben_aufgaben', v.id, alt.inhalt);
-  const { s, neu } = aufgabeSpalten(k, v.id, objekt(body), alt, altInhalt);
+  const { s, neu } = aufgabeSpalten(k, v.id, mitKurzschrift(k, v.id, objekt(body)), alt, altInhalt);
   if (JSON.stringify(neu) !== JSON.stringify(altInhalt)) s.inhalt = enc(k, 'vorhaben_aufgaben', v.id, neu);
   if (!Object.keys(s).length) return zuAufgabe(k, alt);
   s.updated_at = jetzt();
@@ -859,6 +1207,7 @@ function vorKontoLoeschen(db: DB, hauptschluessel: Buffer, userId: number): void
   const mitglied = db.prepare('SELECT vorhaben_id AS id FROM vorhaben_mitglieder WHERE user_id = ?').all(userId) as unknown as { id: number }[];
   for (const { id } of mitglied) {
     zustaendigkeitLoesen(system, id, userId);
+    personenLoesen(system, id, userId);
     if (!eigene.some((x) => x.id === id)) protokolliere(system, id, 'system', `Konto von ${wer} gelöscht, kein Mitglied mehr`);
   }
   // Mitgliedschaften, erstellt_von und Autor im Verlauf erledigen die Fremdschlüssel (CASCADE / SET NULL)
@@ -957,6 +1306,10 @@ function zustaendigAus(k: VK, d: VorhabenDetail, wert: unknown): Record<string, 
   const treffer = d.mitglieder_liste.filter((m) => m.name.toLowerCase() === s);
   const teil = treffer.length ? treffer : d.mitglieder_liste.filter((m) => m.name.toLowerCase().includes(s));
   if (teil.length === 1) return { zustaendig_id: teil[0].user_id };
+  // eingebundene Personen ohne Konto
+  const pt = d.personen_liste.filter((p) => p.name.toLowerCase() === s);
+  const pteil = pt.length ? pt : d.personen_liste.filter((p) => p.name.toLowerCase().includes(s));
+  if (pteil.length === 1) return { zustaendig_person_id: pteil[0].person_id };
   return { zustaendig_id: null, zustaendig_name: wert.trim() };
 }
 
@@ -1000,7 +1353,10 @@ function kompaktAufgabe(a: VorhabenAufgabe, d?: VorhabenDetail) {
     titel: a.titel,
     ...(a.notiz ? { notiz: a.notiz.length > 300 ? a.notiz.slice(0, 300) + ' …' : a.notiz } : {}),
     status: a.status,
-    ...(a.zustaendig_name ? { zustaendig: a.zustaendig_name, ...(a.zustaendig_id == null ? { frei: true } : {}) } : {}),
+    ...(a.zustaendig_name
+      ? { zustaendig: a.zustaendig_name, ...(a.zustaendig_person_id != null ? { person_ohne_konto: true } : a.zustaendig_id == null ? { frei: true } : {}) }
+      : {}),
+    ...(a.gemeldet_at ? { erledigt_gemeldet: { am: a.gemeldet_at.slice(0, 10), von: a.gemeldet_von } } : {}),
     ...(a.faellig ? { faellig: a.faellig } : {}),
     ...(a.prio ? { prio: a.prio } : {}),
     ...(ms ? { meilenstein: ms.titel } : {}),
@@ -1011,6 +1367,7 @@ function kompaktDetail(d: VorhabenDetail) {
   return {
     ...kompaktKurz(d),
     mitglieder: d.mitglieder_liste.map((m) => m.name + (m.verantwortlich ? ' (verantwortlich)' : '')),
+    ...(d.personen_liste.length ? { eingebundene_personen: d.personen_liste.map((p) => `${p.name} (über ${p.eingebunden_von_name})`) } : {}),
     meilensteine: d.meilensteine.map((m) => ({ id: m.id, titel: m.titel, datum: m.datum, ...(m.erledigt_at ? { erreicht: true } : {}) })),
     aufgaben: d.aufgaben.map((a) => kompaktAufgabe(a, d)),
     verlauf: d.verlauf.slice(0, 30).map((l) => ({
@@ -1080,12 +1437,13 @@ function werkzeuge(h: McpHilfen): Werkzeug[] {
       name: 'vorhaben_aufgabe_anlegen',
       title: 'Gemeinsame Aufgabe im Vorhaben anlegen',
       description:
-        'Legt eine gemeinsame Aufgabe in einem Vorhaben an (sichtbar für alle Mitglieder). zustaendig: Name eines Mitglieds, "ich" oder ein frei eingetragener Name; meilenstein: Id oder Titel.',
+        'Legt eine gemeinsame Aufgabe in einem Vorhaben an (sichtbar für alle Mitglieder). Per kurzschrift wie überall in der App, z. B. ">Martina Lagebild liefern bis fr !" (>Name oder @Name = zuständig: Mitglied oder eingebundene Person, Datum, ! / !! Priorität), oder mit Feldern, die die Kurzschrift ergänzen bzw. überschreiben. zustaendig: Name eines Mitglieds oder einer eingebundenen Person, "ich" oder ein frei eingetragener Name; meilenstein: Id oder Titel.',
       recht: 'schreiben' as const,
       schreibend: true,
       inputSchema: h.obj(
         {
           vorhaben: VORHABEN_ARG,
+          kurzschrift: { type: 'string', description: 'z. B. ">Martina Lagebild liefern bis fr !"' },
           titel: { type: 'string' },
           notiz: { type: 'string' },
           zustaendig: { type: ['string', 'null'] },
@@ -1093,11 +1451,16 @@ function werkzeuge(h: McpHilfen): Werkzeug[] {
           prio: { type: 'integer', enum: [0, 1, 2] },
           meilenstein: { type: ['string', 'integer', 'null'] },
         },
-        ['vorhaben', 'titel'],
+        ['vorhaben'],
       ),
       aufruf: (args: Record<string, unknown>, c: { k: Kontext }) => {
         const d = holeVorhaben(c.k, findeVorhaben(c.k, args.vorhaben).id);
-        const e: Record<string, unknown> = { titel: h.text(args, 'titel', 500), notiz: h.text(args, 'notiz', 20000) ?? '' };
+        const kurz = h.text(args, 'kurzschrift', 1000);
+        const titel = h.text(args, 'titel', 500);
+        if (!kurz && !titel) throw new Fehler(400, 'kurzschrift oder titel angeben');
+        const e: Record<string, unknown> = { notiz: h.text(args, 'notiz', 20000) ?? '' };
+        if (kurz) e.kurzschrift = kurz;
+        if (titel) e.titel = titel;
         if (args.zustaendig !== undefined) Object.assign(e, zustaendigAus(c.k, d, args.zustaendig));
         const f = datumArg(args, 'faellig');
         if (f !== undefined) e.faellig = f;
@@ -1212,6 +1575,7 @@ export const modul: AlltagModul = {
       if (bis > plusTage(von, 400)) throw new Fehler(400, 'Zeitraum höchstens 400 Tage');
       return { json: vorhabenKalender(c.k, von, bis) };
     });
+    r.voll('GET', '/api/vorhaben/personen-auswahl', (c) => ({ json: personenAuswahl(c.k) }));
     r.voll('GET', '/api/vorhaben/:id', (c) => ({ json: holeVorhaben(c.k, num(c.params.id)) }));
     r.voll('PATCH', '/api/vorhaben/:id', async (c) => ({ json: aendereVorhaben(c.k, num(c.params.id), await c.body()) }));
     r.voll('DELETE', '/api/vorhaben/:id', (c) => {
@@ -1220,6 +1584,12 @@ export const modul: AlltagModul = {
     });
     r.voll('POST', '/api/vorhaben/:id/mitglieder', async (c) => ({ status: 201, json: fuegeMitgliedHinzu(c.k, num(c.params.id), await c.body()) }));
     r.voll('DELETE', '/api/vorhaben/:id/mitglieder/:uid', (c) => ({ json: entferneMitglied(c.k, num(c.params.id), num(c.params.uid)) }));
+    r.voll('POST', '/api/vorhaben/:id/personen', async (c) => ({ status: 201, json: fuegePersonHinzu(c.k, num(c.params.id), await c.body()) }));
+    r.voll('DELETE', '/api/vorhaben/:id/personen/:pid', (c) => ({ json: entfernePerson(c.k, num(c.params.id), num(c.params.pid)) }));
+    r.voll('POST', '/api/vorhaben/:id/aufgaben/:aid/abnehmen', (c) => ({ json: nimmVorhabenAufgabeAb(c.k, num(c.params.id), num(c.params.aid)) }));
+    r.voll('POST', '/api/vorhaben/:id/aufgaben/:aid/zurueckgeben', async (c) => ({
+      json: gibVorhabenAufgabeZurueck(c.k, num(c.params.id), num(c.params.aid), objekt((await c.body()) ?? {}).grund),
+    }));
     r.voll('POST', '/api/vorhaben/:id/uebergeben', async (c) => ({ json: uebergebe(c.k, num(c.params.id), await c.body()) }));
     r.voll('POST', '/api/vorhaben/:id/meilensteine', async (c) => ({ status: 201, json: erstelleMeilenstein(c.k, num(c.params.id), await c.body()) }));
     r.voll('PATCH', '/api/vorhaben/:id/meilensteine/:mid', async (c) => ({ json: aendereMeilenstein(c.k, num(c.params.id), num(c.params.mid), await c.body()) }));
@@ -1298,6 +1668,39 @@ export const modul: AlltagModul = {
       summary: 'Mitglied entfernen (Verantwortlicher) oder mit der eigenen Id austreten',
       description: 'Der Verantwortliche kann nicht austreten (409), erst übergeben. Aufgaben des Mitglieds behalten seinen Namen als freien Eintrag.',
       antwort: { 200: J('ok') },
+    },
+    'GET /api/vorhaben/personen-auswahl': {
+      tag,
+      summary: 'Eigene Personen, die sich in ein Vorhaben einbinden lassen',
+      description: 'Aktive Personen mit gültigem Personen-Schlüssel (Zugang für Tools, Funktion „Zugänge für Personen“). Leer, wenn die Funktion aus ist.',
+      antwort: { 200: J('Liste', { type: 'array', items: { type: 'object', properties: { id: { type: 'integer' }, name: { type: 'string' } } } }) },
+    },
+    'POST /api/vorhaben/{id}/personen': {
+      tag,
+      summary: 'Eigene Person ohne Konto einbinden (jedes Mitglied)',
+      description:
+        '`person_id` aus `GET /api/vorhaben/personen-auswahl`. Die Person ruft das Vorhaben mit ihrem Schlüssel über `/api/extern/vorhaben` bzw. MCP ab, meldet eigene Aufgaben als erledigt, kommentiert und legt Aufgaben an. Höchstens 20 je Vorhaben.',
+      body: { type: 'object', required: ['person_id'], properties: { person_id: { type: 'integer' } } },
+      antwort: { 201: J('Detail') },
+    },
+    'DELETE /api/vorhaben/{id}/personen/{pid}': {
+      tag,
+      summary: 'Eingebundene Person entfernen (wer sie eingebunden hat oder der Verantwortliche)',
+      description: 'Ihre Aufgaben behalten ihren Namen als freien Eintrag. Tritt das Mitglied aus, das sie eingebunden hat, scheidet sie mit aus.',
+      antwort: { 200: J('ok') },
+    },
+    'POST /api/vorhaben/{id}/aufgaben/{aid}/abnehmen': {
+      tag,
+      summary: 'Von einer eingebundenen Person als erledigt gemeldete Aufgabe abnehmen',
+      description: 'Die Aufgabe wird erledigt, im Verlauf steht „abgenommen“. 409, wenn sie nicht gemeldet ist.',
+      antwort: { 200: J('Aufgabe') },
+    },
+    'POST /api/vorhaben/{id}/aufgaben/{aid}/zurueckgeben': {
+      tag,
+      summary: 'Gemeldete Aufgabe zurückgeben statt abnehmen',
+      description: 'Entfernt die Meldung und schreibt den Grund in den Verlauf des Vorhabens; die Person sieht ihn über ihren Zugang.',
+      body: { type: 'object', properties: { grund: { type: 'string', maxLength: 2000 } } },
+      antwort: { 200: J('Aufgabe') },
     },
     'POST /api/vorhaben/{id}/uebergeben': {
       tag,
