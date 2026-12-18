@@ -31,6 +31,7 @@ import { FrageHost, Icon, QrCode, rollenCodes, Sheet } from './ui.tsx';
 import { ApiZugaenge } from './Zugaenge.tsx';
 import { EntscheidungenSeite } from './Entscheidungen.tsx';
 import { VorhabenSeite } from './Vorhaben.tsx';
+import { TeamSeite } from './Team.tsx';
 
 // ---------- Darstellung ----------
 
@@ -71,6 +72,7 @@ const NAV = [
   { pfad: '/entscheidungen', name: 'Entscheidungen', icon: 'entscheidung' },
   { pfad: '/zielkarten', name: 'Zielkarten', icon: 'ziel' },
   { pfad: '/wartet', name: 'Wartet auf', icon: 'warten' },
+  { pfad: '/team', name: 'Team', icon: 'team' },
   { pfad: '/rollen', name: 'Rollen', icon: 'rollen' },
   { pfad: '/personen', name: 'Personen', icon: 'personen' },
   { pfad: '/woche', name: 'Woche', icon: 'woche' },
@@ -124,6 +126,9 @@ export function App() {
       break;
     case 'wartet':
       inhalt = <WartetAuf />;
+      break;
+    case 'team':
+      inhalt = <TeamSeite />;
       break;
     case 'rollen':
       inhalt = <Rollen rolle={teile[1] === 'alle' || rollenCodes().includes(teile[1]) ? teile[1] : 'alle'} />;

@@ -22,7 +22,8 @@ export type FunktionKey =
   | 'zielkarten'
   | 'zielnachweis'
   | 'entscheidungen'
-  | 'vorhaben';
+  | 'vorhaben'
+  | 'team';
 
 export interface FunktionInfo {
   key: FunktionKey;
@@ -71,6 +72,7 @@ export const FUNKTIONEN: FunktionInfo[] = [
     hilfe: 'f-zielnachweis',
   },
   { key: 'entscheidungen', name: 'Entscheidungen', kurz: 'Entscheidungen mit Begründung, Beteiligten, Prüfdatum und Folgeaufgaben festhalten und wiederfinden.', hilfe: 'f-entscheidungen', pfad: '/entscheidungen' },
+  { key: 'team', name: 'Team-Übersicht', kurz: 'Je Person, was delegiert ist, wie lange es liegt und was überfällig ist; auch im Weekly.', hilfe: 'f-team', pfad: '/team' },
   { key: 'vorhaben', name: 'Vorhaben', kurz: 'Größere Themen mit Meilensteinen, Ampel und gemeinsamen Aufgaben, auch mit Kollegen in der App.', hilfe: 'f-vorhaben', pfad: '/vorhaben' },
 ];
 

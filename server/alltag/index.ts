@@ -15,8 +15,10 @@ import { modul as vorhaben } from './vorhaben.ts';
 import { modul as datenschutz } from './datenschutz.ts';
 import { modul as sicherheit } from './sicherheit.ts';
 import { modul as zielnachweis } from './zielnachweis.ts';
+import { modul as team } from './team.ts';
+import { modul as suche } from './suche.ts';
 
-export const ALLTAG: AlltagModul[] = [nachhaken, gespraeche, wochenplanung, personalakte, schnell, push, termine, zielkarten, entscheidungen, vorhaben, datenschutz, sicherheit, zielnachweis];
+export const ALLTAG: AlltagModul[] = [nachhaken, gespraeche, wochenplanung, personalakte, schnell, push, termine, zielkarten, entscheidungen, vorhaben, datenschutz, sicherheit, zielnachweis, team, suche];
 
 /** Vor dem Löschen eines Kontos: Hooks aller Module (z. B. Vorhaben übergeben). */
 export function alltagVorKontoLoeschen(db: DB, haupt: Buffer, userId: number): void {

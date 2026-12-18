@@ -40,6 +40,7 @@ import { kopiere } from "./Nachhaken.tsx";
 import "./gespraech.css";
 import { WennFunktion } from "./funktionen.tsx";
 import { GespraechVorhaben } from "./Vorhaben.tsx";
+import { GespraechTeam } from "./Team.tsx";
 import { ladeEntscheidungen } from "./Entscheidungen.tsx";
 
 // ---------- Namen ----------
@@ -539,6 +540,9 @@ function GespraechLauf({ id }: { id: number }) {
 
       <div className="gespraech-raster">
         <div className="gespraech-haupt">
+          <WennFunktion f="team">
+            <GespraechTeam personId={id} />
+          </WennFunktion>
           <WennFunktion f="vorhaben">
             <GespraechVorhaben personId={id} />
           </WennFunktion>
