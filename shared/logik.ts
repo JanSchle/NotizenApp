@@ -12,14 +12,60 @@ export function naechsterWerktag(basis = heute()): string {
   return d;
 }
 
-/** Sortierung: Priorität, dann Fälligkeit (ohne Datum zuletzt), dann Alter. */
+/**
+ * Datum, nach dem eine Aufgabe einsortiert wird: bei „wartet“ das Nachhak-Datum (sonst die Fälligkeit),
+ * sonst die Fälligkeit. Null, wenn keins gesetzt ist.
+ */
+export function datumVon(a: Pick<Aufgabe, 'status' | 'faellig' | 'nachhaken'>): string | null {
+  return (a.status === 'wartet' ? (a.nachhaken ?? a.faellig) : a.faellig) ?? null;
+}
+
+/**
+ * Standard-Sortierung aller Aufgabenlisten: nach Datum vom nächsten zum am weitesten entfernten
+ * (Überfälliges zuerst, ohne Datum zuletzt), bei gleichem Datum höhere Priorität zuerst, dann Alter.
+ */
 export function sortiere(liste: Aufgabe[]): Aufgabe[] {
+  return [...liste].sort((a, b) => (datumVon(a) ?? '9999').localeCompare(datumVon(b) ?? '9999') || b.prio - a.prio || a.id - b.id);
+}
+
+/** Wählbare Sortierungen für Aufgabenlisten (Standard: Datum). */
+export type Sortierung = 'datum' | 'prio' | 'titel' | 'person' | 'geaendert' | 'neu';
+
+export const SORTIERUNGEN: { wert: Sortierung; label: string }[] = [
+  { wert: 'datum', label: 'Datum' },
+  { wert: 'prio', label: 'Priorität' },
+  { wert: 'person', label: 'Person' },
+  { wert: 'titel', label: 'Titel A–Z' },
+  { wert: 'geaendert', label: 'Zuletzt geändert' },
+  { wert: 'neu', label: 'Neu angelegt' },
+];
+
+/**
+ * Aufgaben nach der gewählten Sortierung; bei Gleichstand immer nach Datum (wie `sortiere`).
+ * `personName` liefert den Namen zur Person-Id (Hauptperson bzw. bei „wartet“ die Person, auf die gewartet wird).
+ */
+export function sortiereNach(liste: Aufgabe[], s: Sortierung, personName: (id: number) => string = () => ''): Aufgabe[] {
+  const datum = (a: Aufgabe, b: Aufgabe) => (datumVon(a) ?? '9999').localeCompare(datumVon(b) ?? '9999') || b.prio - a.prio || a.id - b.id;
+  const person = (a: Aufgabe) => {
+    const id = a.status === 'wartet' ? (a.wartet_auf_id ?? a.person_id) : a.person_id;
+    return id != null ? personName(id) : '';
+  };
+  const ohneLeer = (x: string, y: string) => (x === '' ? 1 : 0) - (y === '' ? 1 : 0) || x.localeCompare(y, 'de');
   return [...liste].sort((a, b) => {
-    if (a.prio !== b.prio) return b.prio - a.prio;
-    const fa = a.faellig ?? '9999';
-    const fb = b.faellig ?? '9999';
-    if (fa !== fb) return fa < fb ? -1 : 1;
-    return a.id - b.id;
+    switch (s) {
+      case 'prio':
+        return b.prio - a.prio || datum(a, b);
+      case 'titel':
+        return a.titel.localeCompare(b.titel, 'de') || datum(a, b);
+      case 'person':
+        return ohneLeer(person(a), person(b)) || datum(a, b);
+      case 'geaendert':
+        return (b.updated_at ?? '').localeCompare(a.updated_at ?? '') || datum(a, b);
+      case 'neu':
+        return (b.created_at ?? '').localeCompare(a.created_at ?? '') || b.id - a.id;
+      default:
+        return datum(a, b);
+    }
   });
 }
 

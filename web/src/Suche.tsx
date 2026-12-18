@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Aufgabe, Rolle } from '../../shared/types.ts';
 import { alleAufgaben, melde, useZustand } from './store.ts';
 import { Liste } from './Aufgaben.tsx';
-import { personenVon } from './logik.ts';
+import { personenVon, sortiereNach } from './logik.ts';
+import { SortierWahl, useSortierung } from './Sortierung.tsx';
 import { Abschnitt, Icon, Leer, rolleKurz, rollenCodes, rolleStil } from './ui.tsx';
 
 type StatusFilter = 'aktiv' | 'erledigt' | 'alle';
@@ -17,6 +18,7 @@ export function Suche() {
   const { aufgaben: geladen, personen, vertraulichZeigen } = useZustand();
   const [alle, setAlle] = useState<Aufgabe[] | null>(null);
   const [text, setText] = useState('');
+  const [sort, setSort] = useSortierung('suche');
   const [status, setStatus] = useState<StatusFilter>('alle');
   const [rolle, setRolle] = useState<Rolle | null>(null);
   const [nurVertraulich, setNurVertraulich] = useState(false);
@@ -51,11 +53,19 @@ export function Suche() {
       // Personen: alle an der Aufgabe (personen), dazu die delegierte Person
       const heu = normal(`${inhalt} ${personenVon(a).map(name).join(' ')} ${name(a.wartet_auf_id)}`);
       return q.split(/\s+/).every((wort) => heu.includes(wort));
-    })
-    .sort((a, b) => (b.updated_at ?? '').localeCompare(a.updated_at ?? ''));
-
-  const aktiv = treffer.filter((a) => a.status === 'offen' || a.status === 'wartet');
+    });
+  // Offenes nach der gewählten Sortierung (Standard Datum: nächstes zuerst);
+  // Erledigtes bei „Datum“ nach Erledigung, zuletzt erledigt zuerst
+  const aktiv = sortiereNach(
+    treffer.filter((a) => a.status === 'offen' || a.status === 'wartet'),
+    sort,
+    (id) => name(id),
+  );
   const abgeschlossen = treffer.filter((a) => a.status === 'erledigt' || a.status === 'verworfen');
+  const abgeschlossenSortiert =
+    sort === 'datum'
+      ? [...abgeschlossen].sort((a, b) => (b.erledigt_at ?? '').localeCompare(a.erledigt_at ?? '') || b.id - a.id)
+      : sortiereNach(abgeschlossen, sort, (id) => name(id));
   const verborgen = q && !vertraulichZeigen && quelle.some((a) => a.vertraulich);
 
   return (
@@ -65,6 +75,7 @@ export function Suche() {
           <h1>Suche</h1>
           <p className="leise">Alle Aufgaben, auch erledigte und verworfene</p>
         </div>
+        <SortierWahl wert={sort} onWahl={setSort} />
       </header>
 
       <div className="suchfeld">
@@ -103,7 +114,7 @@ export function Suche() {
       )}
       {abgeschlossen.length > 0 && (
         <Abschnitt titel="Erledigt und verworfen" anzahl={abgeschlossen.length} hinweis="Antippen und „Wieder öffnen“, falls etwas versehentlich abgehakt wurde.">
-          <Liste aufgaben={abgeschlossen} />
+          <Liste aufgaben={abgeschlossenSortiert} />
         </Abschnitt>
       )}
     </div>

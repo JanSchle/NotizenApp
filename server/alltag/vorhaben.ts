@@ -328,7 +328,14 @@ export function listeVorhaben(k: VK & Partial<Kontext>, f: ListenFilter = {}, ta
   }
   return rows
     .map((r) => kurz(k, r, tag))
-    .sort((a, b) => STATUS_REIHE[a.status] - STATUS_REIHE[b.status] || AMPEL_REIHE[a.ampel] - AMPEL_REIHE[b.ampel] || a.name.localeCompare(b.name, 'de'));
+    // aktive zuerst, dann nach dem nächsten Datum (offener Meilenstein, sonst Ende des Zeitraums), ohne Datum zuletzt
+    .sort(
+      (a, b) =>
+        STATUS_REIHE[a.status] - STATUS_REIHE[b.status] ||
+        (a.naechster_meilenstein?.datum ?? a.bis ?? '9999').localeCompare(b.naechster_meilenstein?.datum ?? b.bis ?? '9999') ||
+        AMPEL_REIHE[a.ampel] - AMPEL_REIHE[b.ampel] ||
+        a.name.localeCompare(b.name, 'de'),
+    );
 }
 
 export function holeVorhaben(k: VK, id: unknown, tag = heuteIso()): VorhabenDetail {

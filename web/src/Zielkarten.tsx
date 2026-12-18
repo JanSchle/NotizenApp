@@ -1382,7 +1382,7 @@ function NachweisListe({
   ausfuehren: Ausfuehren;
 }) {
   const [formOffen, setFormOffen] = useState(false);
-  const liste = [...nachweise].sort((a, b) => a.datum.localeCompare(b.datum) || a.id - b.id);
+  const liste = [...nachweise].sort((a, b) => b.datum.localeCompare(a.datum) || b.id - a.id); // neueste zuerst
   const offen = liste.filter((n) => n.bestaetigt === null).length;
 
   const ablehnen = async (n: Nachweis) => {

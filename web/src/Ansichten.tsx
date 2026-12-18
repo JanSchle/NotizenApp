@@ -12,7 +12,12 @@ import { useState } from 'react';
 import type { Aufgabe, Rolle } from '../../shared/types.ts';
 import { heute, kalenderwoche, plusWerktage } from '../../shared/dates.ts';
 import { aendere, neuerEintrag, useZustand } from './store.ts';
-import { blockierteNachHinten, heuteAnsicht, istAktiv, sortiere, sortiereNachhaken } from './logik.ts';
+import { blockierteNachHinten, heuteAnsicht, istAktiv, sortiereNach, sortiereNachhaken } from './logik.ts';
+import { SortierWahl, useSortierung } from './Sortierung.tsx';
+import type { Person } from '../../shared/types.ts';
+
+/** Name zur Person-Id für die Sortierung „Person“. */
+const personName = (personen: Person[]) => (id: number) => personen.find((p) => p.id === id)?.name ?? '';
 import { Liste } from './Aufgaben.tsx';
 import { Abschnitt, Icon, Leer, RollenBadge, rolleName, rollenCodes } from './ui.tsx';
 import { navigiere } from './navigation.ts';
@@ -21,8 +26,9 @@ import { NeuZugewiesen } from './Zuweisung.tsx';
 const WT = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
 
 export function Heute({ onTagesabschluss }: { onTagesabschluss: () => void }) {
-  const { aufgaben } = useZustand();
+  const { aufgaben, personen } = useZustand();
   const t = heute();
+  const [sortWeitere, setSortWeitere] = useSortierung('heute-weitere');
   // Blockierte Aufgaben (Voraussetzung noch offen) jeweils ans Ende ihres Abschnitts
   const roh = heuteAnsicht(aufgaben, t);
   const h = {
@@ -30,7 +36,7 @@ export function Heute({ onTagesabschluss }: { onTagesabschluss: () => void }) {
     fokus: blockierteNachHinten(roh.fokus, aufgaben),
     ueberfaellig: blockierteNachHinten(roh.ueberfaellig, aufgaben),
     heuteFaellig: blockierteNachHinten(roh.heuteFaellig, aufgaben),
-    weitere: blockierteNachHinten(roh.weitere, aufgaben),
+    weitere: blockierteNachHinten(sortiereNach(roh.weitere, sortWeitere, personName(personen)), aufgaben),
   };
   const [alleZeigen, setAlleZeigen] = useState(false);
   const abends = new Date().getHours() >= 16;
@@ -95,6 +101,11 @@ export function Heute({ onTagesabschluss }: { onTagesabschluss: () => void }) {
           <Leer>Keine weiteren.</Leer>
         ) : (
           <>
+            {h.weitere.length > 1 && (
+              <div className="liste-werkzeuge">
+                <SortierWahl wert={sortWeitere} onWahl={setSortWeitere} nur={['datum', 'prio', 'person', 'titel', 'neu']} />
+              </div>
+            )}
             <Liste aufgaben={alleZeigen ? h.weitere : h.weitere.slice(0, 5)} />
             {h.weitere.length > 5 && (
               <button className="knopf text" onClick={() => setAlleZeigen(!alleZeigen)}>
@@ -133,11 +144,16 @@ export function WartetAuf() {
   const { aufgaben, personen } = useZustand();
   const wartend = aufgaben.filter((a) => a.status === 'wartet');
   const t = heute();
+  // Datum: Personen nach ihrem nächsten Nachhak-Termin; Person: alphabetisch. Innerhalb immer nach Nachhak-Datum.
+  const [sort, setSort] = useSortierung('wartet', 'datum');
   const gruppen = new Map<number, Aufgabe[]>();
   for (const a of sortiereNachhaken(wartend)) {
     const k = a.wartet_auf_id ?? 0;
     gruppen.set(k, [...(gruppen.get(k) ?? []), a]);
   }
+  const nameVon = (pid: number) => personen.find((x) => x.id === pid)?.name ?? '';
+  const reihe = [...gruppen.entries()];
+  if (sort === 'person') reihe.sort((x, y) => (x[0] ? 0 : 1) - (y[0] ? 0 : 1) || nameVon(x[0]).localeCompare(nameVon(y[0]), 'de'));
   const faellig = wartend.filter((a) => a.nachhaken && a.nachhaken <= t).length;
 
   return (
@@ -149,9 +165,10 @@ export function WartetAuf() {
             {wartend.length} delegiert{faellig ? `, ${faellig} zum Nachhaken fällig` : ''}
           </p>
         </div>
+        {gruppen.size > 1 && <SortierWahl wert={sort} onWahl={setSort} nur={['datum', 'person']} />}
       </header>
       {wartend.length === 0 && <Leer>Nichts delegiert. Mit <code>&gt;Name</code> in der Schnellerfassung delegierst du eine Aufgabe.</Leer>}
-      {[...gruppen.entries()].map(([pid, liste]) => {
+      {reihe.map(([pid, liste]) => {
         const p = personen.find((x) => x.id === pid);
         return (
           <Abschnitt key={pid} titel={p ? `${p.name}${p.bereich ? ` · ${p.bereich}` : ''}` : 'Unbekannt'} anzahl={liste.length}>
@@ -170,12 +187,13 @@ export function WartetAuf() {
 
 /** Rollen-Ansicht; rolle = 'alle' zeigt alle Rollen zusammen (mit Rollen-Abzeichen je Aufgabe). */
 export function Rollen({ rolle }: { rolle: Rolle | 'alle' }) {
-  const { aufgaben } = useZustand();
+  const { aufgaben, personen } = useZustand();
+  const [sort, setSort] = useSortierung('rollen');
   const alle = rolle === 'alle';
   const passt = (a: { rolle: Rolle }) => alle || a.rolle === rolle;
   const aktiv = aufgaben.filter(istAktiv);
-  const eigene = sortiere(aktiv.filter((a) => passt(a) && a.status === 'offen'));
-  const delegiert = sortiereNachhaken(aktiv.filter((a) => passt(a) && a.status === 'wartet'));
+  const eigene = sortiereNach(aktiv.filter((a) => passt(a) && a.status === 'offen'), sort, personName(personen));
+  const delegiert = sortiereNach(aktiv.filter((a) => passt(a) && a.status === 'wartet'), sort, personName(personen));
   const erledigt = aufgaben
     .filter((a) => passt(a) && a.status === 'erledigt')
     .sort((a, b) => (b.erledigt_at ?? '').localeCompare(a.erledigt_at ?? ''))
@@ -197,6 +215,7 @@ export function Rollen({ rolle }: { rolle: Rolle | 'alle' }) {
       </div>
       <header className="ansicht-kopf">
         <h1>{alle ? 'Alle Rollen' : rolleName(rolle)}</h1>
+        <SortierWahl wert={sort} onWahl={setSort} />
       </header>
       <Abschnitt titel="Bei mir" anzahl={eigene.length}>
         {eigene.length ? <Liste aufgaben={eigene} zeigeRolle={alle} /> : <Leer>Nichts offen.</Leer>}

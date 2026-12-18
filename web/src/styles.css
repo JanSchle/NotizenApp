@@ -2682,3 +2682,27 @@ textarea.prompt-text {
   margin-top: 6px;
   flex: none;
 }
+
+/* ---------- Sortier-Auswahl ---------- */
+
+.sortier-wahl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.sortier-wahl select {
+  font: inherit;
+  color: var(--text);
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  border-radius: 7px;
+  padding: 4px 8px;
+}
+.liste-werkzeuge {
+  display: flex;
+  justify-content: flex-end;
+  margin: -4px 0 8px;
+}

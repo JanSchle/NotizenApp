@@ -11,6 +11,7 @@ import type { McpHilfen } from '../mcp.ts';
 import type { Aufgabe, Person } from '../../shared/types.ts';
 import { istRunde } from '../../shared/types.ts';
 import { erkenneDatum, heute, isoTag } from '../../shared/dates.ts';
+import { sortiere } from '../../shared/logik.ts';
 import { mappeGruppen, mappeText, protokollText, pruefeProtokoll, type Gespraech, type Protokoll } from '../../shared/nachhaken.ts';
 import { entschluessele, verschluessele } from '../crypto.ts';
 import * as repo from '../repo.ts';
@@ -121,7 +122,7 @@ export function agenda(k: Kontext, personId: number): Agenda {
   const person = alle.find((p) => p.id === personId) ?? repo.holePerson(k, personId);
   const mitglieder = (person.mitglieder ?? []).map((id) => alle.find((p) => p.id === id)).filter((p): p is Person => !!p);
   const aktiv = repo.listeAufgaben(k, { status: 'aktiv' });
-  const sortiert = (l: Aufgabe[]) => l.sort((a, b) => b.prio - a.prio || (a.faellig ?? '9999').localeCompare(b.faellig ?? '9999') || a.id - b.id);
+  const sortiert = (l: Aufgabe[]) => sortiere(l);
   const themen = sortiert(aktiv.filter((a) => a.art === 'thema' && a.personen.includes(personId)));
   const gesehen = new Set(themen.map((a) => a.id));
   const mitgliederThemen = mitglieder

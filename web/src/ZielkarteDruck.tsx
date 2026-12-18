@@ -67,8 +67,9 @@ function DruckInhalt({ d }: { d: ZielkarteDetail }) {
   const nrVon = (zielId: number | null) => (zielId === null ? '' : String(ziele.find((z) => z.id === zielId)?.nr ?? ''));
   const jahr = k.zeitraum_von.slice(0, 4);
   const leer = Array.from({ length: Math.max(0, MAX_ZIELE - ziele.length) }, (_, i) => ziele.length + i + 1);
-  const nachweise = [...d.nachweise].sort((a, b) => a.datum.localeCompare(b.datum) || a.id - b.id);
-  const verlauf = [...d.verlauf].sort((a, b) => a.datum.localeCompare(b.datum) || a.id - b.id);
+  // wie in der App: neueste zuerst
+  const nachweise = [...d.nachweise].sort((a, b) => b.datum.localeCompare(a.datum) || b.id - a.id);
+  const verlauf = [...d.verlauf].sort((a, b) => b.datum.localeCompare(a.datum) || b.id - a.id);
 
   return (
     <>

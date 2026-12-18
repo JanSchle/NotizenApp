@@ -376,7 +376,7 @@ const N_SELECT = 'SELECT n.id, n.ziel_id, n.herkunft, n.bestaetigt, n.inhalt, z.
 function nachweiseVon(k: Kontext, karteId: number): Nachweis[] {
   return (k.db.prepare(`${N_SELECT} WHERE z.zielkarte_id = ?`).all(karteId) as unknown as NachweisZeile[])
     .map((r) => zuNachweis(k, r))
-    .sort((a, b) => a.datum.localeCompare(b.datum) || a.id - b.id);
+    .sort((a, b) => b.datum.localeCompare(a.datum) || b.id - a.id);
 }
 
 function nachweisMitKarte(k: Kontext, id: number): { nachweis: Nachweis; karte: KarteZeile } {

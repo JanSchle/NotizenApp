@@ -6,6 +6,7 @@ import type { Aufgabe, Person, RollenDef, Status } from './types.ts';
 import { filtere, FLUSS_SPALTEN, flussSpalte, gruppiere, PRIO_LABEL, pruefeFilter, type AufgabenFilter, type Gruppe, type GruppierNach } from './filter.ts';
 import { isoTag, kalenderwoche, plusTage, tageZwischen, wochenStart } from './dates.ts';
 import { blockiertDurch } from './struktur.ts';
+import { datumVon } from './logik.ts';
 
 export const MAX_DASHBOARDS = 20;
 export const MAX_BAUSTEINE = 24;
@@ -330,7 +331,7 @@ export type Ergebnis =
 
 /** Sortiert für Listen-Bausteine. */
 export function sortiereListe<T extends Aufgabe>(liste: T[], sortierung: ListenSortierung = 'faellig'): T[] {
-  const f = (a: Aufgabe) => a.faellig ?? '9999';
+  const f = (a: Aufgabe) => datumVon(a) ?? '9999';
   return [...liste].sort((a, b) => {
     switch (sortierung) {
       case 'prio':
