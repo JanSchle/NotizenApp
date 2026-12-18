@@ -57,6 +57,7 @@ import { Fehler, type Kontext } from './repo.ts';
 import { agendaMarkdown, exportCsv, exportJson, exportMarkdown } from './export.ts';
 import { legeTokenAn, listeTokens, pruefeToken, Ratenbegrenzung, widerrufeToken, type Recht, type TokenZugang } from './tokens.ts';
 import { MCP_PFAD, mcpVerarbeite } from './mcp.ts';
+import { externVerteiler, istExternPfad } from './extern.ts';
 import { ALLTAG, alltagVorKontoLoeschen } from './alltag/index.ts';
 import { listeTermine } from './alltag/termine.ts';
 import { openapiDokument, type RoutenInfo } from './openapi.ts';
@@ -205,6 +206,8 @@ export function erstelleApp(opt: AppOptionen) {
     if (v) sende(db, haupt, { an, ...v }).catch((err) => console.error('Sicherheitshinweis nicht gesendet:', (err as Error).message));
   });
   const rate = new Ratenbegrenzung();
+  // Zugänge für Personen: /api/extern und MCP_PFAD/extern, nur mit Personen-Schlüssel (server/extern.ts)
+  const extern = externVerteiler({ db, haupt, bremse });
   const routen: {
     methode: string;
     pfad: string;
@@ -1029,6 +1032,12 @@ export function erstelleApp(opt: AppOptionen) {
 
     if (url.pathname === '/healthz') {
       res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok');
+      return;
+    }
+
+    // vor allen übrigen Routen: dort gilt nur der Personen-Schlüssel, nie Sitzung oder API-Token
+    if (istExternPfad(url.pathname)) {
+      await extern(req, res, url, clientIp(req), (max) => leseBody(req, max));
       return;
     }
 

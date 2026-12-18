@@ -59,13 +59,22 @@ The sender is your display name (under **Konto** (Account)). If you address some
 - **Formal:** For Max Beispiel, **Person bearbeiten** (edit person) has the form of address set to „Sie“. The text reads „Hallo Max Beispiel, … Geben Sie mir bitte kurz Bescheid …“.
 - **The third time:** The history says „Nachgehakt (3. Mal)“. By now at the latest, the item belongs in the next one-on-one or on the agenda.
 
+## Usual follow-up period per person
+
+Some people deliver in two days, others need a week. Under **Personen → Person → Zahnrad → Übliche Nachhakfrist (Werktage)** (People → person → gear icon → usual follow-up period in working days) you set per person after how many working days you usually follow up (1 to 60). Empty means the app default of 3 working days.
+
+The period applies wherever you delegate without your own date: shorthand `>Name`, delegating in the task detail, Kanban („Wartet auf“, waiting for), multi-select, triage, weekly planning, assigning to a colleague in the app, REST and MCP. The quick button on waiting tasks is labelled accordingly, e.g. **+5 WT**, and the suggestion in bulk follow-up also uses the person's period. Public holidays are not taken into account.
+
+Example: Max Muster has 5 working days. `>Max Angebot nachfassen` (follow up on the offer) on a Friday gives a follow-up on the following Friday; `>Martina Muster …` without her own period gives the Wednesday after.
+
 ## Shorthand
 
-Delegate as usual with `>Name`, for example `>Martina Lagebild SOC bis fr` (SOC situation report by Friday). The follow-up date is then set to 3 working days. There is no separate shorthand for following up; that is done with the buttons.
+Delegate as usual with `>Name`, for example `>Martina Lagebild SOC bis fr` (SOC situation report by Friday). With a date, that date is the follow-up date; without one, the person's usual period applies (default 3 working days). `>Max Bericht bis jf` follows up at the next Jour fixe with Max (see [notebook symbols](../notebook-symbols.md)). There is no separate shorthand for following up; that is done with the buttons.
 
 ## Settings
 
-- Turn it on and off under **Einstellungen → Funktionen → Sammel-Nachhaken** (Settings → Features → bulk follow-up). When it is off, the buttons on „Heute“ and in the person detail disappear. The **+3 WT** (+3 working days) button on individual tasks stays.
+- Turn it on and off under **Einstellungen → Funktionen → Sammel-Nachhaken** (Settings → Features → bulk follow-up). When it is off, the buttons on „Heute“ and in the person detail disappear. The **+3 WT** (+3 working days, or the person's period) button on individual tasks stays.
+- You set the usual follow-up period per person under **Personen → Person → Zahnrad**.
 - You set the form of address (du or Sie) per person under **Personen → Person → Zahnrad** (People → person → gear icon).
 - The sender is your display name under **Konto**.
 
@@ -73,10 +82,12 @@ Delegate as usual with `>Name`, for example `>Martina Lagebild SOC bis fr` (SOC 
 
 - REST:
   - `GET /api/nachhaken/{personId}/text` returns the text and the items. With `?vertrauliche=1` confidential tasks are included in the text, with `?faellig=1` only follow-ups due today.
-  - `POST /api/nachhaken/{personId}` with `{"aufgaben": [IDs], "naechstes": "YYYY-MM-DD"}` records "followed up". Without `aufgaben` it applies to all items waiting for the person, without `naechstes` to +3 working days.
+  - `POST /api/nachhaken/{personId}` with `{"aufgaben": [IDs], "naechstes": "YYYY-MM-DD"}` records "followed up". Without `aufgaben` it applies to all items waiting for the person, without `naechstes` the person's usual period applies (default +3 working days).
+  - The period itself: `nachhak_tage` (1–60 or `null`) in `POST /api/personen` and `PATCH /api/personen/{id}`, returned by `GET /api/personen`. Delegating via `PATCH /api/aufgaben/{id}` with `wartet_auf_id` and without `nachhaken` sets the follow-up date after this period if there is none yet.
 - MCP:
   - `nachhaken_text` (read): with `person` for one person, without `person` for everyone with a follow-up due today.
   - `nachgehakt` (writes): records "followed up" and asks you first.
+  - `personen` shows `nachhak_tage` per person, `person_anlegen` and `person_aendern` set it (`null` = default). `aufgabe_anlegen`, `aufgabe_aendern` and `aufgabe_zuweisen` use it when delegating without a date.
 - Example for Claude: "Write me the follow-up texts for today" and then "Record a follow-up for Martina, next one on Friday."
 
 ## Privacy

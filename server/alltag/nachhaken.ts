@@ -4,7 +4,8 @@
 
 import type { AlltagModul } from './basis.ts';
 import type { Aufgabe, Person } from '../../shared/types.ts';
-import { heute, plusWerktage } from '../../shared/dates.ts';
+import { heute } from '../../shared/dates.ts';
+import { nachhakDatum } from '../../shared/nachhakfrist.ts';
 import { nachgehaktEintrag, nachhakText, wartetAufPerson } from '../../shared/nachhaken.ts';
 import * as repo from '../repo.ts';
 import { Fehler, type Kontext } from '../repo.ts';
@@ -65,8 +66,8 @@ export interface Vermerkt {
  * Verlaufseintrag „Nachgehakt (n. Mal)“. Ohne `ids` alle Aufgaben, die auf die Person warten.
  */
 export function vermerkeNachgehakt(k: Kontext, personId: number, ids?: number[], naechstes?: string | null): Vermerkt {
-  repo.holePerson(k, personId);
-  const datum = naechstes || plusWerktage(heute(), 3);
+  const person = repo.holePerson(k, personId);
+  const datum = naechstes || nachhakDatum(person, heute());
   if (!DATUM.test(datum)) throw new Fehler(400, 'naechstes: Datum als YYYY-MM-DD');
   let ziel: Aufgabe[];
   let uebersprungen = 0;
@@ -169,12 +170,12 @@ export const modul: AlltagModul = {
       tag: 'Alltag',
       summary: 'Als nachgehakt vermerken (ID der Person)',
       description:
-        'Setzt je Aufgabe `nachgehakt_at`, erhöht `nachgehakt_n`, setzt das nächste Nachhak-Datum und schreibt „Nachgehakt (n. Mal)“ in den Verlauf. Ohne `aufgaben` alle, die auf die Person warten (ohne Recht „vertraulich“ ohne die vertraulichen; ausdrücklich genannte vertrauliche ergeben 403). Ohne `naechstes` in 3 Werktagen.',
+        'Setzt je Aufgabe `nachgehakt_at`, erhöht `nachgehakt_n`, setzt das nächste Nachhak-Datum und schreibt „Nachgehakt (n. Mal)“ in den Verlauf. Ohne `aufgaben` alle, die auf die Person warten (ohne Recht „vertraulich“ ohne die vertraulichen; ausdrücklich genannte vertrauliche ergeben 403). Ohne `naechstes` nach der üblichen Frist der Person (`nachhak_tage`, Standard 3 Werktage).',
       body: {
         type: 'object',
         properties: {
           aufgaben: { type: 'array', items: { type: 'integer' }, maxItems: 200, description: 'IDs; jede muss auf die Person warten' },
-          naechstes: { type: ['string', 'null'], format: 'date', description: 'nächstes Nachhak-Datum, Standard +3 Werktage' },
+          naechstes: { type: ['string', 'null'], format: 'date', description: 'nächstes Nachhak-Datum, Standard: übliche Frist der Person (sonst +3 Werktage)' },
         },
       },
       antwort: {
@@ -239,14 +240,14 @@ export const modul: AlltagModul = {
       name: 'nachgehakt',
       title: 'Als nachgehakt vermerken',
       description:
-        'Vermerkt, dass bei einer Person nachgehakt wurde: je Aufgabe Zähler + 1, Zeitpunkt, nächstes Nachhak-Datum (Standard +3 Werktage) und Verlaufseintrag „Nachgehakt (n. Mal)“. Ohne aufgaben alle, die auf die Person warten (vertrauliche nur mit Recht „vertraulich“).',
+        'Vermerkt, dass bei einer Person nachgehakt wurde: je Aufgabe Zähler + 1, Zeitpunkt, nächstes Nachhak-Datum (Standard: übliche Frist der Person, sonst +3 Werktage) und Verlaufseintrag „Nachgehakt (n. Mal)“. Ohne aufgaben alle, die auf die Person warten (vertrauliche nur mit Recht „vertraulich“).',
       recht: 'schreiben',
       schreibend: true,
       inputSchema: h.obj(
         {
           person: h.S.person,
           aufgaben: { type: 'array', items: { type: 'integer' }, maxItems: 200, description: 'IDs der Aufgaben; Standard alle, die auf die Person warten' },
-          naechstes: { ...h.S.datum, description: 'nächstes Nachhak-Datum (YYYY-MM-DD oder Kurzform), Standard +3 Werktage' },
+          naechstes: { ...h.S.datum, description: 'nächstes Nachhak-Datum (YYYY-MM-DD oder Kurzform), Standard: übliche Frist der Person (sonst +3 Werktage)' },
         },
         ['person'],
       ),

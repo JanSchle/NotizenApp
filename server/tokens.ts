@@ -123,9 +123,11 @@ export function widerrufeToken(db: DB, userId: number, id: number): ApiToken {
   return zuToken(db.prepare('SELECT * FROM api_tokens WHERE id = ?').get(id) as unknown as TokenRow);
 }
 
-/** Widerruft alle Tokens eines Benutzers (Passwortwechsel, Deaktivierung). */
+/** Widerruft alle Tokens eines Benutzers (Passwortwechsel, Deaktivierung), auch die Schlüssel seiner Personen. */
 export function widerrufeAlleTokens(db: DB, userId: number): void {
   db.prepare('UPDATE api_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL').run(new Date().toISOString(), userId);
+  // Zugänge für Personen (server/alltag/personenzugang.ts)
+  db.prepare('UPDATE person_zugaenge SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL').run(new Date().toISOString(), userId);
 }
 
 /** Prüft ein Token; liefert null bei unbekannt, widerrufen, abgelaufen oder deaktiviertem Benutzer. */

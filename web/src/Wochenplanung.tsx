@@ -8,6 +8,7 @@ import type { Aufgabe, Person } from '../../shared/types.ts';
 import { istRunde } from '../../shared/types.ts';
 import { ausIso, datumText, heute, plusTage, plusWerktage, wochenStart } from '../../shared/dates.ts';
 import { naechsterWochentag } from '../../shared/wiederholung.ts';
+import { nachhakDatum } from '../../shared/nachhakfrist.ts';
 import {
   MAX_ZIEL_FOKUS,
   PLANUNG_KEY,
@@ -150,7 +151,7 @@ function UeberfaelligAktionen({ a, freitag, zaehle }: { a: Aufgabe; freitag: str
         disabled={laeuft}
         onChange={(e) => {
           const id = Number(e.target.value);
-          if (id) los(() => aendere(a.id, { wartet_auf_id: id, status: 'wartet', nachhaken: plusWerktage(t, 3) }), 'delegiert');
+          if (id) los(() => aendere(a.id, { wartet_auf_id: id, status: 'wartet', nachhaken: nachhakDatum(waehlbar.find((p) => p.id === id), t) }), 'delegiert');
         }}
       >
         <option value="">Delegieren an …</option>

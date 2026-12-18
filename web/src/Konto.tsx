@@ -42,6 +42,8 @@ export const EREIGNIS_TEXT: Record<string, string> = {
   einstellungen_geaendert: 'Einstellungen geändert',
   token_angelegt: 'API-Zugang angelegt',
   token_widerrufen: 'API-Zugang widerrufen',
+  personenzugang_angelegt: 'Zugang für eine Person angelegt',
+  personenzugang_widerrufen: 'Zugang für eine Person widerrufen',
   sicherung_eingespielt: 'Sicherung eingespielt (alle Daten ersetzt)',
   erinnerungen_geaendert: 'E-Mail-Erinnerungen geändert',
   zusammenarbeit_geaendert: 'Zusammenarbeit geändert (Zuweisungen von Kollegen)',

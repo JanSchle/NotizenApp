@@ -17,6 +17,8 @@ import { entschluessele, verschluessele } from '../crypto.ts';
 import * as repo from '../repo.ts';
 import { Fehler, type Kontext } from '../repo.ts';
 import { entscheidungenAusProtokoll } from './entscheidungen.ts';
+import { absender } from './nachhaken.ts';
+import { alleZusagenText, zusagenJeTeilnehmer } from '../../shared/zusagen.ts';
 
 const FELD = 'gespraeche.protokoll';
 const enc = (k: Kontext, wert: string) => verschluessele(k.schluessel, wert, `${FELD}:${k.userId}`);
@@ -340,6 +342,52 @@ export const modul: AlltagModul = {
             ende: g.ende,
             ...(g.protokoll ? { protokoll: g.protokoll, text: protokollText(g.protokoll, g.beginn, g.ende) } : {}),
           })),
+        };
+      },
+    },
+    {
+      name: 'zusagen_text',
+      title: 'Zusagen je Teilnehmer',
+      description:
+        'Nach einem Gespräch je Teilnehmer (Person bzw. jedes Mitglied einer Runde) ein kopierfertiger Text mit genau ihren Punkten: im Gespräch an sie delegierte Aufgaben mit Termin, vertagte Themen fürs nächste Gespräch, Entscheidungen und (Standard) ihre übrigen offenen delegierten Aufgaben mit Überfälligem. Anrede du/Sie aus der Person. Ohne gespraech das letzte Gespräch der Person. Braucht das Recht „vertraulich“ (Protokolle).',
+      recht: 'lesen',
+      schreibend: false,
+      inputSchema: h.obj({
+        gespraech: { type: 'integer', description: 'ID des Gesprächs (aus gespraeche)' },
+        person: { ...h.S.person, description: 'Person oder Runde: deren letztes Gespräch' },
+        offene: { type: 'boolean', description: 'übrige offene delegierte Aufgaben mitnehmen, Standard true' },
+        vertrauliche: { type: 'boolean', description: 'Titel vertraulicher Aufgaben zeigen, Standard false („Vertraulicher Punkt“)' },
+      }),
+      aufruf: (args, c) => {
+        const p = h.personen(c.k);
+        const gid = h.zahl(args, 'gespraech');
+        let g: Gespraech | undefined;
+        if (gid !== undefined) g = holeGespraech(c.k, gid);
+        else if (args.person !== undefined) g = listeGespraeche(c.k, p.muss(args.person, 'person').id, 1).gespraeche[0];
+        else throw new Fehler(400, 'gespraech oder person angeben');
+        if (!g) throw new Fehler(404, 'Noch kein Gespräch mit dieser Person');
+        if (!g.protokoll) throw new Fehler(403, KEIN_ZUGRIFF);
+        if (g.person_id === null) throw new Fehler(400, 'Gespräch ohne Person');
+        const personen = repo.listePersonen(c.k);
+        const person = personen.find((x) => x.id === g.person_id) ?? repo.holePerson(c.k, g.person_id);
+        // aktive Aufgaben und alles, was seit dem Gespräch angelegt oder geändert wurde (neu Delegiertes mit Termin)
+        const aufgaben = new Map<number, Aufgabe>();
+        for (const a of [...repo.listeAufgaben(c.k, { status: 'aktiv' }), ...repo.listeAufgaben(c.k, { status: 'alle', seit: g.beginn })]) aufgaben.set(a.id, a);
+        const zusagen = zusagenJeTeilnehmer({
+          protokoll: g.protokoll,
+          person,
+          personen,
+          aufgaben: [...aufgaben.values()],
+          beginn: g.beginn,
+          absender: absender(c.k),
+          heute: heute(),
+          offeneMitnehmen: h.bool(args, 'offene') ?? true,
+          vertraulichZeigen: (h.bool(args, 'vertrauliche') ?? false) && !c.k.verdecken,
+        });
+        return {
+          gespraech: { id: g.id, person: person.name, datum: isoTag(new Date(g.beginn)) },
+          zusagen: zusagen.map((z) => ({ person: z.person.name, neu: z.neu, themen: z.themen, entscheidungen: z.entscheidungen, offen: z.offen, text: z.text })),
+          alle: alleZusagenText(zusagen),
         };
       },
     },

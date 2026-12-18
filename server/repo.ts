@@ -7,6 +7,7 @@ import type { Aufgabe, AufgabeEingabe, Beziehung, Eintrag, Person, RollenDef, St
 import { BEZIEHUNGEN, MAPPEN, MAX_ABHAENGIGKEITEN, MAX_MITGLIEDER, MAX_PERSONEN_JE_AUFGABE, MAX_ROLLEN, STANDARD_ROLLEN } from '../shared/types.ts';
 import { naechstesDatum, pruefeWiederholung, wiederholungText, type Wiederholung } from '../shared/wiederholung.ts';
 import { isoTag } from '../shared/dates.ts';
+import { nachhakDatum, pruefeNachhakTage } from '../shared/nachhakfrist.ts';
 import { abgeschlossen, blockiertDurch, pruefeAbhaengigkeiten, pruefeParent } from '../shared/struktur.ts';
 import { entschluessele, verschluessele } from './crypto.ts';
 // Zuweisungen an Kollegen: der Abgleich hängt an den Änderungen hier, damit er für Oberfläche, REST und MCP gleich greift.
@@ -61,6 +62,7 @@ interface PersonRow {
   b_zuweisbar: number | null;
   mitglieder: string | null;
   anrede: 'du' | 'sie';
+  nachhak_tage: number | null;
 }
 
 function leseMitglieder(roh: string | null): number[] {
@@ -82,11 +84,12 @@ const zuPerson = (k: Kontext, r: PersonRow): Person => ({
   benutzer_id: r.benutzer_id ?? null,
   mitglieder: leseMitglieder(r.mitglieder),
   anrede: r.anrede ?? 'du',
+  nachhak_tage: r.nachhak_tage ?? null,
   ...(r.benutzer_id != null ? { benutzer_name: r.b_name ?? null, zuweisbar: r.b_zuweisbar === 1 } : {}),
 });
 
 // Verknüpfter App-Benutzer: nur Anzeigename und ob er gerade Zuweisungen empfängt, nichts weiter aus dem fremden Konto
-const P_SPALTEN = `p.id, p.name, p.kuerzel, p.bereich, p.beziehung, p.aktiv, p.benutzer_id, p.mitglieder, p.anrede,
+const P_SPALTEN = `p.id, p.name, p.kuerzel, p.bereich, p.beziehung, p.aktiv, p.benutzer_id, p.mitglieder, p.anrede, p.nachhak_tage,
   CASE WHEN u.id IS NULL THEN NULL WHEN u.anzeigename != '' THEN u.anzeigename ELSE u.benutzername END AS b_name,
   CASE WHEN u.id IS NULL THEN NULL WHEN u.empfangen = 1 AND u.aktiv = 1 AND u.password_hash != '' THEN 1 ELSE 0 END AS b_zuweisbar`;
 const P_VON = 'persons p LEFT JOIN users u ON u.id = p.benutzer_id';
@@ -115,6 +118,16 @@ function pruefePerson(p: Partial<Person>, neu: boolean): void {
     if (p[f] !== undefined && (typeof p[f] !== 'string' || p[f]!.length > 100)) throw new Fehler(400, `Ungültiges Feld ${f}`);
   }
   if (p.anrede !== undefined && p.anrede !== 'du' && p.anrede !== 'sie') throw new Fehler(400, 'anrede: du oder sie');
+  if (p.nachhak_tage !== undefined) nachhakTageSpalte(p.nachhak_tage);
+}
+
+/** Übliche Nachhakfrist (Werktage 1–60) oder null für den Standard; 400 bei ungültigem Wert. */
+function nachhakTageSpalte(v: unknown): number | null {
+  try {
+    return pruefeNachhakTage(v);
+  } catch (err) {
+    throw new Fehler(400, (err as Error).message);
+  }
 }
 
 /** Mitglieder einer Runde: nur eigene Personen, keine Runden in Runden, nicht sich selbst. JSON oder null. */
@@ -143,7 +156,7 @@ export function erstellePerson(k: Kontext, p: Partial<Person>): Person {
   const benutzer = p.benutzer_id !== undefined ? zuweisung.pruefeVerknuepfung(k, p.benutzer_id, null) : null;
   const r = k.db
     .prepare(
-      'INSERT INTO persons(user_id, name, kuerzel, bereich, beziehung, benutzer_id, mitglieder, anrede) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
+      'INSERT INTO persons(user_id, name, kuerzel, bereich, beziehung, benutzer_id, mitglieder, anrede, nachhak_tage) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
     )
     .get(
       k.userId,
@@ -154,6 +167,7 @@ export function erstellePerson(k: Kontext, p: Partial<Person>): Person {
       benutzer,
       p.mitglieder !== undefined ? mitgliederSpalte(k, p.mitglieder, null) : null,
       p.anrede ?? 'du',
+      p.nachhak_tage !== undefined ? nachhakTageSpalte(p.nachhak_tage) : null,
     ) as { id: number };
   return holePerson(k, r.id);
 }
@@ -201,6 +215,10 @@ export function aenderePerson(k: Kontext, id: number, p: Partial<Person>): Perso
   if (p.anrede !== undefined) {
     felder.push('anrede = ?');
     werte.push(p.anrede);
+  }
+  if (p.nachhak_tage !== undefined) {
+    felder.push('nachhak_tage = ?');
+    werte.push(nachhakTageSpalte(p.nachhak_tage));
   }
   if (felder.length) k.db.prepare(`UPDATE persons SET ${felder.join(', ')} WHERE id = ? AND user_id = ?`).run(...werte, id, k.userId);
   return holePerson(k, id);
@@ -566,6 +584,18 @@ function meldeFreigaben(k: Kontext, a: Aufgabe): void {
   }
 }
 
+/**
+ * Neu delegiert (auch per REST ohne Nachhak-Datum) und noch kein Nachhak-Datum: übliche Frist der Person
+ * (shared/nachhakfrist.ts). Ein ausdrückliches nachhaken (auch null) bleibt unangetastet.
+ */
+function nachhakVorgabe(k: Kontext, alt: Aufgabe | null, s: Record<string, string | number | null>, e: AufgabeEingabe): void {
+  if (e.nachhaken !== undefined || alt?.nachhaken) return;
+  const an = s.wartet_auf_id;
+  if (typeof an !== 'number' || an === (alt?.wartet_auf_id ?? null)) return;
+  if ((s.status ?? alt?.status ?? 'offen') !== 'wartet') return;
+  s.nachhaken = nachhakDatum(holePerson(k, an), isoTag(new Date()));
+}
+
 /** Hält Status und Delegation stimmig. */
 function abgleichen(alt: Aufgabe | null, s: Record<string, string | number | null>): void {
   const wartetAuf = s.wartet_auf_id !== undefined ? s.wartet_auf_id : (alt?.wartet_auf_id ?? null);
@@ -611,6 +641,7 @@ export function erstelleAufgabe(k: Kontext, e: AufgabeEingabe & { client_id?: st
   if (e.client_id) s.client_id = e.client_id;
   abgleichen(null, s);
   if (s.wartet_auf_id && s.status === undefined) s.status = 'wartet';
+  nachhakVorgabe(k, null, s, e);
   s.user_id = k.userId;
   // Zuweisen an einen Kollegen in der App: vorab prüfen (Verknüpfung, Einwilligung, Grenzen), damit nichts halb entsteht
   const zuweisen =
@@ -654,6 +685,7 @@ export function aendereAufgabe(k: Kontext, id: number, e: AufgabeEingabe): Aufga
   const l = linksAus(k, e, s, id, alt, () => (knotenCache ??= strukturKnoten(k)));
   if (k.zugang) delete s.quelle; // über API-Token ändert sich die Herkunft einer Aufgabe nicht
   abgleichen(alt, s);
+  nachhakVorgabe(k, alt, s, e);
   s.updated_at = jetzt();
   // Zuweisen an einen Kollegen in der App: vorab prüfen; false, wenn die Aufgabe schon bei ihm liegt
   const zuweisen =

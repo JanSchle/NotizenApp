@@ -18,6 +18,10 @@
 
 In der Zeile gilt die Kurzschrift der Vorderseite: Rolle als erstes Zeichen, `>Name`, `+Name`, `@Name`, `!`/`!!`, `*`, `#wort`, Termine wie `bis fr`, `15.1.`, `+3`, `kw3`.
 
+**Bis zum nächsten Termin:** `bis jf` (auch `bis 1:1`, `bis termin`, „bis zum nächsten JF“) heißt fällig am nächsten Regeltermin mit der Person der Zeile, z. B. `>Max Bericht bis jf`; `bis weekly` bzw. `bis Teamrunde` am nächsten Termin dieser Runde. Gezählt wird ab dem Tag nach dem Datum (der Termin am selben Tag zählt nicht), ausgefallene und verschobene Wochen werden berücksichtigt. Nur mit „bis“: ein „Weekly vorbereiten“ bleibt ein Titel. Gibt es keinen passenden Regeltermin, bleibt die Fälligkeit leer und die Vorschau bzw. der Scan sagt warum; es wird nicht geraten. Bei `bis termin` zählt auch eine Runde, in der die Person Mitglied ist.
+
+**Nachhaken beim Delegieren:** Ohne Datum gilt die übliche Nachhakfrist der Person (bei der Person einstellbar, 1–60 Werktage), sonst der Standard von 3 Werktagen. Mit `bis jf` ist der nächste Jour fixe der Nachhak-Termin.
+
 ## 2. Freie Gewohnheiten (ältere Seiten)
 
 Legende: **sicher** = auf mehreren Seiten eindeutig · **Vermutung** = plausibel.

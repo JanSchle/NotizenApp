@@ -1,0 +1,192 @@
+/* Sichten: große Karte, Knöpfe im Raster (Handy zweispaltig), Tasten nur am Desktop, Hinweis auf Heute */
+
+.sichten {
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+.sichten-fortschritt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sichten-balken {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--blau-20);
+  overflow: hidden;
+}
+.sichten-balken > div {
+  height: 100%;
+  background: var(--akzent);
+  transition: width 0.2s ease;
+}
+
+.sichten-karte {
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  border-radius: calc(var(--radius) + 4px);
+  box-shadow: var(--schatten);
+  padding: 20px 22px 14px;
+  margin-bottom: 16px;
+}
+.sichten-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.sichten-titel {
+  font-size: 1.45rem;
+  line-height: 1.25;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.sichten-notiz {
+  white-space: pre-wrap;
+  margin: 0 0 10px;
+  max-height: 12em;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.sichten-personen {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+.sichten-herkunft {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.sichten-details {
+  margin-top: 6px;
+}
+
+.sichten-knoepfe {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.sichten-knopf {
+  min-height: 56px;
+  justify-content: space-between;
+  white-space: normal;
+  text-align: left;
+  padding: 8px 12px;
+}
+.sichten-knopf-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.sichten-knopf-text small {
+  font-weight: 400;
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+
+.sichten-taste {
+  font: 600 0.72rem/1 var(--schrift);
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 2px 5px;
+  opacity: 0.55;
+  margin-left: 6px;
+}
+
+.sichten-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.sichten-ende {
+  text-align: center;
+  padding: 24px 0;
+}
+.sichten-ende .knopf-gruppe {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.sichten-summe {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 18px;
+  display: grid;
+  gap: 4px;
+}
+
+.sichten-datum {
+  display: grid;
+  gap: 12px;
+}
+.sichten-datum label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+.sichten-datum p {
+  margin: 0;
+  min-height: 1.3em;
+}
+
+.sichten-rollen {
+  display: grid;
+  gap: 8px;
+}
+.sichten-rollen .sichten-knopf {
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.sichten-person {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* Hinweis auf der Startseite */
+.sichten-hinweis {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin: 0 0 14px;
+  border-radius: var(--radius);
+  background: var(--flaeche-2);
+  border: 1px solid var(--linie);
+}
+.sichten-hinweis > span {
+  flex: 1;
+}
+
+/* Handy: zwei Spalten mit großen Flächen für den Daumen, direkt unter der Karte */
+@media (max-width: 600px) {
+  .sichten-knoepfe {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sichten-knopf {
+    min-height: 52px;
+  }
+  .sichten-karte {
+    padding: 16px 16px 10px;
+  }
+  .sichten-titel {
+    font-size: 1.25rem;
+  }
+}
+
+/* Tastenkürzel nur am Desktop */
+@media (max-width: 600px), (pointer: coarse) {
+  .sichten-taste {
+    display: none;
+  }
+}

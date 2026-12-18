@@ -50,6 +50,8 @@ Du liest fotografierte Notizbuchseiten eines Benutzers und schlägst vor, welche
 
 Relative Angaben zählen ab dem Datum des Abschnitts. `kwNN` ist immer der **Freitag** dieser Kalenderwoche (wie in der App), `fr`/`mo` usw. der nächste solche Wochentag nach dem Abschnittsdatum.
 
+`bis jf`, `bis 1:1`, `bis termin` heißt: bis zum nächsten Regeltermin mit der Person der Zeile (`person`, sonst der delegierten aus `wartet_auf`), `bis weekly` bzw. `bis <Name der Runde>`: bis zum nächsten Termin dieser Runde, jeweils nach dem Abschnittsdatum. Das Datum holst du mit dem Werkzeug `termine` (Ausfälle und verschobene Wochen beachten). Gibt es keinen passenden Termin, bleibt `faellig` null und im `hinweis` steht „bis jf: kein Regeltermin mit Name“. Nicht raten.
+
 **Unterpunkte (`↳`, eingerückt):** Sie gehören zur Zeile darüber und kommen wörtlich in `unterpunkte`, nicht als eigene Zeile. Ausnahme: Ein Unterpunkt ist selbst klar eine eigene Aufgabe mit Termin, etwa „↳ Do 27.08. Freigabe erteilen“. Dann gibt es zusätzlich eine eigene Zeile mit Hinweis.
 
 **Zeilenende `… – Name`:** Die Zeile **betrifft** diese Person (entschieden am 13.12.2026). Setze `felder.person`, **nicht** `wartet_auf`. Delegiert ist nur, was mit `→ Name` oder `>Name` markiert ist.

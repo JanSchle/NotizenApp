@@ -97,6 +97,8 @@ export type Ereignis =
   | 'einstellungen_geaendert'
   | 'token_angelegt'
   | 'token_widerrufen'
+  | 'personenzugang_angelegt'
+  | 'personenzugang_widerrufen'
   | 'sicherung_eingespielt'
   | 'erinnerungen_geaendert'
   | 'zusammenarbeit_geaendert'

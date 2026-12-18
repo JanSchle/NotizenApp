@@ -4,8 +4,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Aufgabe, AufgabeEingabe } from '../../shared/types.ts';
 import { findePerson } from '../../shared/parse.ts';
-import { plusWerktage } from '../../shared/dates.ts';
+import { heute } from '../../shared/dates.ts';
+import { nachhakDatum } from '../../shared/nachhakfrist.ts';
+import { aehnlichText, findeAehnliche } from '../../shared/dubletten.ts';
 import { pruefeParent } from '../../shared/struktur.ts';
+import { useFunktion } from './funktionen.tsx';
 import { aendere, api, erstelle, erstellePerson, laden, melde, neuerEintrag, useZustand, zustand } from './store.ts';
 import { navigiere } from './navigation.ts';
 import { Abschnitt, Icon, Leer, RollenBadge, rolleKurz, rollenCodes } from './ui.tsx';
@@ -387,6 +390,16 @@ export function ScanPruefen({ id, onFertig }: { id: number; onFertig?: () => voi
   }, [id]);
 
   const offeneAufgaben = useMemo(() => z.aufgaben.filter((a) => a.status === 'offen' || a.status === 'wartet'), [z.aufgaben]);
+  const dublettenAn = useFunktion('dubletten');
+  /** Hinweis auf Doppeltes für eine neue Zeile: ähnliche bestehende Aufgaben (offen, wartet, kürzlich erledigt). */
+  const aehnlicheZu = (w: Wahl) =>
+    dublettenAn
+      ? findeAehnliche(
+          { titel: w.titel, personen: [findePerson(w.person, z.personen)?.id ?? null, findePerson(w.wartetAuf, z.personen)?.id ?? null] },
+          z.aufgaben,
+          { heute: heute(), max: 1 },
+        )
+      : [];
   const aufgabe = (aid: number | null) => (aid ? z.aufgaben.find((a) => a.id === aid) : undefined);
   const aendereWahl = (i: number, teil: Partial<Wahl>) => setWahl(wahl.map((w, j) => (j === i ? { ...w, ...teil } : w)));
 
@@ -461,7 +474,7 @@ export function ScanPruefen({ id, onFertig }: { id: number; onFertig?: () => voi
             person_id: pid,
             personen: pid != null ? [pid] : [],
             wartet_auf_id: wartetId,
-            nachhaken: wartetId ? w.faellig || plusWerktage(kopf?.datum ?? new Date().toISOString().slice(0, 10), 3) : null,
+            nachhaken: wartetId ? w.faellig || nachhakDatum(zustand().personen.find((p) => p.id === wartetId), kopf?.datum ?? heute()) : null,
             tags: zl.felder.tags,
             notiz: mitUnter ? '' : zl.unterpunkte.join('\n'),
             termin: kopf?.termin ?? '',
@@ -546,6 +559,16 @@ export function ScanPruefen({ id, onFertig }: { id: number; onFertig?: () => voi
                   </select>
                 </div>
               )}
+              {w.aktion === 'neu' &&
+                aehnlicheZu(w).map((x) => (
+                  <p key={x.aufgabe.id} className="hinweis scan-aehnlich">
+                    <b>Ähnlich:</b>{' '}
+                    {aehnlichText(x, { heute: heute(), zeigeVertraulich: z.vertraulichZeigen, personName: (pid) => z.personen.find((p) => p.id === pid)?.name })}{' '}
+                    <button className="knopf klein" onClick={() => aendereWahl(i, { aktion: 'nachtrag', aufgabeId: x.aufgabe.id })} title="Statt einer neuen Aufgabe als Nachtrag in den Verlauf der bestehenden">
+                      Als Nachtrag zuordnen
+                    </button>
+                  </p>
+                ))}
               {(w.aktion === 'neu' || (w.aktion === 'erledigt' && !w.aufgabeId)) && (
                 <>
                   <div className="feld">

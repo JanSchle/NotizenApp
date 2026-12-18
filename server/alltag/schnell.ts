@@ -7,8 +7,10 @@
 
 import type { IncomingMessage } from 'node:http';
 import type { AufgabeEingabe, Person } from '../../shared/types.ts';
-import { heute, plusWerktage } from '../../shared/dates.ts';
+import { heute } from '../../shared/dates.ts';
 import { findePerson, parseErfassung, personenDerErfassung, type PersonRef } from '../../shared/parse.ts';
+import { nachhakDatum } from '../../shared/nachhakfrist.ts';
+import { listeTermine } from './termine.ts';
 import { einstellung, erstelleAufgabe, erstellePerson, Fehler, listePersonen, rollen, type Kontext } from '../repo.ts';
 import { funktionAn } from '../funktionen.ts';
 import type { AlltagModul } from './basis.ts';
@@ -74,8 +76,8 @@ function kuerze(s: string, max: number): string {
 
 const deDatum = (iso: string) => `${Number(iso.slice(8, 10))}.${Number(iso.slice(5, 7))}.`;
 
-/** Personen-Auflösung wie bei der Erfassung: bekannte finden, unbekannte Namen anlegen. */
-function personenLoeser(k: Kontext) {
+/** Personen-Auflösung wie bei der Erfassung: bekannte finden, unbekannte Namen anlegen (auch für mehrzeilig.ts). */
+export function personenLoeser(k: Kontext) {
   const liste: Person[] = listePersonen(k);
   const neu: string[] = [];
   const lege = (roh: string): number => {
@@ -119,7 +121,7 @@ export function schnellErfassen(k: Kontext, eingabe: { text: unknown; rolle?: un
     .trim();
 
   const p = personenLoeser(k);
-  const x = parseErfassung(kopf, p.liste, tag, rollenDefs);
+  const x = parseErfassung(kopf, p.liste, tag, rollenDefs, { termine: listeTermine(k) });
   // Diktat endet oft mit einem Punkt: der gehört nicht in den Titel
   const vollerTitel = (x.titel || kopf).trim().replace(/(?<!\.)\.$/, '');
   const titel = kuerze(vollerTitel, TITEL_MAX);
@@ -142,7 +144,7 @@ export function schnellErfassen(k: Kontext, eingabe: { text: unknown; rolle?: un
     art: x.themen.length ? 'thema' : 'aufgabe',
     prio: x.prio,
     faellig: x.faellig,
-    nachhaken: wartetAuf ? (x.nachhaken ?? plusWerktage(tag, 3)) : x.nachhaken,
+    nachhaken: wartetAuf ? (x.nachhaken ?? nachhakDatum(p.liste.find((y) => y.id === wartetAuf), tag)) : x.nachhaken,
     wartet_auf_id: wartetAuf,
     personen,
     tags: x.tags,
@@ -157,6 +159,8 @@ export function schnellErfassen(k: Kontext, eingabe: { text: unknown; rolle?: un
     x.themen.length && personen[0] ? `Thema für ${p.name(personen[0])}` : '',
     !wartetAuf && x.faellig ? `fällig ${x.faellig === tag ? 'heute' : `am ${deDatum(x.faellig)}`}` : '',
     wartetAuf && a.nachhaken ? `nachhaken am ${deDatum(a.nachhaken)}` : '',
+    // „bis jf“ ohne passenden Regeltermin: nicht still raten, sondern sagen
+    x.terminFrist?.hinweis ? `ohne Fälligkeit, weil: ${x.terminFrist.hinweis.replace(/; Fälligkeit bleibt leer$/, '')}` : '',
   ].filter(Boolean);
   const antwort = `Notiert: ${titel}${zusatz.length ? `, ${zusatz.join(', ')}` : ''}.`;
   return { ok: true, id: a.id, titel: a.titel, rolle: a.rolle, antwort, ...(p.neu.length ? { neue_personen: p.neu } : {}) };

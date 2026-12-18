@@ -7,7 +7,8 @@ import { useMemo, useRef, useState } from 'react';
 import type { Aufgabe, AufgabeEingabe, Person } from '../../shared/types.ts';
 import type { AufgabenFilter, FlussSpalte } from '../../shared/filter.ts';
 import { ERLEDIGT_TAGE } from '../../shared/filter.ts';
-import { heute, plusWerktage } from '../../shared/dates.ts';
+import { heute } from '../../shared/dates.ts';
+import { nachhakDatum } from '../../shared/nachhakfrist.ts';
 import { aendere, melde, setzePersonen, useZustand, zustand } from './store.ts';
 import { personenVon } from './logik.ts';
 import { FokusStern, Zeile, erledigen } from './Aufgaben.tsx';
@@ -262,11 +263,11 @@ function VerschiebenMenue({ spalten, von, onWahl }: { spalten: Spalte[]; von: st
   );
 }
 
-/** Person (Suche über Name und Kürzel) und Nachhaken-Datum, Vorschlag +3 Werktage. */
+/** Person (Suche über Name und Kürzel) und Nachhaken-Datum, Vorschlag: übliche Frist der Person (Standard +3 Werktage). */
 function DelegierenFormular({ a, onFertig }: { a: Aufgabe; onFertig: (d: Delegation | null) => void }) {
   const { personen } = useZustand();
   const [person, setPerson] = useState<Person | null>(null);
-  const [nachhaken, setNachhaken] = useState(plusWerktage(heute(), 3));
+  const [nachhaken, setNachhaken] = useState(nachhakDatum(null, heute()));
   const betroffen = personenVon(a);
 
   const finde = (q: string): Treffer[] => {
@@ -281,7 +282,10 @@ function DelegierenFormular({ a, onFertig }: { a: Aufgabe; onFertig: (d: Delegat
     passt.sort((x, y) => rang(x) - rang(y) || x.name.localeCompare(y.name, 'de'));
     return passt.map((p) => ({
       key: p.id,
-      wahl: () => setPerson(p),
+      wahl: () => {
+        setPerson(p);
+        setNachhaken(nachhakDatum(p, heute()));
+      },
       inhalt: (
         <>
           <Icon name="person" gross={16} />

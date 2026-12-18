@@ -1,0 +1,185 @@
+/* Team-Übersicht: Kacheln, Karten je Person, Liegezeit-Balken, Block im Gesprächsmodus */
+
+:root {
+  --team-alt1: #a8ccd9;
+  --team-alt2: #68a2b9;
+  --team-alt3: #ffb81c;
+  --team-alt4: #c0392b;
+}
+[data-theme='dunkel'] {
+  --team-alt1: #3d6676;
+  --team-alt2: #68a2b9;
+  --team-alt3: #f3c552;
+  --team-alt4: #f08a80;
+}
+
+.team-kacheln {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 600px) {
+  .team-kacheln {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.team-karten {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+@media (max-width: 420px) {
+  .team-karten {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.team-karte {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+}
+.team-karte-rot {
+  border-left-color: var(--vh-rot);
+}
+.team-karte-gelb {
+  border-left-color: var(--vh-gelb);
+}
+.team-karte-gruen {
+  border-left-color: var(--vh-gruen);
+}
+/* Aufgabenliste in der Karte: volle Breite, ohne eigenen Rahmen nach außen */
+.team-karte .liste {
+  margin: 0 -6px;
+}
+
+.team-kopf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.team-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.team-name .chip {
+  margin-left: 6px;
+}
+.team-gruende {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+
+.team-zahlen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+.team-zahl {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.team-zahl b {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--link);
+  line-height: 1.2;
+}
+.team-zahl span {
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+.team-zahl-warn b {
+  color: var(--vh-rot);
+}
+
+.team-balken {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--blau-20);
+  gap: 1px;
+}
+.team-balken > span {
+  flex-basis: 0;
+  min-width: 4px;
+}
+.team-balken-bis7 {
+  background: var(--team-alt1);
+}
+.team-balken-bis14 {
+  background: var(--team-alt2);
+}
+.team-balken-bis30 {
+  background: var(--team-alt3);
+}
+.team-balken-ueber30 {
+  background: var(--team-alt4);
+}
+
+.team-knoepfe {
+  margin: 0;
+}
+.team-legende {
+  font-size: 0.82rem;
+}
+
+/* ---------- Gesprächsmodus ---------- */
+.team-tabelle {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.team-tabelle th,
+.team-tabelle td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--linie);
+  text-align: right;
+  white-space: nowrap;
+}
+.team-tabelle th:first-child {
+  text-align: left;
+  white-space: normal;
+}
+.team-tabelle thead th {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.team-tabelle tbody th {
+  font-weight: 400;
+}
+.team-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.team-link:hover {
+  color: var(--link);
+}
+.team-warn {
+  color: var(--vh-rot);
+  font-weight: 600;
+}
+.team-einzeiler {
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+  color: var(--text-2);
+}

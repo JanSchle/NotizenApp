@@ -357,7 +357,7 @@ const GRUND_DOKU: Record<string, Doku> = {
     tag: 'Aufgaben',
     summary: 'Aufgabe ändern (nur angegebene Felder)',
     description:
-      'Delegation und Status bleiben stimmig: `wartet_auf_id` setzt den Status auf `wartet`, `null` holt die Aufgabe zurück. `personen` und `haengt_von` ersetzen die Liste; nur `person_id` ersetzt die Hauptperson, weitere Personen bleiben. Fremde Ids, Zyklen und zu tiefe Verschachtelung ergeben 400. Wird eine Aufgabe erledigt oder verworfen, bekommen dadurch frei gewordene Aufgaben den Verlaufseintrag „Voraussetzung erledigt“. Änderungen per API-Token werden im Verlauf protokolliert.\n\nZuweisen: `{ "wartet_auf_id": <Person>, "zuweisen": true }` legt die Aufgabe zusätzlich in der App des mit der Person verknüpften Kollegen zum Annehmen bereit (409, wenn die Person nicht verknüpft ist oder der Kollege keine Zuweisungen empfängt; 429 über 50 Zuweisungen pro Stunde oder 200 offene beim Kollegen). Delegation aufheben, an jemand anderen delegieren, Verwerfen oder Löschen zieht die Zuweisung zurück. Titel, Notiz und Fälligkeit kommen beim Kollegen an.',
+      'Delegation und Status bleiben stimmig: `wartet_auf_id` setzt den Status auf `wartet`, `null` holt die Aufgabe zurück. Ohne `nachhaken` und ohne bisheriges Nachhak-Datum gilt beim Delegieren die übliche Frist der Person (`nachhak_tage`, Standard 3 Werktage). `personen` und `haengt_von` ersetzen die Liste; nur `person_id` ersetzt die Hauptperson, weitere Personen bleiben. Fremde Ids, Zyklen und zu tiefe Verschachtelung ergeben 400. Wird eine Aufgabe erledigt oder verworfen, bekommen dadurch frei gewordene Aufgaben den Verlaufseintrag „Voraussetzung erledigt“. Änderungen per API-Token werden im Verlauf protokolliert.\n\nZuweisen: `{ "wartet_auf_id": <Person>, "zuweisen": true }` legt die Aufgabe zusätzlich in der App des mit der Person verknüpften Kollegen zum Annehmen bereit (409, wenn die Person nicht verknüpft ist oder der Kollege keine Zuweisungen empfängt; 429 über 50 Zuweisungen pro Stunde oder 200 offene beim Kollegen). Delegation aufheben, an jemand anderen delegieren, Verwerfen oder Löschen zieht die Zuweisung zurück. Titel, Notiz und Fälligkeit kommen beim Kollegen an.',
     body: ref('AufgabeEingabe'),
     antwort: { 200: ok(ref('Aufgabe')) },
   },
@@ -600,6 +600,7 @@ const SCHEMAS: Record<string, Schema> = {
       benutzer_id: { type: ['integer', 'null'], description: 'verknüpfter App-Benutzer (Kollege mit eigenem Konto)' },
       benutzer_name: { type: ['string', 'null'], description: 'Anzeigename des verknüpften App-Benutzers' },
       zuweisbar: { type: 'boolean', description: 'der verknüpfte App-Benutzer empfängt zurzeit Zuweisungen' },
+      nachhak_tage: { type: ['integer', 'null'], description: 'übliche Nachhakfrist in Werktagen (1–60); null = Standard der App (3 Werktage)' },
     },
   },
   PersonEingabe: {
@@ -613,6 +614,12 @@ const SCHEMAS: Record<string, Schema> = {
       benutzer_id: {
         type: ['integer', 'null'],
         description: 'mit einem App-Benutzer aus GET /api/benutzer-verzeichnis verknüpfen (404, wenn er nicht auffindbar ist); null löst die Verknüpfung',
+      },
+      nachhak_tage: {
+        type: ['integer', 'null'],
+        minimum: 1,
+        maximum: 60,
+        description: 'übliche Nachhakfrist in Werktagen: beim Delegieren ohne Nachhak-Datum gilt heute + so viele Werktage; null = Standard (3)',
       },
     },
   },

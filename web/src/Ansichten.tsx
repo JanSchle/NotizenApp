@@ -8,9 +8,11 @@ import { WennFunktion } from './funktionen.tsx';
 import { SammelNachhakenKnopf } from './Nachhaken.tsx';
 import { WochenplanungHinweis } from './Wochenplanung.tsx';
 import { LiegengebliebenKarte } from './Liegengeblieben.tsx';
+import { SichtenHinweis } from './Sichten.tsx';
 import { useState } from 'react';
 import type { Aufgabe, Rolle } from '../../shared/types.ts';
-import { heute, kalenderwoche, plusWerktage } from '../../shared/dates.ts';
+import { heute, kalenderwoche } from '../../shared/dates.ts';
+import { nachhakDatum, nachhakKnopfText, nachhakTage } from '../../shared/nachhakfrist.ts';
 import { aendere, neuerEintrag, useZustand } from './store.ts';
 import { blockierteNachHinten, heuteAnsicht, istAktiv, sortiereNach, sortiereNachhaken } from './logik.ts';
 import { SortierWahl, useSortierung } from './Sortierung.tsx';
@@ -19,6 +21,7 @@ import type { Person } from '../../shared/types.ts';
 /** Name zur Person-Id für die Sortierung „Person“. */
 const personName = (personen: Person[]) => (id: number) => personen.find((p) => p.id === id)?.name ?? '';
 import { Liste } from './Aufgaben.tsx';
+import { AuswahlKnopf } from './Auswahl.tsx';
 import { Abschnitt, Icon, Leer, RollenBadge, rolleName, rollenCodes } from './ui.tsx';
 import { navigiere } from './navigation.ts';
 import { NeuZugewiesen } from './Zuweisung.tsx';
@@ -48,9 +51,12 @@ export function Heute({ onTagesabschluss }: { onTagesabschluss: () => void }) {
           <h1>{WT.format(new Date())}</h1>
           <p className="leise">KW {kalenderwoche(t)} · {aufgaben.filter(istAktiv).length} aktiv, davon {aufgaben.filter((a) => a.status === 'wartet').length} delegiert</p>
         </div>
-        <button className={`knopf ${abends ? 'akzent' : ''}`} onClick={onTagesabschluss}>
-          <Icon name="mond2" gross={16} /> Tagesabschluss
-        </button>
+        <div className="knopf-gruppe">
+          <AuswahlKnopf />
+          <button className={`knopf ${abends ? 'akzent' : ''}`} onClick={onTagesabschluss}>
+            <Icon name="mond2" gross={16} /> Tagesabschluss
+          </button>
+        </div>
       </header>
 
       <NeuZugewiesen />
@@ -71,6 +77,10 @@ export function Heute({ onTagesabschluss }: { onTagesabschluss: () => void }) {
 
       <WennFunktion f="wochenplanung">
         <WochenplanungHinweis />
+      </WennFunktion>
+
+      <WennFunktion f="sichten">
+        <SichtenHinweis />
       </WennFunktion>
 
       <Abschnitt titel="Top 3 heute" anzahl={h.fokus.length} akzent hinweis={h.fokus.length === 0 ? 'Markiere bis zu drei Aufgaben mit dem Stern, idealerweise schon abends im Tagesabschluss.' : undefined}>
@@ -124,17 +134,20 @@ export function Heute({ onTagesabschluss }: { onTagesabschluss: () => void }) {
 }
 
 export function NachhakenKnoepfe({ a }: { a: Aufgabe }) {
+  // übliche Nachhakfrist der Person, auf die gewartet wird (Standard 3 Werktage)
+  const person = useZustand().personen.find((p) => p.id === a.wartet_auf_id);
+  const tage = nachhakTage(person);
   return (
     <div className="zeile-aktionen">
       <button
         className="knopf klein"
-        title="Nachgehakt: nächster Termin in 3 Werktagen"
+        title={`Nachgehakt: nächster Termin in ${tage} Werktag${tage === 1 ? '' : 'en'}`}
         onClick={async () => {
-          await aendere(a.id, { nachhaken: plusWerktage(heute(), 3) });
+          await aendere(a.id, { nachhaken: nachhakDatum(person, heute()) });
           neuerEintrag(a.id, 'Nachgehakt').catch(() => {});
         }}
       >
-        +3 WT
+        {nachhakKnopfText(person)}
       </button>
     </div>
   );
@@ -165,7 +178,10 @@ export function WartetAuf() {
             {wartend.length} delegiert{faellig ? `, ${faellig} zum Nachhaken fällig` : ''}
           </p>
         </div>
-        {gruppen.size > 1 && <SortierWahl wert={sort} onWahl={setSort} nur={['datum', 'person']} />}
+        <div className="knopf-gruppe">
+          {gruppen.size > 1 && <SortierWahl wert={sort} onWahl={setSort} nur={['datum', 'person']} />}
+          {wartend.length > 0 && <AuswahlKnopf />}
+        </div>
       </header>
       {wartend.length === 0 && <Leer>Nichts delegiert. Mit <code>&gt;Name</code> in der Schnellerfassung delegierst du eine Aufgabe.</Leer>}
       {reihe.map(([pid, liste]) => {
@@ -215,7 +231,10 @@ export function Rollen({ rolle }: { rolle: Rolle | 'alle' }) {
       </div>
       <header className="ansicht-kopf">
         <h1>{alle ? 'Alle Rollen' : rolleName(rolle)}</h1>
-        <SortierWahl wert={sort} onWahl={setSort} />
+        <div className="knopf-gruppe">
+          <SortierWahl wert={sort} onWahl={setSort} />
+          <AuswahlKnopf />
+        </div>
       </header>
       <Abschnitt titel="Bei mir" anzahl={eigene.length}>
         {eigene.length ? <Liste aufgaben={eigene} zeigeRolle={alle} /> : <Leer>Nichts offen.</Leer>}

@@ -4,7 +4,8 @@
 
 import { useState } from 'react';
 import type { Aufgabe, Person } from '../../shared/types.ts';
-import { heute, plusWerktage } from '../../shared/dates.ts';
+import { heute } from '../../shared/dates.ts';
+import { nachhakDatum } from '../../shared/nachhakfrist.ts';
 import { nachhakText, nachhakZeile, wartetAufPerson } from '../../shared/nachhaken.ts';
 import { api, laden, melde, useZustand } from './store.ts';
 import { Icon, Sheet } from './ui.tsx';
@@ -41,7 +42,7 @@ function NachhakBlock({ person, aufgaben, onFertig }: { person: Person; aufgaben
   const { benutzer, vertraulichZeigen } = useZustand();
   const absender = benutzer?.anzeigename || benutzer?.name || '';
   const [gewaehlt, setGewaehlt] = useState<Set<number>>(() => new Set(aufgaben.filter((a) => !a.vertraulich).map((a) => a.id)));
-  const [naechstes, setNaechstes] = useState(plusWerktage(heute(), 3));
+  const [naechstes, setNaechstes] = useState(() => nachhakDatum(person, heute()));
   const [eigenerText, setEigenerText] = useState<string | null>(null);
   const [beschaeftigt, setBeschaeftigt] = useState(false);
 
@@ -113,7 +114,7 @@ function NachhakBlock({ person, aufgaben, onFertig }: { person: Person; aufgaben
       </div>
       <div className="feld nachhak-datum">
         <label htmlFor={`nh-datum-${person.id}`}>Wieder nachhaken am</label>
-        <input id={`nh-datum-${person.id}`} type="date" value={naechstes} onChange={(e) => setNaechstes(e.target.value || plusWerktage(heute(), 3))} />
+        <input id={`nh-datum-${person.id}`} type="date" value={naechstes} onChange={(e) => setNaechstes(e.target.value || nachhakDatum(person, heute()))} />
       </div>
       <div className="knopf-gruppe nachhak-knoepfe">
         <button className="knopf primaer" onClick={vermerken} disabled={!punkte.length || beschaeftigt}>

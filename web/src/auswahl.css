@@ -1,0 +1,122 @@
+/* Mehrfachauswahl mit Sammelaktionen (Auswahl.tsx) */
+
+/* Auswahlkästchen statt des Erledigt-Kreises */
+.auswahl-haken {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 2px solid var(--blau);
+  background: transparent;
+  color: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+.auswahl-haken.an {
+  background: var(--akzent);
+  border-color: var(--akzent);
+  color: var(--akzent-text);
+}
+.auswahl-haken:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+.zeile.zeile-gewaehlt {
+  background: var(--blau-20);
+}
+/* langes Drücken: kein Kontextmenü und keine Textauswahl auf dem iPhone */
+.zeile-text {
+  -webkit-touch-callout: none;
+}
+body.auswahl-aktiv .zeile-text {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Leiste unten */
+.auswahl-leiste {
+  position: fixed;
+  /* breit: über der Inhaltsspalte (Navigation 220px + Rand 28px, Inhalt höchstens 920px) */
+  left: 248px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 40;
+  width: min(864px, calc(100vw - 276px));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  box-shadow: var(--schatten-gross);
+  animation: einblenden 0.15s ease-out;
+}
+.auswahl-zeile,
+.auswahl-aktionen {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.auswahl-zahl {
+  font-weight: 700;
+  margin-right: auto;
+  white-space: nowrap;
+}
+.auswahl-fertig {
+  margin-left: 4px;
+}
+.auswahl-aktionen .knopf {
+  white-space: nowrap;
+}
+.auswahl-menue {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.auswahl-menue .knopf {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.auswahl-menue .knopf .leise {
+  margin-left: auto;
+  font-weight: 400;
+}
+
+/* Platz für die Leiste: Inhalt nach oben, Meldung darüber, Plus-Knopf weg */
+body.auswahl-aktiv .inhalt {
+  padding-bottom: calc(140px + env(safe-area-inset-bottom));
+}
+body.auswahl-aktiv .meldung {
+  bottom: calc(120px + env(safe-area-inset-bottom));
+  width: max-content;
+}
+body.auswahl-aktiv .fab {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  /* über der Navigation des iPhones */
+  .auswahl-leiste {
+    left: 8px;
+    bottom: calc(66px + env(safe-area-inset-bottom));
+    width: calc(100vw - 16px);
+    padding: 6px 8px;
+  }
+  /* doppelte Klasse: styles.css wird nach dieser Datei geladen (.knopf setzt display) */
+  .auswahl-leiste .auswahl-nur-breit {
+    display: none;
+  }
+  .auswahl-aktionen .knopf {
+    flex: 1;
+    justify-content: center;
+  }
+  body.auswahl-aktiv .inhalt {
+    padding-bottom: calc(240px + env(safe-area-inset-bottom));
+  }
+  body.auswahl-aktiv .meldung {
+    bottom: calc(176px + env(safe-area-inset-bottom));
+  }
+}

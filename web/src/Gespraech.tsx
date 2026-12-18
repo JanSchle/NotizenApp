@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { Aufgabe, Person, Rolle } from "../../shared/types.ts";
 import { istRunde } from "../../shared/types.ts";
 import { datumText, heute, isoTag, plusWerktage } from "../../shared/dates.ts";
+import { nachhakDatum } from "../../shared/nachhakfrist.ts";
 import { parseErfassung } from "../../shared/parse.ts";
 import {
   mappeGruppen,
@@ -42,6 +43,7 @@ import { WennFunktion } from "./funktionen.tsx";
 import { GespraechVorhaben } from "./Vorhaben.tsx";
 import { GespraechTeam } from "./Team.tsx";
 import { ladeEntscheidungen } from "./Entscheidungen.tsx";
+import { ZusagenJeTeilnehmer } from "./Zusagen.tsx";
 
 // ---------- Namen ----------
 
@@ -171,6 +173,7 @@ function GespraechLauf({ id }: { id: number }) {
     leseEntwurf(nutzer, id),
   );
   const [fertig, setFertig] = useState<string | null>(null);
+  const [gespeichert, setGespeichert] = useState<Gespraech | null>(null);
   const [zusage, setZusage] = useState<string | null>(null);
   const [jetzt, setJetzt] = useState(() => Date.now());
   const [beschaeftigt, setBeschaeftigt] = useState(false);
@@ -198,7 +201,7 @@ function GespraechLauf({ id }: { id: number }) {
     [p, personen],
   );
 
-  if (fertig !== null) return <ProtokollFertig text={fertig} p={p} />;
+  if (fertig !== null) return <ProtokollFertig text={fertig} p={p} g={gespeichert} />;
   if (!p)
     return (
       <div className="ansicht">
@@ -458,6 +461,7 @@ function GespraechLauf({ id }: { id: number }) {
       loescheEntwurf(nutzer, id);
       if (inhalt.entscheidungen?.length) void ladeEntscheidungen();
       setFertig(protokollText(g.protokoll ?? inhalt, g.beginn, g.ende));
+      setGespeichert({ ...g, protokoll: g.protokoll ?? inhalt });
       setEntwurf(null);
       window.scrollTo(0, 0);
     } catch (err) {
@@ -802,7 +806,9 @@ function StandKarte({
   onZurueck: () => void;
 }) {
   const t = heute();
-  const [datum, setDatum] = useState(() => plusWerktage(t, 3));
+  // übliche Nachhakfrist der Person, auf die gewartet wird (Standard 3 Werktage)
+  const an = useZustand().personen.find((p) => p.id === a.wartet_auf_id);
+  const [datum, setDatum] = useState(() => nachhakDatum(an, t));
   const seit = seitTagen(a.delegiert_at);
   const faellig = a.nachhaken && a.nachhaken <= t;
   return (
@@ -861,7 +867,7 @@ function StandKarte({
               <input
                 type="date"
                 value={datum}
-                onChange={(e) => setDatum(e.target.value || plusWerktage(t, 3))}
+                onChange={(e) => setDatum(e.target.value || nachhakDatum(an, t))}
                 aria-label="Neues Nachhak-Datum"
               />
               <button
@@ -908,13 +914,13 @@ function ZusageFeld({
   /** vierter Knopf „Entscheidung“ (nur mit eingeschaltetem Entscheidungslog) */
   onEntscheidung?: (p: ProtokollPunkt) => void;
 }) {
-  const { personen, rollen } = useZustand();
+  const { personen, rollen, termine } = useZustand();
   const [entscheidung, setEntscheidung] = useState(false);
   const [gewaehlt, setGewaehlt] = useState<Rolle | null>(null);
   const [beschaeftigt, setBeschaeftigt] = useState(false);
   const p = useMemo(
-    () => parseErfassung(text, personen, heute(), rollen),
-    [text, personen, rollen],
+    () => parseErfassung(text, personen, heute(), rollen, { termine }),
+    [text, personen, rollen, termine],
   );
   const standard =
     rollen.find((r) => r.beziehung.includes(person.beziehung))?.code ??
@@ -1117,7 +1123,7 @@ function EntscheidungFeld({
 
 // ---------- Nach dem Gespräch ----------
 
-function ProtokollFertig({ text, p }: { text: string; p?: Person }) {
+function ProtokollFertig({ text, p, g }: { text: string; p?: Person; g?: Gespraech | null }) {
   return (
     <div className="ansicht gespraech">
       <header className="ansicht-kopf">
@@ -1151,6 +1157,7 @@ function ProtokollFertig({ text, p }: { text: string; p?: Person }) {
           </button>
         )}
       </div>
+      {p && g && <ZusagenJeTeilnehmer g={g} p={p} />}
     </div>
   );
 }

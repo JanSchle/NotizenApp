@@ -55,7 +55,7 @@ export function Tagesabschluss({ onFertig }: { onFertig: () => void }) {
       titel: 'Nachhaken',
       inhalt: (
         <>
-          <p className="hinweis">Kurz per Teams oder Mail nachfragen, dann „+3 WT“, oder die Aufgabe abhaken, wenn erledigt.</p>
+          <p className="hinweis">Kurz per Teams oder Mail nachfragen, dann „+3 WT“ (bzw. die übliche Frist der Person), oder die Aufgabe abhaken, wenn erledigt.</p>
           {nachhaken.length ? <Liste aufgaben={nachhaken} aktionen={(a) => <NachhakenKnoepfe a={a} />} /> : <Leer>Heute muss bei niemandem nachgehakt werden.</Leer>}
         </>
       ),

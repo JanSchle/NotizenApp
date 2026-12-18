@@ -41,6 +41,16 @@ Rounds contain only individual people, no other rounds. Someone who is a member 
 
    In wide windows (Mac, iPad in landscape) the meeting mode uses the full width: the agenda and delegated items on the left, **Neue Aufgaben und Zusagen** and **Freie Notizen** on the right. The right column stays in place while you scroll, so you do not have to scroll down to capture something. On the iPhone everything is stacked.
 9. Tap **Beenden** (end, at the top) or **Gespräch beenden und Protokoll speichern** (end meeting and save minutes, at the bottom). The minutes are saved and shown as text. **Protokoll kopieren** (copy minutes) lets you paste them into Teams, Outlook or OneNote.
+10. Below that you find **Zusagen je Teilnehmer** (commitments per participant): for the person or each member of the round a short text of its own with exactly their items (see below). **Kopieren** (copy) per person, **Alle kopieren** (copy all) for all texts one after the other.
+
+**Commitments per participant:** Everyone gets only what concerns them:
+
+- **Your tasks from the meeting:** what you delegated to the person in the meeting, with due date („bis Fr 08.01.“).
+- **Noted for our next meeting:** postponed topics and new topics for next time (`+Name`). In a round all members get the round's topics; a member's topics go only to that member.
+- **Decisions** from the meeting, with who decided and the reasoning.
+- **Still open with you:** the other tasks waiting for the person, with due date, overdue ones marked. Can be switched off with the checkbox **Übrige offene delegierte Aufgaben mitnehmen** (include other open delegated tasks).
+
+The greeting follows the person's **Anrede** setting (du or Sie, informal or formal), as in [bulk follow-up](follow-up.md). Anyone without a single item gets no text. There is no "open as email" button because no email address is stored for people; copy the text into Teams or Outlook.
 
 **Reloading is not a problem:** While the meeting is running, the draft (notes, what has been covered) is stored on your device. If you close the app or reload, you continue exactly where you left off. **Gespräch verwerfen** (discard meeting) deletes the draft. Whatever you have already changed on tasks stays changed.
 
@@ -100,6 +110,7 @@ The minutes contain:
 - MCP:
   - `gespraech_vorbereiten` (read): agenda of a person or round with topics, members' topics, delegated items including follow-up status, the briefing folder for your manager, and the last meeting. Example: "Prepare my weekly."
   - `gespraeche` (read): minutes with ready-to-copy text
+  - `zusagen_text` (read, needs the right "vertraulich" because it reads the minutes): commitments per participant as text, with `gespraech` (id) or `person` (then the latest meeting). `offene: false` leaves out the other open delegated tasks, `vertrauliche: true` shows titles of confidential tasks. Example: "Write me the commitments from the last weekly per participant."
   - `gespraech_protokoll_speichern` (writes, e.g. from a Copilot summary). It does not change any tasks. Claude creates those separately with `aufgabe_anlegen` or completes them with `aufgabe_erledigen`.
   - `personen`, `person_anlegen`, `person_aendern` know `mitglieder` (names, short codes or IDs) and `anrede`. Example: "Create a round 'Weekly Führungskräfte' with Martina and Max."
 
@@ -109,3 +120,4 @@ The minutes contain:
 - During the meeting, the draft is stored only on your device (in browser storage) and is deleted when you end or discard the meeting.
 - API tokens without the „vertraulich“ (confidential) permission only see the number and date of minutes, never their content. They cannot retrieve or delete individual minutes (403). They may save minutes if they have write permission.
 - Meeting mode shows confidential topics concealed („Vertraulicher Punkt“ (confidential item)) as long as the eye icon at the top is closed. In the minutes they appear with their title, so check the text before you pass it on.
+- In the **commitments per participant** confidential tasks appear with their title only while the eye is open, otherwise as „Vertraulicher Punkt“.

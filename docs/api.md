@@ -50,6 +50,7 @@ Jede Anfrage mit `Authorization: Bearer aufg_…`. Mit diesem Header wertet der 
 | GET | `/api/aufgaben?status=aktiv\|offen\|wartet\|erledigt\|verworfen\|alle&seit=ISO` | lesen |
 | GET | `/api/aufgaben/:id`, `/api/aufgaben/:id/verlauf` | lesen |
 | POST | `/api/aufgaben` | schreiben |
+| POST | `/api/aufgaben/zeilen` | schreiben (mehrere Aufgaben aus Kurzschrift-Zeilen, höchstens 50, Unteraufgaben über `ebene`, alles oder nichts) |
 | PATCH / DELETE | `/api/aufgaben/:id` | schreiben |
 | POST | `/api/aufgaben/:id/verlauf` | schreiben |
 | DELETE | `/api/verlauf/:id` | schreiben |
@@ -194,10 +195,12 @@ Streamable HTTP unter `/roboter` (nur POST, zustandslos, Antworten als JSON), An
 |---|---|---|
 | `tagesueberblick` | lesen | Top 3, Überfälliges, heute Fälliges, Nachhaken, weitere; blockierte mit `blockiert_durch`, dazu `heute_frei_geworden` |
 | `aufgaben_suchen` | lesen | Filter nach Text, Rolle, Status, Person (eine der Personen oder delegiert an), Tag, Art, Fälligkeit |
+| `alles_suchen` | lesen | Suche über Entscheidungen, Vorhaben (Meilensteine, gemeinsame Aufgaben, Verlauf), Gesprächsprotokolle und Personalakte; je Bereich bis zu 50 Treffer mit Ausschnitt, Vertrauliches nur mit Recht „vertraulich“ (sonst Anzahl `verdeckt`). Siehe [Suche über alles](funktionen/suche.md) |
 | `aufgabe_details` | lesen | eine Aufgabe mit Personen-Namen, Eltern-Aufgabe, Unteraufgaben, Voraussetzungen, `blockiert_durch`, `wird_gebraucht_von` und den letzten 20 Verlaufseinträgen |
 | `aufgabe_anlegen` | schreiben | per Kurzschrift (`S >Martina IR-Playbook bis kw2 !`) oder Feldern, auch `personen`, `unteraufgabe_von`, `haengt_von` |
 | `aufgabe_aendern` | schreiben | Status, Fälligkeit, Personen, Delegation, Eltern-Aufgabe, Abhängigkeiten, Notiz, Tags, Top 3 … |
 | `aufgabe_erledigen` | schreiben | erledigt/verworfen, optional mit Ergebnis im Verlauf und `mit_unteraufgaben`; meldet offene Unteraufgaben und `jetzt_frei` |
+| `aufgaben_sammel` | schreiben | eine Aktion für bis zu 200 Aufgaben, alles oder nichts: erledigen, verwerfen, verschieben, delegieren, rolle, prio, top3, vorhaben (kein Löschen). Siehe [Mehrfachauswahl](funktionen/mehrfachauswahl.md) |
 | `verlauf_eintragen` | schreiben | Stand oder Ergebnis an eine Aufgabe hängen |
 | `wartet_auf` | lesen | Delegiertes je Person, fälliges Nachhaken |
 | `agenda` | lesen | Agenda für 1:1 oder Jour fixe als Markdown |
@@ -255,6 +258,17 @@ Nur im stdio-Client auf dem Mac (`mcp/stdio.ts`), weil sie Dateien im Benutzerve
 | `sicherung_einspielen` | ersetzt alle Daten; vorher automatische Sicherung, Bestätigung `"ALLES ERSETZEN"` |
 
 Über den direkten HTTP-Transport gibt es diese Werkzeuge nicht (der Server kann nicht auf den Mac schreiben).
+
+## Zugänge für Personen (`/api/extern`)
+
+Getrennt von den API-Tokens: Mit der Funktion **Zugänge für Personen** (standardmäßig aus) legst du im Personen-Detail einen Schlüssel `pers_…` für eine Person an. Ihre Tools holen damit deine Aufgaben ab, an denen sie beteiligt ist (aus allen Rollen, nie vertrauliche), und melden zurück.
+
+- REST nur unter `/api/extern/…`: `ich`, `aufgaben`, `aufgaben/{id}`, `…/erledigt`, `…/kommentar`, `…/datum`, `themen`.
+- MCP-Endpunkt `/roboter/extern` mit den Werkzeugen `meine_aufgaben`, `aufgabe_details`, `anleitung`, `erledigt_melden`, `kommentieren`, `datum_vorschlagen`, `thema_anlegen`.
+- Anleitung `GET /api/extern/doku` (`?sprache=en`) und OpenAPI `GET /api/extern/openapi.json`, beide nur mit dem Personen-Schlüssel; Quelle: [extern.md](extern.md).
+- Personen-Schlüssel gelten nirgends sonst; API-Tokens und Sitzungen gelten unter `/api/extern` nicht. Die Routen stehen deshalb nicht in `/api/openapi.json`; dort stehen nur die Verwaltungsrouten `/api/personen/{id}/zugaenge` (nur Sitzung).
+
+Was die Person sieht und was zurückkommt: [funktionen/personenzugang.md](funktionen/personenzugang.md).
 
 ## Sicherung und Wiederherstellung
 

@@ -1,0 +1,49 @@
+/* Zusagen je Teilnehmer (nach dem Gespräch) */
+
+.zusagen {
+  margin-top: 24px;
+}
+.zusagen-werkzeuge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.zusagen-schalter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.zusagen-liste {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+.zusagen-person {
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  background: var(--flaeche);
+}
+.zusagen-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.zusagen-kopf .leise {
+  flex: 1;
+  font-size: 0.85rem;
+}
+.zusagen-person textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 0.9rem;
+  resize: vertical;
+}

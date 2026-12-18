@@ -10,6 +10,9 @@
 // Nicht enthalten sind Verknüpfungen von Personen mit App-Benutzern (Kollegen) und Zuweisungen:
 // Sie betreffen auch andere Konten. Beim Einspielen werden sie für dieses Konto gelöst (ausgehende
 // zurückgezogen, angenommene eingehende beendet, siehe loeseKonto in zuweisung.ts).
+// Ebenfalls nicht enthalten sind Zugänge für Personen (Schlüssel, alltag/personenzugang.ts): Beim Einspielen
+// werden die Personen neu angelegt, ihre Schlüssel fallen per Kaskade weg und müssen neu ausgegeben werden.
+// Gewollt: Ein alter Stand soll keine längst widerrufenen Schlüssel wieder gültig machen.
 //
 // Lesbar ist die Datei nur über den Server. Wer sie ohne den Server lesen will, braucht den
 // Hauptschlüssel (z. B. /opt/aufgaben/secrets/master_key) und die Datenbank (Datenschlüssel).

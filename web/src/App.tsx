@@ -25,6 +25,7 @@ import { Heute, Rollen, WartetAuf } from './Ansichten.tsx';
 import { PersonDetail, PersonenListe } from './Personen.tsx';
 import { Tagesabschluss, Woche } from './Rituale.tsx';
 import { AufgabenDetailHost, oeffneAufgabe } from './Aufgaben.tsx';
+import { AuswahlLeiste } from './Auswahl.tsx';
 import { ZielnachweisHost } from './Zielnachweis.tsx';
 import { Erfassung, KurzschriftHilfe } from './Erfassung.tsx';
 import { FrageHost, Icon, QrCode, rollenCodes, Sheet } from './ui.tsx';
@@ -32,6 +33,7 @@ import { ApiZugaenge } from './Zugaenge.tsx';
 import { EntscheidungenSeite } from './Entscheidungen.tsx';
 import { VorhabenSeite } from './Vorhaben.tsx';
 import { TeamSeite } from './Team.tsx';
+import { SichtenSeite } from './Sichten.tsx';
 
 // ---------- Darstellung ----------
 
@@ -73,6 +75,7 @@ const NAV = [
   { pfad: '/zielkarten', name: 'Zielkarten', icon: 'ziel' },
   { pfad: '/wartet', name: 'Wartet auf', icon: 'warten' },
   { pfad: '/team', name: 'Team', icon: 'team' },
+  { pfad: '/sichten', name: 'Sichten', icon: 'sichten' },
   { pfad: '/rollen', name: 'Rollen', icon: 'rollen' },
   { pfad: '/personen', name: 'Personen', icon: 'personen' },
   { pfad: '/woche', name: 'Woche', icon: 'woche' },
@@ -129,6 +132,9 @@ export function App() {
       break;
     case 'team':
       inhalt = <TeamSeite />;
+      break;
+    case 'sichten':
+      inhalt = <SichtenSeite />;
       break;
     case 'rollen':
       inhalt = <Rollen rolle={teile[1] === 'alle' || rollenCodes().includes(teile[1]) ? teile[1] : 'alle'} />;
@@ -211,7 +217,7 @@ export function App() {
               {z.scans.pruefen > 0 && <span className="kopf-zahl">{z.scans.pruefen}</span>}
             </a>
           </WennFunktion>
-          <a className="icon-knopf kopf-knopf" href="#/suche" aria-label="Suche" title="Suche (auch erledigte Aufgaben)">
+          <a className="icon-knopf kopf-knopf" href="#/suche" aria-label="Suche" title="Suche über alles (Aufgaben, Entscheidungen, Vorhaben, Gespräche, Personalakte)">
             <Icon name="lupe" />
           </a>
           <WennFunktion f="prompts">
@@ -318,6 +324,7 @@ export function App() {
 
       <AufgabenDetailHost />
       <ZielnachweisHost />
+      <AuswahlLeiste />
       <FrageHost />
       {z.meldung && (
         <div className={`meldung meldung-${z.meldung.art}`} role="status">

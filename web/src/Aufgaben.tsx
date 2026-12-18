@@ -9,6 +9,7 @@ import type { Aufgabe, Eintrag, Person, Rolle, Status } from '../../shared/types
 import { MAX_ABHAENGIGKEITEN, MAX_PERSONEN_JE_AUFGABE, MAX_TIEFE } from '../../shared/types.ts';
 import { datumText, heute, plusWerktage } from '../../shared/dates.ts';
 import { parseErfassung } from '../../shared/parse.ts';
+import { nachhakDatum, nachhakKnopfText } from '../../shared/nachhakfrist.ts';
 import { abgeschlossen, elternKette, pruefeAbhaengigkeiten, pruefeParent } from '../../shared/struktur.ts';
 import {
   abhaengigkeitEntfernen,
@@ -32,6 +33,7 @@ import { VorschauChips } from './Erfassung.tsx';
 import { Icon, RollenBadge, Sheet, SuchAuswahl, frage, normal, rolleKurz, rollenCodes, rolleStil, type Treffer } from './ui.tsx';
 import { ZuweisenVormerken, ZuweisungChips, ZuweisungFeld, ZuweisungVon } from './Zuweisung.tsx';
 import { frageNachweis } from './Zielnachweis.tsx';
+import { AuswahlHaken, auswahlUmschalten, langDruck, useAuswahl, useAuswahlListe } from './Auswahl.tsx';
 
 // ---------- Geöffnete Aufgabe ----------
 
@@ -145,13 +147,26 @@ export function Zeile({
     else await erledigen(a);
   };
   const blockText = block.length ? `Blockiert: wartet auf ${block.map((x) => `„${anzeigeTitel(x, vertraulichZeigen)}“`).join(', ')}` : '';
+  // Mehrfachauswahl (Auswahl.tsx): nicht in der Detailansicht; Antippen wählt statt zu öffnen
+  const auswahl = useAuswahl();
+  const waehlbar = auswahl.an && !imDetail;
+  const gewaehlt = waehlbar && auswahl.ids.has(a.id);
 
   return (
-    <li className={`zeile ${erledigt ? 'zeile-erledigt' : ''} ${a.art === 'thema' ? 'zeile-thema' : ''} ${block.length ? 'zeile-blockiert' : ''}`}>
+    <li className={`zeile ${erledigt ? 'zeile-erledigt' : ''} ${a.art === 'thema' ? 'zeile-thema' : ''} ${block.length ? 'zeile-blockiert' : ''} ${gewaehlt ? 'zeile-gewaehlt' : ''}`}>
+      {waehlbar ? (
+        <AuswahlHaken a={a} gewaehlt={gewaehlt} />
+      ) : (
       <button className={`haken ${erledigt ? 'an' : ''}`} onClick={umschalten} aria-label={erledigt ? 'Wieder öffnen' : 'Erledigt'}>
         <Icon name="check" gross={16} />
       </button>
-      <button className="zeile-text" onClick={() => (imDetail ? springeZu(a.id) : oeffneAufgabe(a.id))}>
+      )}
+      <button
+        className="zeile-text"
+        {...(imDetail ? {} : langDruck(a.id))}
+        onClick={() => (waehlbar ? auswahlUmschalten(a.id) : imDetail ? springeZu(a.id) : oeffneAufgabe(a.id))}
+        {...(waehlbar ? { 'aria-pressed': gewaehlt } : {})}
+      >
         <span className="zeile-titel">
           {verdeckt ? (
             <>
@@ -212,7 +227,7 @@ export function Zeile({
           {a.parent_id != null && !ohneEltern && !eltern && <span className="chip chip-leise chip-eltern">↳ Unteraufgabe</span>}
         </span>
       </button>
-      {aktionen ?? (imDetail ? null : <FokusStern a={a} />)}
+      {waehlbar ? null : (aktionen ?? (imDetail ? null : <FokusStern a={a} />))}
     </li>
   );
 }
@@ -248,6 +263,7 @@ export function Liste({
   imDetail?: boolean;
   ohneEltern?: boolean;
 }) {
+  useAuswahlListe(aufgaben, imDetail); // für „Alle“ in der Mehrfachauswahl
   return (
     <ul className="liste">
       {aufgaben.map((a) => (
@@ -279,7 +295,11 @@ function AufgabenDetail({ a, onZu, onFertig }: { a: Aufgabe; onZu: () => void; o
   const aktive = personen.filter((p) => p.aktiv || personenVon(a).includes(p.id) || p.id === a.wartet_auf_id);
   const speichere = (feld: Parameters<typeof aendere>[1]) => aendere(a.id, feld);
   const delegieren = (v: number | null, zuweisen = false) =>
-    speichere({ wartet_auf_id: v, ...(v && !a.nachhaken ? { nachhaken: plusWerktage(heute(), 3) } : {}), ...(zuweisen ? { zuweisen: true } : {}) });
+    speichere({
+      wartet_auf_id: v,
+      ...(v && !a.nachhaken ? { nachhaken: nachhakDatum(personen.find((p) => p.id === v), heute()) } : {}),
+      ...(zuweisen ? { zuweisen: true } : {}),
+    });
   const vorgemerkt = vormerken != null ? personen.find((p) => p.id === vormerken) : undefined;
 
   const eintragen = async () => {
@@ -294,7 +314,7 @@ function AufgabenDetail({ a, onZu, onFertig }: { a: Aufgabe; onZu: () => void; o
   };
 
   const nachgehakt = async () => {
-    await speichere({ nachhaken: plusWerktage(heute(), 3) });
+    await speichere({ nachhaken: nachhakDatum(personen.find((p) => p.id === a.wartet_auf_id), heute()) });
     try {
       const e = await neuerEintrag(a.id, 'Nachgehakt');
       setEintraege((alt) => [e, ...(alt ?? [])]);
@@ -436,7 +456,11 @@ function AufgabenDetail({ a, onZu, onFertig }: { a: Aufgabe; onZu: () => void; o
           <div className="mit-knopf">
             <input id="d-nh" type="date" value={a.nachhaken ?? ''} disabled={!a.wartet_auf_id} onChange={(e) => speichere({ nachhaken: e.target.value || null })} />
             {a.status === 'wartet' && (
-              <button className="knopf klein" onClick={nachgehakt} title="Nachhaken auf +3 Werktage setzen und im Verlauf vermerken">
+              <button
+                className="knopf klein"
+                onClick={nachgehakt}
+                title={`Nachhaken auf ${nachhakKnopfText(personen.find((p) => p.id === a.wartet_auf_id))} setzen und im Verlauf vermerken`}
+              >
                 Nachgehakt
               </button>
             )}
@@ -699,7 +723,7 @@ function aufgabenTreffer(kandidaten: Aufgabe[], q: string, personen: Person[], z
 // ---------- Unteraufgaben ----------
 
 function UnteraufgabenFeld({ a, idx }: { a: Aufgabe; idx: Index }) {
-  const { aufgaben, personen, rollen } = useZustand();
+  const { aufgaben, personen, rollen, termine } = useZustand();
   const [text, setText] = useState('');
   const [laeuft, setLaeuft] = useState(false);
   const kinder = idx.kinder.get(a.id) ?? [];
@@ -707,7 +731,7 @@ function UnteraufgabenFeld({ a, idx }: { a: Aufgabe; idx: Index }) {
   const fertig = kinder.filter((x) => !istAktiv(x));
   const fs = fortschritt(a.id, idx);
   const tiefeFehler = pruefeParent(null, a.id, aufgaben);
-  const p = useMemo(() => parseErfassung(text, personen, heute(), rollen), [text, personen, rollen]);
+  const p = useMemo(() => parseErfassung(text, personen, heute(), rollen, { termine }), [text, personen, rollen, termine]);
 
   const anlegen = async () => {
     if (!text.trim() || laeuft) return;

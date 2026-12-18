@@ -73,6 +73,8 @@ export interface Person {
   mitglieder?: number[];
   /** Anrede im Nachhak-Text */
   anrede?: 'du' | 'sie';
+  /** Übliche Nachhakfrist in Werktagen (1–60); null bzw. fehlend = Standard der App (shared/nachhakfrist.ts) */
+  nachhak_tage?: number | null;
 }
 
 /**

@@ -658,7 +658,7 @@ function neueId(): string {
 
 /** Legt aus einer Kurzschrift-Zeile eine Aufgabe an; unbekannte Personen werden angelegt. */
 async function ausText(text: string, rolle: Rolle | null, basis: string, client_id: string, quelle: 'manuell' | 'offline', parent_id: number | null = null): Promise<Aufgabe> {
-  const e = parseErfassung(text, z.personen, basis, z.rollen);
+  const e = parseErfassung(text, z.personen, basis, z.rollen, { termine: z.termine });
   const loese = async (ref: { roh: string; id: number | null } | null): Promise<number | null> => {
     if (!ref) return null;
     if (ref.id != null) return ref.id;
@@ -707,6 +707,17 @@ export async function erfasse(text: string, rolle: Rolle | null, extra: { parent
     }
     throw err;
   }
+}
+
+/**
+ * Mehrere Zeilen auf einmal (POST /api/aufgaben/zeilen): eine Aufgabe je Zeile, Unteraufgaben über die Ebene,
+ * alles oder nichts. Nur online (NetzFehler wird weitergereicht); unbekannte Personen legt der Server an.
+ */
+export async function erfasseZeilen(zeilen: { text: string; ebene: number; rolle: Rolle | null }[]): Promise<Aufgabe[]> {
+  const r = await api<{ aufgaben: Aufgabe[]; neue_personen?: string[] }>('POST', '/api/aufgaben/zeilen', { zeilen, basis: heute(), client_id: neueId() });
+  for (const a of r.aufgaben) ersetze(a);
+  if (r.neue_personen?.length) await laden().catch(() => {});
+  return r.aufgaben.map(normalisiere);
 }
 
 let laeuft = false;

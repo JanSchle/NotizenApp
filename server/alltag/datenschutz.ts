@@ -28,6 +28,7 @@ import { esc, F, karte, knopf, mailRahmen, absatz } from '../mail-html.ts';
 import { mailAnAdmins } from '../adminmail.ts';
 import { zip } from '../paket.ts';
 import { listeTokens } from '../tokens.ts';
+import { listePersonZugaenge } from './personenzugang.ts';
 import { leseDashboards } from '../dashboards.ts';
 import { listeScans } from '../scans.ts';
 import * as zuweisung from '../zuweisung.ts';
@@ -623,6 +624,8 @@ export interface Auskunft {
   einstellungen: Record<string, unknown>;
   mitteilungen: Zeile[];
   api_zugaenge: unknown[];
+  /** Zugänge für Personen (Schlüssel ohne Hash und Klartext) */
+  personen_zugaenge: unknown[];
   sitzungen: unknown[];
   sicherheitsprotokoll: ProtokollEintrag[];
   loeschaufschub: Zeile[];
@@ -710,6 +713,7 @@ export function auskunft(k: Kontext, haupt: Buffer): Auskunft {
     einstellungen,
     mitteilungen: db.prepare('SELECT id, geraet, created_at, zuletzt_ok FROM push_abos WHERE user_id = ? ORDER BY id').all(uid) as Zeile[],
     api_zugaenge: listeTokens(db, uid),
+    personen_zugaenge: listePersonZugaenge(db, uid),
     sitzungen: listeSitzungen(db, uid),
     sicherheitsprotokoll: protokoll,
     loeschaufschub: (db.prepare('SELECT art, objekt_id, bis, grund, created_at FROM loeschaufschub WHERE user_id = ? ORDER BY id').all(uid) as Zeile[]).map((r) => ({
@@ -796,6 +800,10 @@ export function auskunftMarkdown(a: Auskunft): string {
   z.push(`## API-Zugänge (${a.api_zugaenge.length})`, '');
   for (const t of a.api_zugaenge as { name: string; kennung: string; rechte: string[]; created_at: string; revoked_at: string | null }[])
     z.push(`- ${md(t.name)} (${md(t.kennung)}…): ${t.rechte.join(', ')}; angelegt ${zeitDe(t.created_at)}${t.revoked_at ? `, widerrufen ${zeitDe(t.revoked_at)}` : ''}`);
+  z.push('');
+  z.push(`## Zugänge für Personen (${a.personen_zugaenge.length})`, '');
+  for (const t of a.personen_zugaenge as { name: string; kennung: string; person_id: number; schreiben: boolean; created_at: string; revoked_at: string | null }[])
+    z.push(`- ${md(t.name)} (${md(t.kennung)}…), Person #${t.person_id}: ${t.schreiben ? 'lesen, schreiben' : 'lesen'}; angelegt ${zeitDe(t.created_at)}${t.revoked_at ? `, widerrufen ${zeitDe(t.revoked_at)}` : ''}`);
   z.push('');
   z.push(`## Sicherheitsprotokoll (${a.sicherheitsprotokoll.length})`, '');
   for (const e of a.sicherheitsprotokoll) z.push(`- ${md(e.created_at.slice(0, 16).replace('T', ' '))} UTC · ${md(e.ereignis)}${e.geraet ? ` · ${md(e.geraet)}` : ''}${e.ip ? ` · ${md(e.ip)}` : ''}`);

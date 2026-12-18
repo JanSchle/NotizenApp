@@ -544,6 +544,27 @@ const MIGRATIONEN: string[] = [
   );
   CREATE INDEX vorhaben_verlauf_v ON vorhaben_verlauf(vorhaben_id, datum);
   `,
+  // 16: Zugänge für Personen (Tools von Mitarbeitern holen ihre Aufgaben und schreiben zurück, je Person ein
+  // Schlüssel; nur der Hash wird gespeichert, wie bei api_tokens) und die übliche Nachhakfrist je Person
+  // (Werktage, NULL = Standard der App).
+  `
+  ALTER TABLE persons ADD COLUMN nachhak_tage INTEGER CHECK (nachhak_tage IS NULL OR nachhak_tage BETWEEN 1 AND 60);
+
+  CREATE TABLE person_zugaenge (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    person_id INTEGER NOT NULL REFERENCES persons(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    kennung TEXT NOT NULL,
+    rechte TEXT NOT NULL DEFAULT '["lesen"]',
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    last_used_at TEXT,
+    expires_at TEXT,
+    revoked_at TEXT
+  );
+  CREATE INDEX person_zugaenge_person ON person_zugaenge(user_id, person_id);
+  `,
 ];
 
 export type DB = DatabaseSync;

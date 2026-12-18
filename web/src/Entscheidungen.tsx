@@ -169,14 +169,14 @@ const LETZTE_ROLLE = 'aufgaben-letzte-rolle';
 
 /** Kurzschrift-Zeile für eine Folgeaufgabe; ohne Rolle im Text wird die gewählte vorangestellt. */
 function mitRolle(text: string, rolle: Rolle | null): string {
-  const { personen, rollen } = zustand();
-  const p = parseErfassung(text, personen, heute(), rollen);
+  const { personen, rollen, termine } = zustand();
+  const p = parseErfassung(text, personen, heute(), rollen, { termine });
   return p.rolle && !p.rolleGeschaetzt ? text.trim() : `${rolle ?? ''} ${text.trim()}`.trim();
 }
 
 /** Eingabe einer Folgeaufgabe in Kurzschrift mit Rollenwahl und Vorschau. */
 function FolgeFeld({ onDazu, knopf = 'Dazu' }: { onDazu: (kurzschrift: string) => Promise<boolean> | boolean; knopf?: string }) {
-  const { personen, rollen } = useZustand();
+  const { personen, rollen, termine } = useZustand();
   const [text, setText] = useState('');
   const [gewaehlt, setRolle] = useState<Rolle | null>(null);
   // Rollen kommen evtl. erst nach dem ersten Zeichnen: die Wahl erst hier auflösen
@@ -187,7 +187,7 @@ function FolgeFeld({ onDazu, knopf = 'Dazu' }: { onDazu: (kurzschrift: string) =
     rollen[0]?.code ??
     null;
   const [laeuft, setLaeuft] = useState(false);
-  const p = useMemo(() => parseErfassung(text, personen, heute(), rollen), [text, personen, rollen]);
+  const p = useMemo(() => parseErfassung(text, personen, heute(), rollen, { termine }), [text, personen, rollen, termine]);
   const textRolle = p.rolle && !p.rolleGeschaetzt;
   const dazu = async () => {
     if (!p.titel || laeuft) return;

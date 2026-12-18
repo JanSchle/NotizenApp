@@ -102,7 +102,7 @@ export function Karte() {
               <tbody>
                 <tr>
                   <td className="z">&gt;Name  →Name</td>
-                  <td>delegiert, nachhaken nach 3 Werktagen oder am Datum</td>
+                  <td>delegiert, nachhaken am Datum, sonst nach der Frist der Person (Standard 3 Werktage)</td>
                 </tr>
                 <tr>
                   <td className="z">+Name</td>
@@ -153,6 +153,10 @@ export function Karte() {
                 <tr>
                   <td className="z">kw3</td>
                   <td>Freitag der Kalenderwoche 3</td>
+                </tr>
+                <tr>
+                  <td className="z">bis jf   bis weekly</td>
+                  <td>nächster Regeltermin mit der Person bzw. der Runde (nur mit „bis“)</td>
                 </tr>
                 {wiederholungAn && (
                   <tr>

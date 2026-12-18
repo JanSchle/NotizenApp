@@ -1,0 +1,211 @@
+/* Schnellerfassung: Vorschläge beim Tippen und mehrere Zeilen auf einmal (Erfassung.tsx) */
+
+.erfassung {
+  position: relative;
+}
+
+.erfassung-zeile textarea {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  border: 0;
+  padding: 6px 0;
+  background: transparent;
+  font: inherit;
+  line-height: 1.45;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.erfassung-zeile textarea:focus {
+  outline: none;
+}
+.erfassung-kompakt .erfassung-zeile textarea {
+  border: 1px solid var(--linie);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--flaeche);
+  /* im Sheet über der Tastatur: Platz für Vorschau und Knopf lassen */
+  max-height: 30vh;
+}
+.erfassung-mehrzeilig .erfassung-zeile {
+  align-items: flex-start;
+}
+
+/* ---------- Vorschläge ---------- */
+
+.erfassung-vorschlaege {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 4px;
+  border: 1px solid var(--linie);
+  border-radius: 8px;
+  background: var(--flaeche);
+  box-shadow: var(--schatten);
+  max-height: min(16rem, 34vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.erfassung-vorschlaege li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'titel form' 'zusatz form';
+  column-gap: 10px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  min-height: 40px; /* Tippziel auf dem iPhone */
+}
+.erfassung-vorschlaege li.an {
+  background: var(--blau-20);
+}
+.vorschlag-titel {
+  grid-area: titel;
+  font-weight: 600;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vorschlag-zusatz {
+  grid-area: zusatz;
+  font-size: 0.78rem;
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vorschlag-zusatz:empty {
+  display: none;
+}
+.vorschlag-form {
+  grid-area: form;
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+
+/* Auf breiten Bildschirmen schwebt die Liste über dem Inhalt, im Sheet und auf dem iPhone steht sie im Fluss
+   (sonst läge sie womöglich hinter der Tastatur) */
+@media (min-width: 861px) {
+  .erfassung:not(.erfassung-kompakt) .erfassung-vorschlaege {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    z-index: 40;
+    box-shadow: var(--schatten-gross);
+  }
+}
+
+/* ---------- Mehrere Zeilen ---------- */
+
+.erfassung-mehrere {
+  margin-top: 8px;
+  font-size: 0.88rem;
+}
+.erfassung-mehrere-kopf {
+  color: var(--text-2);
+  font-size: 0.8rem;
+  margin-bottom: 4px;
+}
+.erfassung-mehrere-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 40vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.erfassung-kompakt .erfassung-mehrere-liste {
+  max-height: 28vh;
+}
+.erfassung-mehrere-liste li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 4px 0;
+  border-top: 1px solid var(--linie);
+}
+.erfassung-mehrere-liste li:first-child {
+  border-top: 0;
+}
+.erfassung-mehrere-chips {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: center;
+}
+.erfassung-unter {
+  color: var(--text-2);
+  line-height: 20px;
+}
+.erfassung-rolle {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.erfassung-entfernen {
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 1.1rem;
+  line-height: 1;
+  width: 32px;
+  height: 28px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.erfassung-entfernen:hover,
+.erfassung-entfernen:focus-visible {
+  background: var(--flaeche-2);
+  color: var(--text);
+}
+
+@media (max-width: 600px) {
+  .erfassung-breit {
+    display: none;
+  }
+}
+
+/* ---------- Hinweis auf Doppeltes ---------- */
+
+.erfassung-aehnlich {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--gelb);
+  border-radius: 6px;
+  background: var(--flaeche-2);
+  font-size: 0.88rem;
+}
+.erfassung-aehnlich-text {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.erfassung-aehnlich-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.erfassung-mehrere-liste li.erfassung-doppelt {
+  flex-wrap: wrap;
+}
+.erfassung-aehnlich.kompakt {
+  flex-basis: 100%;
+  margin: 2px 0 2px 26px;
+  padding: 4px 8px;
+  font-size: 0.82rem;
+}

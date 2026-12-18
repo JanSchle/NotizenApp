@@ -23,7 +23,10 @@ export type FunktionKey =
   | 'zielnachweis'
   | 'entscheidungen'
   | 'vorhaben'
-  | 'team';
+  | 'team'
+  | 'sichten'
+  | 'dubletten'
+  | 'personenzugang';
 
 export interface FunktionInfo {
   key: FunktionKey;
@@ -73,6 +76,15 @@ export const FUNKTIONEN: FunktionInfo[] = [
   },
   { key: 'entscheidungen', name: 'Entscheidungen', kurz: 'Entscheidungen mit Begründung, Beteiligten, Prüfdatum und Folgeaufgaben festhalten und wiederfinden.', hilfe: 'f-entscheidungen', pfad: '/entscheidungen' },
   { key: 'team', name: 'Team-Übersicht', kurz: 'Je Person, was delegiert ist, wie lange es liegt und was überfällig ist; auch im Weekly.', hilfe: 'f-team', pfad: '/team' },
+  { key: 'sichten', name: 'Sichten', kurz: 'Neue und undatierte Aufgaben einzeln entscheiden: heute, diese Woche, delegieren oder verwerfen.', hilfe: 'f-sichten', pfad: '/sichten' },
+  { key: 'dubletten', name: 'Hinweis auf Doppeltes', kurz: 'Meldet beim Erfassen, Scan und Import, wenn es eine ähnliche Aufgabe schon gibt.', hilfe: 'f-dubletten' },
+  {
+    key: 'personenzugang',
+    name: 'Zugänge für Personen',
+    kurz: 'Je Person ein API-Schlüssel, mit dem ihre eigenen Tools ihre Aufgaben bei dir abrufen und zurückschreiben (REST und MCP). Standardmäßig aus; ausgeschaltet sind alle Personen-Zugänge gesperrt.',
+    hilfe: 'f-personenzugang',
+    optIn: true,
+  },
   { key: 'vorhaben', name: 'Vorhaben', kurz: 'Größere Themen mit Meilensteinen, Ampel und gemeinsamen Aufgaben, auch mit Kollegen in der App.', hilfe: 'f-vorhaben', pfad: '/vorhaben' },
 ];
 

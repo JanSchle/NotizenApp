@@ -29,7 +29,7 @@ Als Absender steht dein Anzeigename (unter **Konto**). Siezt du jemanden, wird d
 2. Oben steht der Knopf **Nachhaken**. Er erscheint nur, wenn etwas auf die Person wartet.
 3. Im Fenster siehst du alle Punkte, die auf sie warten. Hake ab, was in den Text soll.
 4. Passe den Text bei Bedarf direkt im Textfeld an. Mit **Text neu aus den Punkten erzeugen** verwirfst du deine Änderungen wieder.
-5. Wähle, wann du wieder nachhaken willst. Vorschlag: in 3 Werktagen.
+5. Wähle, wann du wieder nachhaken willst. Vorschlag: nach der üblichen Nachhakfrist der Person (siehe unten), sonst in 3 Werktagen.
 6. Tippe auf **Kopieren und als nachgehakt vermerken**. Der Text liegt in der Zwischenablage, und bei jedem gewählten Punkt
    - steht das neue Nachhak-Datum,
    - zählt der Zähler „nachgehakt“ eins hoch,
@@ -55,13 +55,22 @@ Mit **Nur kopieren** bekommst du den Text, ohne dass sich etwas an den Aufgaben 
 - **Förmlich:** Bei Max Beispiel steht unter **Person bearbeiten** die Anrede „Sie“. Sein Text lautet „Hallo Max Beispiel, … Geben Sie mir bitte kurz Bescheid …“.
 - **Zum dritten Mal:** Im Verlauf steht „Nachgehakt (3. Mal)“. Spätestens jetzt gehört der Punkt ins nächste 1:1 oder auf die Agenda.
 
+## Übliche Nachhakfrist je Person
+
+Manche Leute liefern in zwei Tagen, andere brauchen eine Woche. Unter **Personen → Person → Zahnrad → Übliche Nachhakfrist (Werktage)** stellst du je Person ein, nach wie vielen Werktagen du normalerweise nachhakst (1 bis 60). Leer heißt: Standard der App, 3 Werktage.
+
+Die Frist gilt überall, wo ohne eigenes Datum delegiert wird: Kurzschrift `>Name`, Delegieren im Aufgaben-Detail, Kanban („Wartet auf“), Mehrfachauswahl, Sichten, Wochenplanung, Zuweisen an einen Kollegen in der App, REST und MCP. Der Schnellknopf an wartenden Aufgaben heißt dann passend, z. B. **+5 WT**, und auch der Vorschlag beim Sammel-Nachhaken nimmt die Frist der Person. Feiertage zählt die App nicht heraus.
+
+Beispiel: Bei Max Muster stehen 5 Werktage. `>Max Angebot nachfassen` am Freitag ergibt Nachhaken am folgenden Freitag; `>Martina Muster …` ohne eigene Frist am Mittwoch danach.
+
 ## Kurzschrift
 
-Delegieren wie gewohnt mit `>Name`, zum Beispiel `>Martina Lagebild SOC bis fr`. Das Nachhak-Datum steht dann auf 3 Werktagen. Eine eigene Kurzschrift fürs Nachhaken gibt es nicht, das läuft über die Knöpfe.
+Delegieren wie gewohnt mit `>Name`, zum Beispiel `>Martina Lagebild SOC bis fr`. Mit Datum ist das Datum der Nachhak-Termin, ohne Datum gilt die übliche Frist der Person (Standard 3 Werktage). `>Max Bericht bis jf` hakt beim nächsten Jour fixe mit Max nach (siehe [Notizbuch-Zeichen](../notizbuch-zeichen.md)). Eine eigene Kurzschrift fürs Nachhaken gibt es nicht, das läuft über die Knöpfe.
 
 ## Einstellungen
 
-- Ein- und ausschalten unter **Einstellungen → Funktionen → Sammel-Nachhaken**. Ausgeschaltet verschwinden die Knöpfe auf „Heute“ und im Personen-Detail. Der Knopf **+3 WT** an einzelnen Aufgaben bleibt.
+- Ein- und ausschalten unter **Einstellungen → Funktionen → Sammel-Nachhaken**. Ausgeschaltet verschwinden die Knöpfe auf „Heute“ und im Personen-Detail. Der Knopf **+3 WT** (bzw. mit der Frist der Person) an einzelnen Aufgaben bleibt.
+- Die übliche Nachhakfrist stellst du je Person unter **Personen → Person → Zahnrad** ein.
 - Die Anrede (du oder Sie) stellst du je Person unter **Personen → Person → Zahnrad** ein.
 - Der Absender ist dein Anzeigename unter **Konto**.
 
@@ -69,10 +78,12 @@ Delegieren wie gewohnt mit `>Name`, zum Beispiel `>Martina Lagebild SOC bis fr`.
 
 - REST:
   - `GET /api/nachhaken/{personId}/text` liefert Text und Punkte. Mit `?vertrauliche=1` stehen vertrauliche Aufgaben im Text, mit `?faellig=1` nur heute fälliges Nachhaken.
-  - `POST /api/nachhaken/{personId}` mit `{"aufgaben": [IDs], "naechstes": "YYYY-MM-DD"}` vermerkt „nachgehakt“. Ohne `aufgaben` gilt es für alle Punkte, die auf die Person warten, ohne `naechstes` für +3 Werktage.
+  - `POST /api/nachhaken/{personId}` mit `{"aufgaben": [IDs], "naechstes": "YYYY-MM-DD"}` vermerkt „nachgehakt“. Ohne `aufgaben` gilt es für alle Punkte, die auf die Person warten, ohne `naechstes` nach der üblichen Frist der Person (Standard +3 Werktage).
+  - Die Frist selbst: `nachhak_tage` (1–60 oder `null`) bei `POST /api/personen` und `PATCH /api/personen/{id}`, in der Antwort von `GET /api/personen`. Delegieren per `PATCH /api/aufgaben/{id}` mit `wartet_auf_id` ohne `nachhaken` setzt das Nachhak-Datum nach dieser Frist, wenn noch keins da ist.
 - MCP:
   - `nachhaken_text` (lesen): mit `person` für eine Person, ohne `person` für alle mit heute fälligem Nachhaken.
   - `nachgehakt` (schreibt): vermerkt „nachgehakt“ und fragt vorher bei dir nach.
+  - `personen` zeigt je Person `nachhak_tage`, `person_anlegen` und `person_aendern` setzen sie (`null` = Standard). `aufgabe_anlegen`, `aufgabe_aendern` und `aufgabe_zuweisen` nehmen sie beim Delegieren ohne Datum.
 - Beispiel für Claude: „Schreib mir die Nachhak-Texte für heute“ und danach „Vermerk bei Martina nachgehakt, wieder am Freitag.“
 
 ## Datenschutz

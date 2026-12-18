@@ -6,12 +6,15 @@ import { PersonNachhaken } from './Nachhaken.tsx';
 import { ChefMappeAbschnitt } from './ChefMappe.tsx';
 import { PersonalakteAbschnitt } from './Personalakte.tsx';
 import { ZielkartenAbschnitt } from './Zielkarten.tsx';
+import { PersonZugangAbschnitt } from './PersonZugang.tsx';
 import { useState } from 'react';
 import type { Beziehung, Person } from '../../shared/types.ts';
 import { BEZIEHUNGEN, istRunde, MAX_MITGLIEDER } from '../../shared/types.ts';
+import { STANDARD_NACHHAK_TAGE } from '../../shared/nachhakfrist.ts';
 import { aenderePerson, apiText, erstellePerson, melde, useZustand } from './store.ts';
 import { betrifftPerson, istAktiv, sortiere, sortiereNachhaken } from './logik.ts';
 import { Liste } from './Aufgaben.tsx';
+import { AuswahlKnopf } from './Auswahl.tsx';
 import { Erfassung } from './Erfassung.tsx';
 import { Abschnitt, Icon, Leer, Sheet } from './ui.tsx';
 import { navigiere } from './navigation.ts';
@@ -99,6 +102,8 @@ function PersonFormular({ person, onSpeichern }: { person?: Person; onSpeichern:
   const [anrede, setAnrede] = useState<'du' | 'sie'>(person?.anrede ?? 'du');
   const [runde, setRunde] = useState(person ? istRunde(person) : false);
   const [mitglieder, setMitglieder] = useState<number[]>(person?.mitglieder ?? []);
+  // übliche Nachhakfrist in Werktagen; leer = Standard der App
+  const [frist, setFrist] = useState(person?.nachhak_tage != null ? String(person.nachhak_tage) : '');
   // Runden enthalten nur einzelne Personen; wer selbst Mitglied einer Runde ist, kann keine Runde werden
   const kandidaten = personen.filter((p) => !istRunde(p) && p.id !== person?.id && (p.aktiv || mitglieder.includes(p.id)));
   const inRunde = !!person && personen.some((r) => r.mitglieder?.includes(person.id));
@@ -112,7 +117,12 @@ function PersonFormular({ person, onSpeichern }: { person?: Person; onSpeichern:
           melde('Bitte mindestens ein Mitglied der Runde wählen.', 'fehler');
           return;
         }
-        onSpeichern({ name, kuerzel, bereich, beziehung, anrede, mitglieder: runde ? mitglieder : [] });
+        const tage = frist.trim() ? Number(frist) : null;
+        if (tage !== null && (!Number.isInteger(tage) || tage < 1 || tage > 60)) {
+          melde('Übliche Nachhakfrist: 1 bis 60 Werktage, leer für den Standard.', 'fehler');
+          return;
+        }
+        onSpeichern({ name, kuerzel, bereich, beziehung, anrede, mitglieder: runde ? mitglieder : [], nachhak_tage: tage });
       }}
     >
       <div className="feld">
@@ -185,6 +195,23 @@ function PersonFormular({ person, onSpeichern }: { person?: Person; onSpeichern:
           </select>
         </div>
       )}
+      <div className="feld">
+        <label htmlFor="p-frist">Übliche Nachhakfrist (Werktage)</label>
+        <input
+          id="p-frist"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={60}
+          value={frist}
+          onChange={(e) => setFrist(e.target.value)}
+          placeholder={`Standard: ${STANDARD_NACHHAK_TAGE}`}
+          aria-describedby="p-frist-hilfe"
+        />
+        <span id="p-frist-hilfe" className="leise">
+          Beim Delegieren ohne Datum wird nach so vielen Werktagen nachgehakt (auch der Knopf „+{frist.trim() || STANDARD_NACHHAK_TAGE} WT“).
+        </span>
+      </div>
       <button className="knopf primaer" type="submit">
         Speichern
       </button>
@@ -246,6 +273,7 @@ export function PersonDetail({ id }: { id: number }) {
           <button className="knopf" onClick={kopieren} title="Agenda als Text kopieren">
             <Icon name="kopie" gross={16} /> Agenda kopieren
           </button>
+          <AuswahlKnopf />
           <button className="icon-knopf" onClick={() => setBearbeiten(true)} aria-label="Person bearbeiten">
             <Icon name="zahnrad" />
           </button>
@@ -292,6 +320,10 @@ export function PersonDetail({ id }: { id: number }) {
       )}
 
       <AppBenutzerVerknuepfung p={p} />
+
+      <WennFunktion f="personenzugang">
+        <PersonZugangAbschnitt p={p} />
+      </WennFunktion>
 
       <Sheet offen={bearbeiten} onZu={() => setBearbeiten(false)} titel="Person bearbeiten">
         <PersonFormular

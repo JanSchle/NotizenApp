@@ -39,6 +39,38 @@ Runden enthalten nur einzelne Personen, keine anderen Runden. Wer selbst Mitglie
 
    Auf breiten Fenstern (Mac, iPad quer) nutzt der Gesprächsmodus die volle Breite: links die Agenda und das Delegierte, rechts **Neue Aufgaben und Zusagen** und **Freie Notizen**. Die rechte Spalte bleibt beim Scrollen stehen, du musst also nicht nach unten scrollen, um etwas zu erfassen. Auf dem iPhone steht alles untereinander.
 9. Tippe auf **Beenden** (oben) oder **Gespräch beenden und Protokoll speichern** (unten). Das Protokoll wird gespeichert und als Text angezeigt. Mit **Protokoll kopieren** fügst du es in Teams, Outlook oder OneNote ein.
+10. Darunter stehen die **Zusagen je Teilnehmer**: für die Person bzw. jedes Mitglied der Runde ein eigener, kurzer Text mit genau ihren Punkten (siehe unten). **Kopieren** je Person, **Alle kopieren** für alle Texte hintereinander.
+
+**Zusagen je Teilnehmer:** Jeder bekommt nur, was ihn betrifft:
+
+- **Deine/Ihre Aufgaben aus dem Gespräch:** was du im Gespräch an die Person delegiert hast, mit Termin („bis Fr 08.01.“).
+- **Für unser nächstes Gespräch vorgemerkt:** vertagte Themen und neue Themen fürs nächste Mal (`+Name`). In einer Runde bekommen alle Mitglieder die Themen der Runde, Themen eines Mitglieds nur dieses.
+- **Entscheidungen** aus dem Gespräch, mit wer entschieden hat und Begründung.
+- **Außerdem noch offen:** die übrigen Aufgaben, die auf die Person warten, mit Termin, Überfälliges markiert. Abschaltbar mit dem Häkchen **Übrige offene delegierte Aufgaben mitnehmen**.
+
+Die Anrede richtet sich nach der Einstellung **Anrede** der Person (du oder Sie), wie beim [Sammel-Nachhaken](nachhaken.md): „Hallo Martina,“ bzw. „Hallo Max Muster,“. Wer keinen einzigen Punkt hat, bekommt keinen Text. Einen Knopf „Als Mail öffnen“ gibt es nicht, weil bei Personen keine E-Mail-Adresse gespeichert ist; kopier den Text in Teams oder Outlook.
+
+Beispiel nach dem 1:1 mit Martina Muster:
+
+```
+Hallo Martina,
+
+kurz zusammengefasst aus unserem Gespräch am 18.12.:
+
+Deine Aufgaben aus dem Gespräch:
+• Schulung planen (bis Fr 15.01.)
+
+Für unser nächstes Gespräch vorgemerkt:
+• Weiterbildung 2027
+
+Außerdem noch offen bei dir:
+• Lagebild SOC (bis Mo 14.12., überfällig)
+
+Wenn etwas nicht passt, gib mir bitte kurz Bescheid.
+
+Danke und Gruß
+Max Muster
+```
 
 **Neuladen ist kein Problem:** Solange das Gespräch läuft, liegt der Entwurf (Notizen, was schon dran war) auf deinem Gerät. Schließt du die App oder lädst neu, geht es genau dort weiter. **Gespräch verwerfen** löscht den Entwurf. Was du an Aufgaben schon geändert hast, bleibt geändert.
 
@@ -99,6 +131,7 @@ Das Protokoll enthält:
 - MCP:
   - `gespraech_vorbereiten` (lesen): Agenda einer Person oder Runde mit Themen, Themen der Mitglieder, Delegiertem samt Nachhak-Stand, beim Chef der Mappe und dem letzten Gespräch. Beispiel: „Bereite mein Weekly vor.“
   - `gespraeche` (lesen): Protokolle mit kopierfertigem Text
+  - `zusagen_text` (lesen, braucht das Recht „vertraulich“, weil es das Protokoll liest): Zusagen je Teilnehmer als Text, mit `gespraech` (ID) oder `person` (dann das letzte Gespräch). `offene: false` lässt die übrigen offenen Delegationen weg, `vertrauliche: true` zeigt Titel vertraulicher Aufgaben. Beispiel: „Schreib mir die Zusagen aus dem letzten Weekly je Teilnehmer.“
   - `gespraech_protokoll_speichern` (schreibt, z. B. aus einer Copilot-Zusammenfassung). Es ändert keine Aufgaben. Die legt Claude getrennt mit `aufgabe_anlegen` an bzw. schließt sie mit `aufgabe_erledigen` ab.
   - `personen`, `person_anlegen`, `person_aendern` kennen `mitglieder` (Namen, Kürzel oder IDs) und `anrede`. Beispiel: „Leg eine Runde ‚Weekly Führungskräfte‘ mit Martina und Max an.“
 
@@ -108,3 +141,4 @@ Das Protokoll enthält:
 - Der Entwurf liegt während des Gesprächs nur auf deinem Gerät (im Browser-Speicher) und wird beim Beenden oder Verwerfen gelöscht.
 - API-Tokens ohne Recht „vertraulich“ sehen von Protokollen nur Anzahl und Datum, nie Inhalte. Einzelne Protokolle abrufen oder löschen können sie nicht (403). Speichern dürfen sie, wenn sie schreiben dürfen.
 - Vertrauliche Themen zeigt der Gesprächsmodus verdeckt („Vertraulicher Punkt“), solange das Auge oben geschlossen ist. Im Protokoll stehen sie mit Titel, prüf den Text also, bevor du ihn weitergibst.
+- In den **Zusagen je Teilnehmer** stehen vertrauliche Aufgaben nur mit Titel, wenn das Auge offen ist, sonst als „Vertraulicher Punkt“.

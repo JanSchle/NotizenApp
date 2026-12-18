@@ -20,6 +20,10 @@
 
 Within the line, the shorthand from the front of the card applies: role as the first character, `>Name`, `+Name`, `@Name`, `!`/`!!`, `*`, `#wort`, dates such as `bis fr`, `15.1.`, `+3`, `kw3`.
 
+**Until the next meeting:** `bis jf` (also `bis 1:1`, `bis termin`, "bis zum nächsten JF"; *bis* = until, *JF* = Jour fixe) means due at the next regular meeting with the person of the line, e.g. `>Max Bericht bis jf`; `bis weekly` or `bis Teamrunde` means due at the next meeting of that round. Counting starts the day after the date (a meeting on the same day does not count); cancelled and moved weeks are taken into account. Only with "bis": "Weekly vorbereiten" (prepare the weekly) stays a title. If there is no matching regular meeting, the due date stays empty and the preview or the scan says why; nothing is guessed. With `bis termin` a round the person belongs to also counts.
+
+**Follow-up when delegating:** Without a date, the person's usual follow-up period applies (set on the person, 1–60 working days), otherwise the default of 3 working days. With `bis jf`, the next Jour fixe is the follow-up date.
+
 ## 2. Free habits (older pages)
 
 Legend: **certain** = unambiguous on several pages · **assumption** = plausible.

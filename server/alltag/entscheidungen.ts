@@ -17,6 +17,7 @@ import type { Person, Rolle } from '../../shared/types.ts';
 import { heute, isoTag } from '../../shared/dates.ts';
 import { parseErfassung, personenDerErfassung, type PersonRef } from '../../shared/parse.ts';
 import type { ProtokollPunkt } from '../../shared/nachhaken.ts';
+import { listeTermine } from './termine.ts';
 import {
   istZuPruefen,
   MAX_BEGRUENDUNG,
@@ -371,7 +372,7 @@ function aufgabeAusKurzschrift(k: Kontext, kurz: string, rolle: Rolle | null): n
   const personen = repo.listePersonen(k);
   const rollen = repo.rollen(k);
   const tag = heute();
-  const x = parseErfassung(kurz, personen, tag, rollen);
+  const x = parseErfassung(kurz, personen, tag, rollen, { termine: listeTermine(k) });
   const loese = (ref: PersonRef | null): number | null => {
     if (!ref) return null;
     if (ref.id != null) return ref.id;

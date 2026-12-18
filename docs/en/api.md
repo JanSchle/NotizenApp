@@ -52,6 +52,7 @@ Every request with `Authorization: Bearer aufg_…`. With this header the server
 | GET | `/api/aufgaben?status=aktiv\|offen\|wartet\|erledigt\|verworfen\|alle&seit=ISO` | lesen |
 | GET | `/api/aufgaben/:id`, `/api/aufgaben/:id/verlauf` | lesen |
 | POST | `/api/aufgaben` | schreiben |
+| POST | `/api/aufgaben/zeilen` | schreiben (several tasks from shorthand lines, at most 50, subtasks via `ebene` (level), all or nothing) |
 | PATCH / DELETE | `/api/aufgaben/:id` | schreiben |
 | POST | `/api/aufgaben/:id/verlauf` | schreiben |
 | DELETE | `/api/verlauf/:id` | schreiben |
@@ -196,10 +197,12 @@ Streamable HTTP under `/roboter` (POST only, stateless, responses as JSON), auth
 |---|---|---|
 | `tagesueberblick` (daily overview) | lesen | Top 3, overdue, due today, follow-up, others; blocked ones with `blockiert_durch`, plus `heute_frei_geworden` |
 | `aufgaben_suchen` (search tasks) | lesen | filter by text, role, status, person (one of the people or delegated to), tag, type, due date |
+| `alles_suchen` (search everything) | lesen | search across decisions, initiatives (milestones, shared tasks, history), meeting minutes and the personnel file; up to 50 hits per area with an excerpt, confidential content only with the right "vertraulich" (otherwise only the count `verdeckt`). See [Search across everything](features/search.md) |
 | `aufgabe_details` (task details) | lesen | one task with people's names, parent task, subtasks, prerequisites, `blockiert_durch`, `wird_gebraucht_von` and the last 20 history entries |
 | `aufgabe_anlegen` (create task) | schreiben | via shorthand (`S >Martina IR-Playbook bis kw2 !`) or fields, also `personen`, `unteraufgabe_von`, `haengt_von` |
 | `aufgabe_aendern` (change task) | schreiben | status, due date, people, delegation, parent task, dependencies, note, tags, Top 3 … |
 | `aufgabe_erledigen` (complete task) | schreiben | done/discarded, optionally with a result in the history and `mit_unteraufgaben`; reports open subtasks and `jetzt_frei` |
+| `aufgaben_sammel` (bulk action) | schreiben | one action for up to 200 tasks, all or nothing: complete, discard, reschedule, delegate, role, priority, Top 3, initiative (no delete). See [Multi-select](features/multi-select.md) |
 | `verlauf_eintragen` (add history entry) | schreiben | attach a status update or result to a task |
 | `wartet_auf` (waiting for) | lesen | delegated tasks per person, follow-ups due |
 | `agenda` | lesen | agenda for a 1:1 or the regular one-on-one with the manager (Jour fixe) as Markdown |
@@ -257,6 +260,17 @@ Only in the stdio client on the Mac (`mcp/stdio.ts`), because they write files i
 | `sicherung_einspielen` (restore backup) | replaces all data; automatic backup beforehand, confirmation `"ALLES ERSETZEN"` |
 
 These tools are not available over the direct HTTP transport (the server cannot write to the Mac).
+
+## Access for people (`/api/extern`)
+
+Separate from API tokens: with the feature **Zugänge für Personen** (access for people, off by default) you create a key `pers_…` for a person in the person detail. Their tools use it to fetch your tasks that involve them (from all roles, never confidential ones) and to report back.
+
+- REST only under `/api/extern/…`: `ich`, `aufgaben`, `aufgaben/{id}`, `…/erledigt`, `…/kommentar`, `…/datum`, `themen`.
+- MCP endpoint `/roboter/extern` with the tools `meine_aufgaben`, `aufgabe_details`, `anleitung`, `erledigt_melden`, `kommentieren`, `datum_vorschlagen`, `thema_anlegen`.
+- Guide `GET /api/extern/doku` (`?sprache=en`) and OpenAPI `GET /api/extern/openapi.json`, both only with the person key; source: [extern.md](extern.md).
+- Person keys work nowhere else; API tokens and sessions do not work under `/api/extern`. These routes are therefore not in `/api/openapi.json`; only the management routes `/api/personen/{id}/zugaenge` (session only) are listed there.
+
+What the person sees and what comes back: [features/person-access.md](features/person-access.md).
 
 ## Backup and restore
 

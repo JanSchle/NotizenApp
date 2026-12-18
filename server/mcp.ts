@@ -42,6 +42,9 @@ import { parseWiederholung, pruefeWiederholung, wiederholungText, type Wiederhol
 import { ALLTAG } from './alltag/index.ts';
 import { naechsterTermin, regelText } from '../shared/termin.ts';
 import type { Termin } from '../shared/types.ts';
+import { nachhakDatum, nachhakTage, STANDARD_NACHHAK_TAGE } from '../shared/nachhakfrist.ts';
+import { aehnlichKompakt, findeAehnliche } from '../shared/dubletten.ts';
+import { funktionAn } from './funktionen.ts';
 import { listeTermine } from './alltag/termine.ts';
 import { zielHinweis } from './alltag/zielnachweis.ts';
 
@@ -55,7 +58,7 @@ const ANLEITUNG = `Persönliche Aufgabenverwaltung des angemeldeten Benutzers (j
 Rollen sind je Benutzer eingestellt (Buchstabe A–Z); tagesueberblick liefert sie im Feld rollen.
 Status: offen, wartet (delegiert, mit Nachhaken-Datum), erledigt, verworfen. Art "thema" = Gesprächsthema für ein 1:1 oder den Jour fixe mit einer Person.
 Datumsangaben: YYYY-MM-DD oder Kurzform (heute, morgen, fr, 15.1., +3, +2w, kw3).
-Personen: personen listet sie mit Beziehung; person_anlegen/person_aendern pflegen Beziehung, Kürzel und Bereich (die Beziehung bestimmt die Rolle).\naufgabe_anlegen versteht die Kurzschrift der App, z. B. "S >Martina IR-Playbook aktualisieren bis kw2 !" (>Name delegiert, +Name Gesprächsthema, @Name betrifft, ! / !! Priorität, #tag, * Top 3 heute).
+Personen: personen listet sie mit Beziehung; person_anlegen/person_aendern pflegen Beziehung, Kürzel und Bereich (die Beziehung bestimmt die Rolle).\naufgabe_anlegen versteht die Kurzschrift der App, z. B. "S >Martina IR-Playbook aktualisieren bis kw2 !" (>Name delegiert, +Name Gesprächsthema, @Name betrifft, ! / !! Priorität, #tag, * Top 3 heute, "bis jf" bzw. "bis weekly" = nächster Regeltermin). Delegieren ohne Datum: nachhaken nach der üblichen Frist der Person (nachhak_tage). Meldet aufgabe_anlegen aehnlich, gab es die Aufgabe vielleicht schon: nachfragen.
 Eine Aufgabe kann mehrere Personen haben (Feld personen, die erste ist die Hauptperson). Themen stehen auf der Agenda jeder ihrer Personen; delegiert wird weiter an genau eine Person (wartet_auf). In der Kurzschrift sind mehrere @Name und +Name erlaubt.
 Unteraufgaben: unteraufgabe_von verweist auf die Eltern-Aufgabe (höchstens 3 Ebenen), Rolle und Vertraulichkeit werden ohne eigene Angabe übernommen. Abhängigkeiten: haengt_von nennt Aufgaben, die vorher erledigt sein müssen; solange eine davon offen ist oder wartet, ist die Aufgabe blockiert (Feld blockiert_durch). aufgabe_details zeigt alle Bezüge einer Aufgabe.
 Kalender: kalender liefert Fälligkeiten, Nachhaken-Termine und Termin-Daten in einem Zeitraum (höchstens ${MAX_KALENDER_TAGE} Tage).
@@ -331,7 +334,22 @@ const S = {
     description: 'Runde (z. B. Weekly Führungskräfte): Mitglieder als Namen, Kürzel oder IDs vorhandener Personen (keine Runden); [] oder null = einzelne Person',
   },
   anrede: { type: 'string', enum: ['du', 'sie'], description: 'Anrede im Nachhak-Text, Standard du' },
+  nachhak_tage: {
+    type: ['integer', 'null'],
+    minimum: 1,
+    maximum: 60,
+    description: `Übliche Nachhakfrist in Werktagen (1–60): beim Delegieren ohne Datum wird so nachgehakt; null = Standard (${STANDARD_NACHHAK_TAGE} Werktage)`,
+  },
 };
+
+/** nachhak_tage aus den Argumenten: undefined = nicht angegeben, null = Standard. */
+function nachhakTageArg(args: Args): number | null | undefined {
+  if (!('nachhak_tage' in args)) return undefined;
+  const v = args.nachhak_tage;
+  if (v === null) return null;
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > 60) throw new Fehler(400, 'nachhak_tage: ganze Zahl 1–60 (Werktage) oder null für den Standard');
+  return v;
+}
 
 /** Regeltermine einer Person (eigene Tabelle, Werkzeug termine): nur Regel und nächstes Vorkommen. */
 function terminInfo(termine: Termin[], p: Person, tag: string): Record<string, unknown> {
@@ -583,7 +601,11 @@ const WERKZEUGE: Werkzeug[] = [
     recht: 'schreiben',
     schreibend: true,
     inputSchema: obj({
-      kurzschrift: { type: 'string', description: 'z. B. "S >Martina IR-Playbook aktualisieren bis kw2 !"; mehrere @Name und +Name möglich' },
+      kurzschrift: {
+        type: 'string',
+        description:
+          'z. B. "S >Martina IR-Playbook aktualisieren bis kw2 !"; mehrere @Name und +Name möglich. "bis jf" (auch bis 1:1, bis termin) = nächster Regeltermin mit der Person der Aufgabe, "bis weekly" bzw. "bis <Runde>" = nächster Termin dieser Runde; ohne passenden Termin bleibt die Fälligkeit leer und die Antwort enthält hinweis. >Name ohne Datum: nachhaken nach der üblichen Frist der Person',
+      },
       titel: { type: 'string' },
       rolle: S.rolle,
       notiz: { type: 'string' },
@@ -608,9 +630,11 @@ const WERKZEUGE: Werkzeug[] = [
       const p = new Personen(c.k);
       const e: AufgabeEingabe = {};
       let personen: number[] = [];
+      let terminHinweis: string | undefined;
       const kurz = text(args, 'kurzschrift', 1000)?.trim();
       if (kurz) {
-        const x = parseErfassung(kurz, p.liste, tag, repo.rollen(c.k));
+        const x = parseErfassung(kurz, p.liste, tag, repo.rollen(c.k), { termine: listeTermine(c.k) });
+        terminHinweis = x.terminFrist?.hinweis;
         personen = [...new Set(personenDerErfassung(x).map((r) => p.ref(r)!))];
         Object.assign(e, {
           titel: x.titel || kurz,
@@ -647,9 +671,26 @@ const WERKZEUGE: Werkzeug[] = [
         e.art = 'thema';
       }
       e.personen = personen;
-      if (e.wartet_auf_id && !e.nachhaken) e.nachhaken = plusWerktage(tag, 3);
+      if (e.wartet_auf_id && !e.nachhaken) e.nachhaken = nachhakDatum(repo.holePerson(c.k, e.wartet_auf_id), tag);
+      // Hinweis auf Doppeltes: vor dem Anlegen mit dem Bestand vergleichen (auch vertrauliche, deren Titel nur mit Recht)
+      const aehnlich = funktionAn(c.k, 'dubletten')
+        ? findeAehnliche({ titel: e.titel, personen: [...personen, e.wartet_auf_id ?? null] }, repo.listeAufgaben({ ...c.k, verdecken: false }, { status: 'alle' }), {
+            heute: tag,
+          }).map((x) => aehnlichKompakt(x, !c.k.verdecken))
+        : [];
       const a = repo.erstelleAufgabe(c.k, e);
-      return { angelegt: kompakt(a, p, tag, 500, statusMap(c)), ...(p.neu.length ? { neue_personen: p.neu } : {}) };
+      return {
+        angelegt: kompakt(a, p, tag, 500, statusMap(c)),
+        ...(p.neu.length ? { neue_personen: p.neu } : {}),
+        ...(terminHinweis ? { hinweis: terminHinweis } : {}),
+        ...(aehnlich.length
+          ? {
+              aehnlich,
+              aehnlich_hinweis:
+                'Es gab schon ähnliche Aufgaben. Frag nach, ob die neue bleiben soll; sonst die neue verwerfen (aufgabe_erledigen mit status verworfen) und den Text per verlauf_eintragen an die bestehende hängen.',
+            }
+          : {}),
+      };
     },
   },
   {
@@ -700,7 +741,7 @@ const WERKZEUGE: Werkzeug[] = [
       const alt = repo.holeAufgabe(c.k, id); // vor dem Anlegen unbekannter Personen: gibt es die Aufgabe?
       ergaenzeFelder(e, args, p, tag, true);
       if (e.wartet_auf_id && e.nachhaken === undefined) {
-        if (!alt.nachhaken || alt.wartet_auf_id !== e.wartet_auf_id) e.nachhaken = plusWerktage(tag, 3);
+        if (!alt.nachhaken || alt.wartet_auf_id !== e.wartet_auf_id) e.nachhaken = nachhakDatum(repo.holePerson(c.k, e.wartet_auf_id), tag);
       }
       const a = repo.aendereAufgabe(c.k, id, e);
       const frei = !abgeschlossen(alt.status) && abgeschlossen(a.status) ? freiGeworden(c, [a.id]) : [];
@@ -936,6 +977,7 @@ const WERKZEUGE: Werkzeug[] = [
           ...(p.benutzer_id != null ? { app_benutzer: p.benutzer_name, zuweisbar: p.zuweisbar === true } : {}),
           ...(istRunde(p) ? { runde: true, mitglieder: (p.mitglieder ?? []).map((m) => alle.find((x) => x.id === m)?.name ?? `#${m}`) } : {}),
           ...(p.anrede === 'sie' ? { anrede: 'sie' } : {}),
+          nachhak_tage: nachhakTage(p),
           ...terminInfo(termine, p, heute()),
         }));
     },
@@ -955,6 +997,7 @@ const WERKZEUGE: Werkzeug[] = [
         bereich: { type: 'string', description: 'optional, z. B. Abteilung oder Firma' },
         mitglieder: S.mitglieder,
         anrede: S.anrede,
+        nachhak_tage: S.nachhak_tage,
       },
       ['name'],
     ),
@@ -965,7 +1008,9 @@ const WERKZEUGE: Werkzeug[] = [
       if (vorhanden) throw new Fehler(409, `${vorhanden.name} gibt es schon (ID ${vorhanden.id}); zum Ändern person_aendern nutzen`);
       const mitglieder = mitgliederIds(c, args);
       const anrede = anredeArg(args);
+      const frist = nachhakTageArg(args);
       const p = repo.erstellePerson(c.k, {
+        ...(frist !== undefined ? { nachhak_tage: frist } : {}),
         name,
         beziehung: (text(args, 'beziehung', 20) as Beziehung | undefined) ?? 'sonstige',
         kuerzel: text(args, 'kuerzel', 100),
@@ -973,14 +1018,24 @@ const WERKZEUGE: Werkzeug[] = [
         ...(mitglieder !== undefined ? { mitglieder } : {}),
         ...(anrede !== undefined ? { anrede } : {}),
       });
-      return { angelegt: { id: p.id, name: p.name, beziehung: p.beziehung, kuerzel: p.kuerzel || null, bereich: p.bereich || null, ...rundeInfo(c, p) } };
+      return {
+        angelegt: {
+          id: p.id,
+          name: p.name,
+          beziehung: p.beziehung,
+          kuerzel: p.kuerzel || null,
+          bereich: p.bereich || null,
+          nachhak_tage: nachhakTage(p),
+          ...rundeInfo(c, p),
+        },
+      };
     },
   },
   {
     name: 'person_aendern',
     title: 'Person ändern',
     description:
-      'Ändert Name, Beziehung, Kürzel, Bereich, Anrede (du/sie) oder Mitglieder einer Person bzw. Runde oder deaktiviert sie (aktiv=false). mitglieder ersetzt die Liste; [] oder null macht aus der Runde wieder eine einzelne Person. Deaktivierte Personen bleiben an ihren Aufgaben erhalten. Mit benutzer wird die Person mit einem App-Benutzer (Kollege mit eigenem Konto) verknüpft, damit sich Aufgaben in seine App zuweisen lassen; gesucht wird nach dem Anzeigenamen, nur unter Kollegen, die Zuweisungen empfangen. null löst die Verknüpfung. Regeltermine (Weekly, Jour fixe) pflegen termin_anlegen und termin_aendern.',
+      'Ändert Name, Beziehung, Kürzel, Bereich, Anrede (du/sie), übliche Nachhakfrist (nachhak_tage, Werktage) oder Mitglieder einer Person bzw. Runde oder deaktiviert sie (aktiv=false). mitglieder ersetzt die Liste; [] oder null macht aus der Runde wieder eine einzelne Person. Deaktivierte Personen bleiben an ihren Aufgaben erhalten. Mit benutzer wird die Person mit einem App-Benutzer (Kollege mit eigenem Konto) verknüpft, damit sich Aufgaben in seine App zuweisen lassen; gesucht wird nach dem Anzeigenamen, nur unter Kollegen, die Zuweisungen empfangen. null löst die Verknüpfung. Regeltermine (Weekly, Jour fixe) pflegen termin_anlegen und termin_aendern.',
     recht: 'schreiben',
     schreibend: true,
     inputSchema: obj(
@@ -994,6 +1049,7 @@ const WERKZEUGE: Werkzeug[] = [
         benutzer: { type: ['string', 'null'], description: 'Anzeigename des App-Benutzers zum Verknüpfen (mindestens 2 Zeichen, muss eindeutig sein); null löst die Verknüpfung' },
         mitglieder: S.mitglieder,
         anrede: S.anrede,
+        nachhak_tage: S.nachhak_tage,
       },
       ['person'],
     ),
@@ -1017,6 +1073,8 @@ const WERKZEUGE: Werkzeug[] = [
       if (mitglieder !== undefined) teil.mitglieder = mitglieder;
       const anrede = anredeArg(args);
       if (anrede !== undefined) teil.anrede = anrede;
+      const frist = nachhakTageArg(args);
+      if (frist !== undefined) teil.nachhak_tage = frist;
       if (!Object.keys(teil).length) throw new Fehler(400, 'Nichts zu ändern');
       const neu = repo.aenderePerson(c.k, p.id, teil);
       return {
@@ -1029,6 +1087,7 @@ const WERKZEUGE: Werkzeug[] = [
           aktiv: neu.aktiv,
           app_benutzer: neu.benutzer_id != null ? neu.benutzer_name : null,
           anrede: neu.anrede ?? 'du',
+          nachhak_tage: nachhakTage(neu),
           ...rundeInfo(c, neu),
         },
       };
@@ -1075,7 +1134,7 @@ const WERKZEUGE: Werkzeug[] = [
     name: 'aufgabe_zuweisen',
     title: 'Aufgabe in der App eines Kollegen zuweisen',
     description:
-      'Delegiert eine Aufgabe an eine Person, die mit einem App-Benutzer verknüpft ist, und legt sie in dessen App zum Annehmen bereit (Status wartet, Nachhaken ohne Angabe in 3 Werktagen). Lehnt der Kollege ab, liegt die Aufgabe wieder bei dir. Höchstens 50 Zuweisungen pro Stunde.',
+      'Delegiert eine Aufgabe an eine Person, die mit einem App-Benutzer verknüpft ist, und legt sie in dessen App zum Annehmen bereit (Status wartet, Nachhaken ohne Angabe nach der üblichen Frist der Person, Standard 3 Werktage). Lehnt der Kollege ab, liegt die Aufgabe wieder bei dir. Höchstens 50 Zuweisungen pro Stunde.',
     recht: 'schreiben',
     schreibend: true,
     inputSchema: obj({ id: S.id, an: { ...S.person, description: 'Name, Kürzel oder ID der verknüpften Person' }, nachhaken: S.datum }, ['id', 'an']),
@@ -1089,7 +1148,7 @@ const WERKZEUGE: Werkzeug[] = [
       const nh = datum(args, 'nachhaken', tag);
       const e: AufgabeEingabe = { wartet_auf_id: person.id, zuweisen: true };
       if (nh !== undefined) e.nachhaken = nh;
-      else if (!alt.nachhaken || alt.wartet_auf_id !== person.id) e.nachhaken = plusWerktage(tag, 3);
+      else if (!alt.nachhaken || alt.wartet_auf_id !== person.id) e.nachhaken = nachhakDatum(person, tag);
       const a = repo.aendereAufgabe(c.k, id, e);
       return { zugewiesen: kompakt(a, p, tag, 500, statusMap(c)) };
     },
@@ -1420,8 +1479,9 @@ const HILFEN: McpHilfen = {
 };
 WERKZEUGE.push(...ALLTAG.flatMap((m) => m.werkzeuge?.(HILFEN) ?? []));
 
-export function werkzeugListe(rechte: Recht[]) {
-  return WERKZEUGE.filter((w) => rechte.includes(w.recht)).map((w) => ({
+/** Werkzeug-Beschreibung für tools/list (auch für weitere MCP-Server wie den für Personen, server/extern.ts). */
+export function mcpWerkzeugInfo(w: Pick<Werkzeug, 'name' | 'title' | 'description' | 'schreibend' | 'destruktiv' | 'inputSchema'>) {
+  return {
     name: w.name,
     title: w.title,
     description: (w.schreibend ? '[schreibt] ' : '') + w.description,
@@ -1433,7 +1493,40 @@ export function werkzeugListe(rechte: Recht[]) {
       idempotentHint: !w.schreibend,
       openWorldHint: false,
     },
-  }));
+  };
+}
+
+export function werkzeugListe(rechte: Recht[]) {
+  return WERKZEUGE.filter((w) => rechte.includes(w.recht)).map(mcpWerkzeugInfo);
+}
+
+/**
+ * Ein MCP-Server über dieses JSON-RPC: der Hauptserver (hauptServer) oder ein weiterer mit eigenen
+ * Werkzeugen, z. B. der für Zugänge von Personen (server/extern.ts).
+ */
+export interface McpServerDef {
+  info: { name: string; title: string; version: string };
+  anleitung: string;
+  /** Einträge für tools/list (nur die erlaubten) */
+  liste: () => unknown[];
+  /** null = unbekanntes Werkzeug; verweigert = Text, warum dieser Zugang es nicht aufrufen darf */
+  finde: (name: unknown) => { verweigert?: string; aufruf: (args: Args) => unknown } | null;
+}
+
+function hauptServer(c: McpKontext): McpServerDef {
+  return {
+    info: SERVER_INFO,
+    anleitung: `${ANLEITUNG}\nAngemeldet als ${c.benutzer}, Rechte dieses Zugangs: ${c.rechte.join(', ')}.`,
+    liste: () => werkzeugListe(c.rechte),
+    finde: (name) => {
+      const w = WERKZEUGE.find((x) => x.name === name);
+      if (!w) return null;
+      return {
+        verweigert: c.rechte.includes(w.recht) ? undefined : `Diesem API-Zugang fehlt das Recht „${w.recht}“.`,
+        aufruf: (args) => w.aufruf(args, c),
+      };
+    },
+  };
 }
 
 // ---------- JSON-RPC ----------
@@ -1442,7 +1535,7 @@ type Id = string | number | null;
 const ergebnis = (id: Id, result: unknown) => ({ jsonrpc: '2.0' as const, id, result });
 const fehler = (id: Id, code: number, message: string) => ({ jsonrpc: '2.0' as const, id, error: { code, message } });
 
-async function einzeln(n: unknown, c: McpKontext): Promise<object | null> {
+async function einzeln(n: unknown, s: McpServerDef): Promise<object | null> {
   if (!n || typeof n !== 'object' || Array.isArray(n)) return fehler(null, -32600, 'Ungültige Anfrage');
   const m = n as { jsonrpc?: unknown; id?: unknown; method?: unknown; params?: unknown };
   // Antworten des Clients (wir senden keine Anfragen) und Benachrichtigungen brauchen keine Antwort
@@ -1459,23 +1552,22 @@ async function einzeln(n: unknown, c: McpKontext): Promise<object | null> {
       return ergebnis(id, {
         protocolVersion: MCP_VERSIONEN.includes(gewuenscht) ? gewuenscht : STANDARD_VERSION,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: SERVER_INFO,
-        instructions: `${ANLEITUNG}\nAngemeldet als ${c.benutzer}, Rechte dieses Zugangs: ${c.rechte.join(', ')}.`,
+        serverInfo: s.info,
+        instructions: s.anleitung,
       });
     }
     case 'ping':
       return ergebnis(id, {});
     case 'tools/list':
-      return ergebnis(id, { tools: werkzeugListe(c.rechte) });
+      return ergebnis(id, { tools: s.liste() });
     case 'tools/call': {
-      const w = WERKZEUGE.find((x) => x.name === params.name);
+      const w = s.finde(params.name);
       if (!w) return fehler(id, -32602, `Unbekanntes Werkzeug: ${String(params.name)}`);
       const args = params.arguments ?? {};
       if (typeof args !== 'object' || Array.isArray(args)) return fehler(id, -32602, 'arguments muss ein Objekt sein');
-      if (!c.rechte.includes(w.recht))
-        return ergebnis(id, { content: [{ type: 'text', text: `Diesem API-Zugang fehlt das Recht „${w.recht}“.` }], isError: true });
+      if (w.verweigert) return ergebnis(id, { content: [{ type: 'text', text: w.verweigert }], isError: true });
       try {
-        const r = w.aufruf(args as Args, c);
+        const r = w.aufruf(args as Args);
         // Werkzeuge können fertige MCP-Inhalte liefern (z. B. ein Bild)
         if (r && typeof r === 'object' && Array.isArray((r as { mcpInhalt?: unknown }).mcpInhalt))
           return ergebnis(id, { content: (r as { mcpInhalt: unknown[] }).mcpInhalt });
@@ -1492,10 +1584,15 @@ async function einzeln(n: unknown, c: McpKontext): Promise<object | null> {
 
 /** Verarbeitet eine JSON-RPC-Nachricht oder einen Stapel; null = nichts zu antworten (HTTP 202). */
 export async function mcpVerarbeite(nachricht: unknown, c: McpKontext): Promise<object | null> {
+  return mcpVerarbeiteMit(nachricht, hauptServer(c));
+}
+
+/** Wie mcpVerarbeite, aber für einen beliebigen MCP-Server (eigene Werkzeuge und Anleitung). */
+export async function mcpVerarbeiteMit(nachricht: unknown, s: McpServerDef): Promise<object | null> {
   if (Array.isArray(nachricht)) {
     if (!nachricht.length) return fehler(null, -32600, 'Leerer Stapel');
-    const antworten = (await Promise.all(nachricht.map((n) => einzeln(n, c)))).filter((x) => x !== null);
+    const antworten = (await Promise.all(nachricht.map((n) => einzeln(n, s)))).filter((x) => x !== null);
     return antworten.length ? antworten : null;
   }
-  return einzeln(nachricht, c);
+  return einzeln(nachricht, s);
 }
