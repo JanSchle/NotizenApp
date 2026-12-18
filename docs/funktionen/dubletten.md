@@ -21,6 +21,8 @@ Dieselbe Sache landet schnell zweimal in der Liste: einmal aus dem Notizbuch, ei
 
 **Copilot-Import und Claude (MCP):** `aufgabe_anlegen` liefert in der Antwort das Feld `aehnlich` mit den ähnlichen Aufgaben (Id, Titel, Status, Ähnlichkeit in Prozent). Claude fragt dann nach, ob die neue bleiben soll oder ob es den Text lieber an die bestehende hängt.
 
+**Prüfen ohne Anlegen:** Das MCP-Werkzeug `doppelte_pruefen` vergleicht eine geplante Aufgabe (Kurzschrift oder Titel) mit dem Bestand und legt nichts an, auch keine unbekannten Personen. Beim Copilot-Import prüft Claude so jede Zeile vorher, zeigt dir den Plan mit „neu“ oder „gibt es schon“ und legt erst nach deinem Ja an.
+
 **Was als ähnlich gilt:**
 
 - Verglichen wird mit **offenen** und **wartenden** Aufgaben und mit Aufgaben, die in den **letzten 14 Tagen erledigt** wurden (der Hinweis sagt dann „erledigt vor 3 Tagen“). Verworfene zählen nicht.
@@ -40,6 +42,7 @@ Ein- und ausschalten unter **Einstellungen → Funktionen → Hinweis auf Doppel
 
 ## Per API und MCP
 
+- MCP `doppelte_pruefen` (Recht „lesen“, legt nichts an): Eingabe `kurzschrift` oder `titel`, optional `personen`. Antwort: `vorschau` (Titel, Rolle, Art, Fälligkeit, Priorität, Delegation, Nachhaken, Personen), `aehnlich` (wie unten), `doppelt_wahrscheinlich`, bei unbekannten Namen `unbekannte_personen`. Prüft auch, wenn der Hinweis in der App ausgeschaltet ist, und sagt das dann in `funktion_aus`.
 - MCP `aufgabe_anlegen`: Antwort mit `aehnlich` (Liste mit `id`, `titel`, `status`, ggf. `faellig` oder `erledigt_am`, `aehnlichkeit` in Prozent, `gleiche_person`) und `aehnlich_hinweis`. Die Aufgabe ist da schon angelegt; soll sie doch nicht bleiben, verwirft Claude sie (`aufgabe_erledigen` mit `status: verworfen`) und hängt den Text mit `verlauf_eintragen` an die bestehende.
 - Ein Zugang ohne Recht „vertraulich“ sieht bei vertraulichen Treffern nur `titel: "eine vertrauliche Aufgabe"` und `verdeckt: true`.
 

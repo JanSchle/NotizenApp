@@ -58,7 +58,7 @@ const ANLEITUNG = `Persönliche Aufgabenverwaltung des angemeldeten Benutzers (j
 Rollen sind je Benutzer eingestellt (Buchstabe A–Z); tagesueberblick liefert sie im Feld rollen.
 Status: offen, wartet (delegiert, mit Nachhaken-Datum), erledigt, verworfen. Art "thema" = Gesprächsthema für ein 1:1 oder den Jour fixe mit einer Person.
 Datumsangaben: YYYY-MM-DD oder Kurzform (heute, morgen, fr, 15.1., +3, +2w, kw3).
-Personen: personen listet sie mit Beziehung; person_anlegen/person_aendern pflegen Beziehung, Kürzel und Bereich (die Beziehung bestimmt die Rolle).\naufgabe_anlegen versteht die Kurzschrift der App, z. B. "S >Martina IR-Playbook aktualisieren bis kw2 !" (>Name delegiert, +Name Gesprächsthema, @Name betrifft, ! / !! Priorität, #tag, * Top 3 heute, "bis jf" bzw. "bis weekly" = nächster Regeltermin). Delegieren ohne Datum: nachhaken nach der üblichen Frist der Person (nachhak_tage). Meldet aufgabe_anlegen aehnlich, gab es die Aufgabe vielleicht schon: nachfragen.
+Personen: personen listet sie mit Beziehung; person_anlegen/person_aendern pflegen Beziehung, Kürzel und Bereich (die Beziehung bestimmt die Rolle).\naufgabe_anlegen versteht die Kurzschrift der App, z. B. "S >Martina IR-Playbook aktualisieren bis kw2 !" (>Name delegiert, +Name Gesprächsthema, @Name betrifft, ! / !! Priorität, #tag, * Top 3 heute, "bis jf" bzw. "bis weekly" = nächster Regeltermin). Delegieren ohne Datum: nachhaken nach der üblichen Frist der Person (nachhak_tage). Meldet aufgabe_anlegen aehnlich, gab es die Aufgabe vielleicht schon: nachfragen. Bei Importen mehrerer Aufgaben vorher jede mit doppelte_pruefen prüfen (legt nichts an) und den Plan zeigen.
 Eine Aufgabe kann mehrere Personen haben (Feld personen, die erste ist die Hauptperson). Themen stehen auf der Agenda jeder ihrer Personen; delegiert wird weiter an genau eine Person (wartet_auf). In der Kurzschrift sind mehrere @Name und +Name erlaubt.
 Unteraufgaben: unteraufgabe_von verweist auf die Eltern-Aufgabe (höchstens 3 Ebenen), Rolle und Vertraulichkeit werden ohne eigene Angabe übernommen. Abhängigkeiten: haengt_von nennt Aufgaben, die vorher erledigt sein müssen; solange eine davon offen ist oder wartet, ist die Aufgabe blockiert (Feld blockiert_durch). aufgabe_details zeigt alle Bezüge einer Aufgabe.
 Kalender: kalender liefert Fälligkeiten, Nachhaken-Termine und Termin-Daten in einem Zeitraum (höchstens ${MAX_KALENDER_TAGE} Tage).
@@ -591,6 +591,74 @@ const WERKZEUGE: Werkzeug[] = [
       const sortiert = status === 'erledigt' || status === 'verworfen' ? liste.sort((a, b) => (b.erledigt_at ?? '').localeCompare(a.erledigt_at ?? '')) : sortiere(liste);
       const nachId = new Map(repo.strukturKnoten(c.k).map((x) => [x.id, x]));
       return { anzahl: sortiert.length, aufgaben: sortiert.slice(0, limit).map((a) => kompakt(a, p, tag, 500, nachId)) };
+    },
+  },
+  {
+    name: 'doppelte_pruefen',
+    title: 'Auf Doppeltes prüfen (ohne Anlegen)',
+    description:
+      'Prüft eine geplante Aufgabe gegen den Bestand und legt nichts an, auch keine unbekannten Personen. Liefert die erkannte Vorschau (Titel, Rolle, Personen, Fälligkeit, Delegation, Nachhaken) und unter aehnlich die ähnlichen offenen, wartenden oder in den letzten 14 Tagen erledigten Aufgaben. Gedacht für Importe (z. B. Copilot-Block): erst jede Zeile prüfen, den Plan zeigen, dann anlegen oder an die bestehende Aufgabe hängen.',
+    recht: 'lesen',
+    schreibend: false,
+    inputSchema: obj({
+      kurzschrift: { type: 'string', description: 'wie bei aufgabe_anlegen, z. B. "S >Martina IR-Playbook aktualisieren bis kw2 !"' },
+      titel: { type: 'string', description: 'statt oder zusätzlich zur Kurzschrift' },
+      personen: { type: 'array', items: { type: ['string', 'integer'] }, description: 'beteiligte Personen (Name, Kürzel oder ID); erhöhen die Ähnlichkeit bei gleicher Person' },
+    }),
+    aufruf: (args, c) => {
+      const tag = heute();
+      const p = new Personen(c.k);
+      const kurz = text(args, 'kurzschrift', 1000)?.trim();
+      let titel = text(args, 'titel', 500)?.trim();
+      const bekannte: number[] = [];
+      const unbekannt: string[] = [];
+      const merke = (r: PersonRef | null) => {
+        if (!r) return null;
+        if (r.id != null) {
+          if (!bekannte.includes(r.id)) bekannte.push(r.id);
+          return r.id;
+        }
+        if (!unbekannt.includes(r.roh)) unbekannt.push(r.roh);
+        return null;
+      };
+      let vorschau: Record<string, unknown> = {};
+      let wartetAuf: number | null = null;
+      if (kurz) {
+        const x = parseErfassung(kurz, p.liste, tag, repo.rollen(c.k), { termine: listeTermine(c.k) });
+        for (const r of personenDerErfassung(x)) merke(r);
+        wartetAuf = merke(x.wartetAuf);
+        const nachhaken = x.nachhaken ?? (wartetAuf != null ? nachhakDatum(repo.holePerson(c.k, wartetAuf), tag) : null);
+        titel = titel || x.titel || kurz;
+        vorschau = {
+          rolle: x.rolle ?? null,
+          art: x.themen.length ? 'thema' : 'aufgabe',
+          faellig: x.faellig ?? null,
+          prio: x.prio,
+          wartet_auf: wartetAuf != null ? p.name(wartetAuf) : (x.wartetAuf?.roh ?? null),
+          nachhaken,
+          ...(x.terminFrist?.hinweis ? { hinweis: x.terminFrist.hinweis } : {}),
+        };
+      }
+      if (!titel) throw new Fehler(400, 'kurzschrift oder titel angeben');
+      if (args.personen !== undefined) {
+        if (!Array.isArray(args.personen)) throw new Fehler(400, 'personen: Liste von Namen oder IDs erwartet');
+        for (const w of args.personen) {
+          const id = p.finde(w, 'personen');
+          if (id != null) {
+            if (!bekannte.includes(id)) bekannte.push(id);
+          } else if (!unbekannt.includes(String(w).trim())) unbekannt.push(String(w).trim());
+        }
+      }
+      const aehnlich = findeAehnliche({ titel, personen: [...bekannte, wartetAuf] }, repo.listeAufgaben({ ...c.k, verdecken: false }, { status: 'alle' }), {
+        heute: tag,
+      }).map((x) => aehnlichKompakt(x, !c.k.verdecken));
+      return {
+        vorschau: { titel, ...vorschau, personen: bekannte.map((id) => p.name(id)) },
+        ...(unbekannt.length ? { unbekannte_personen: unbekannt, personen_hinweis: 'Diese Namen gibt es noch nicht; aufgabe_anlegen würde sie als neue Personen anlegen.' } : {}),
+        aehnlich,
+        doppelt_wahrscheinlich: aehnlich.length > 0,
+        ...(funktionAn(c.k, 'dubletten') ? {} : { funktion_aus: 'Der Hinweis auf Doppeltes ist in der App ausgeschaltet; geprüft wurde trotzdem.' }),
+      };
     },
   },
   {

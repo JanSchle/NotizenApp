@@ -290,6 +290,7 @@ test('MCP tools/list richtet sich nach den Rechten, schreibende Werkzeuge sind g
     'chef_mappe',
     'dashboard_auswerten',
     'dashboards',
+    'doppelte_pruefen',
     'entscheidungen',
     'gespraech_vorbereiten',
     'gespraeche',
@@ -376,6 +377,22 @@ test('MCP tools/call: anlegen per Kurzschrift, ändern, Verlauf, erledigen', asy
   const roh = (await jan.api('GET', `/api/aufgaben/${mcpAufgabe}`)).daten;
   assert.equal(roh.quelle, 'mcp');
 
+  // Auf Doppeltes prüfen: findet die eben angelegte, legt nichts an (auch keine Person), geht mit Recht „lesen“
+  const personenVorher = (await jan.api('GET', '/api/personen')).daten.length;
+  const aufgabenVorher = (await jan.api('GET', '/api/aufgaben')).daten.length;
+  const pr = await werkzeug(tokens.lesen, 'doppelte_pruefen', { kurzschrift: 'S >Martina IR-Playbook aktualisieren @Unbekannter' });
+  assert.equal(pr.fehler, false, pr.text);
+  assert.equal(pr.daten.vorschau.titel, 'IR-Playbook aktualisieren');
+  assert.equal(pr.daten.vorschau.wartet_auf, 'Martina Muster');
+  assert.equal(pr.daten.doppelt_wahrscheinlich, true);
+  assert.equal(pr.daten.aehnlich[0].id, mcpAufgabe);
+  assert.deepEqual(pr.daten.unbekannte_personen, ['Unbekannter']);
+  assert.equal((await jan.api('GET', '/api/personen')).daten.length, personenVorher, 'keine Person angelegt');
+  assert.equal((await jan.api('GET', '/api/aufgaben')).daten.length, aufgabenVorher, 'keine Aufgabe angelegt');
+  const keins = await werkzeug(tokens.lesen, 'doppelte_pruefen', { titel: 'Weihnachtsfeier Bowling organisieren' });
+  assert.equal(keins.daten.doppelt_wahrscheinlich, false);
+  assert.equal((await werkzeug(tokens.lesen, 'doppelte_pruefen', {})).fehler, true);
+
   const neu = await werkzeug(tokens.schreiben, 'aufgabe_anlegen', { titel: 'Budget 2027', rolle: 'K', person: 'Neuer Kollege', faellig: '2026-12-31' });
   assert.deepEqual(neu.daten.neue_personen, ['Neuer Kollege']);
   assert.equal((await werkzeug(tokens.schreiben, 'aufgabe_anlegen', { titel: 'ohne Rolle' })).fehler, true);
@@ -453,7 +470,7 @@ test('stdio-Einstieg reicht JSON-RPC an den MCP-Pfad weiter', async () => {
   await new Promise((ok) => kind.once('exit', ok));
   const nachId = new Map(antworten.map((a) => [a.id, a]));
   assert.equal(nachId.get(1).result.serverInfo.name, 'aufgaben');
-  assert.equal(nachId.get(2).result.tools.length, 30); // nur lesende (Token mit Recht „lesen“), davon 2 aus Vorhaben, 1 aus Entscheidungen, 1 aus der Suche (alles_suchen), 1 aus dem Team (team_uebersicht), 1 aus dem Gesprächsmodus (zusagen_text)
+  assert.equal(nachId.get(2).result.tools.length, 31); // nur lesende (Token mit Recht „lesen“), davon 1 doppelte_pruefen, 2 aus Vorhaben, 1 aus Entscheidungen, 1 aus der Suche (alles_suchen), 1 aus dem Team (team_uebersicht), 1 aus dem Gesprächsmodus (zusagen_text)
 });
 
 test('stdio-Einstieg: ungültiges Token wird als JSON-RPC-Fehler gemeldet', async () => {

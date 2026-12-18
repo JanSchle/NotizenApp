@@ -197,6 +197,7 @@ Streamable HTTP unter `/roboter` (nur POST, zustandslos, Antworten als JSON), An
 | `aufgaben_suchen` | lesen | Filter nach Text, Rolle, Status, Person (eine der Personen oder delegiert an), Tag, Art, Fälligkeit |
 | `alles_suchen` | lesen | Suche über Entscheidungen, Vorhaben (Meilensteine, gemeinsame Aufgaben, Verlauf), Gesprächsprotokolle und Personalakte; je Bereich bis zu 50 Treffer mit Ausschnitt, Vertrauliches nur mit Recht „vertraulich“ (sonst Anzahl `verdeckt`). Siehe [Suche über alles](funktionen/suche.md) |
 | `aufgabe_details` | lesen | eine Aufgabe mit Personen-Namen, Eltern-Aufgabe, Unteraufgaben, Voraussetzungen, `blockiert_durch`, `wird_gebraucht_von` und den letzten 20 Verlaufseinträgen |
+| `doppelte_pruefen` | lesen | prüft eine geplante Aufgabe (Kurzschrift oder Titel) auf Doppeltes, legt nichts an (auch keine Personen); Antwort `vorschau`, `aehnlich`, `doppelt_wahrscheinlich` |
 | `aufgabe_anlegen` | schreiben | per Kurzschrift (`S >Martina IR-Playbook bis kw2 !`) oder Feldern, auch `personen`, `unteraufgabe_von`, `haengt_von` |
 | `aufgabe_aendern` | schreiben | Status, Fälligkeit, Personen, Delegation, Eltern-Aufgabe, Abhängigkeiten, Notiz, Tags, Top 3 … |
 | `aufgabe_erledigen` | schreiben | erledigt/verworfen, optional mit Ergebnis im Verlauf und `mit_unteraufgaben`; meldet offene Unteraufgaben und `jetzt_frei` |

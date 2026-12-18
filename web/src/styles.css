@@ -2706,3 +2706,36 @@ textarea.prompt-text {
   justify-content: flex-end;
   margin: -4px 0 8px;
 }
+
+/* Einstellungen → Menü: Reihenfolge */
+.menue-reihenfolge ol {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.menue-zeile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--linie);
+}
+.menue-zeile:last-child {
+  border-bottom: none;
+}
+.menue-name {
+  flex: 1;
+  min-width: 0;
+}
+.menue-pfeile {
+  display: inline-flex;
+  gap: 4px;
+}
+.menue-pfeile .icon-knopf {
+  width: 32px;
+  height: 32px;
+  font-size: 1rem;
+}
+.menue-pfeile .icon-knopf:disabled {
+  opacity: 0.3;
+}

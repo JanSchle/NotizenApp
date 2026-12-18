@@ -14,7 +14,7 @@ import { KalenderSeite } from './Kalender.tsx';
 import { DashboardSeite, startDashboard } from './Dashboards.tsx';
 import { usePfad, navigiere } from './navigation.ts';
 import { FunktionenSchalter, ladeFunktionen, useAusgeschaltet, WennFunktion } from './funktionen.tsx';
-import { FUNKTIONEN } from '../../shared/funktionen.ts';
+import { ladeMenue, MenueReihenfolge, useSichtbaresMenue } from './menue.tsx';
 import { Wochenplanung } from './Wochenplanung.tsx';
 import { GespraechSeite } from './Gespraech.tsx';
 import { PushGeraet } from './Push.tsx';
@@ -62,24 +62,8 @@ function useThema(): [Thema, (t: Thema) => void] {
 
 // ---------- App ----------
 
-// Reihenfolge = Vorrang für die untere Leiste auf dem iPhone: die ersten vier sichtbaren stehen dort, der Rest unter „Mehr“.
-// Kanban, Kalender und Dashboards kann jeder Benutzer in den Einstellungen ausblenden.
-const NAV = [
-  { pfad: '/heute', name: 'Heute', icon: 'heute' },
-  { pfad: '/kanban', name: 'Kanban', icon: 'kanban' },
-  { pfad: '/kalender', name: 'Kalender', icon: 'kalender' },
-  { pfad: '/dashboards', name: 'Dashboards', icon: 'dashboard' },
-  { pfad: '/termine', name: 'Termine', icon: 'uhr' },
-  { pfad: '/vorhaben', name: 'Vorhaben', icon: 'vorhaben' },
-  { pfad: '/entscheidungen', name: 'Entscheidungen', icon: 'entscheidung' },
-  { pfad: '/zielkarten', name: 'Zielkarten', icon: 'ziel' },
-  { pfad: '/wartet', name: 'Wartet auf', icon: 'warten' },
-  { pfad: '/team', name: 'Team', icon: 'team' },
-  { pfad: '/sichten', name: 'Sichten', icon: 'sichten' },
-  { pfad: '/rollen', name: 'Rollen', icon: 'rollen' },
-  { pfad: '/personen', name: 'Personen', icon: 'personen' },
-  { pfad: '/woche', name: 'Woche', icon: 'woche' },
-];
+// Menüpunkte und ihre Reihenfolge je Benutzer stehen in menue.tsx: die ersten vier sichtbaren stehen auf dem
+// iPhone in der unteren Leiste, der Rest unter „Mehr“.
 
 export function App() {
   const z = useZustand();
@@ -91,11 +75,13 @@ export function App() {
   const [mehrOffen, setMehrOffen] = useState(false);
   const aus = useAusgeschaltet();
   useEffect(() => {
-    if (z.angemeldet) void ladeFunktionen();
+    if (z.angemeldet) {
+      void ladeFunktionen();
+      void ladeMenue();
+    }
   }, [z.angemeldet]);
-  // Menüpunkte ausgeschalteter Funktionen (Kanban, Kalender, Dashboards) verschwinden
-  const ausPfade = FUNKTIONEN.filter((f) => f.pfad && aus.includes(f.key)).map((f) => f.pfad);
-  const sichtbar = NAV.filter((n) => !ausPfade.includes(n.pfad)).map((n, i) => ({ ...n, mobil: i < 4 }));
+  // eigene Reihenfolge, ohne Menüpunkte ausgeschalteter Funktionen
+  const sichtbar = useSichtbaresMenue();
 
   // Direktlink aus der Erinnerungs-Mail: #/aufgabe/<id> öffnet das Detail, sobald die Daten da sind
   const direkt = /^\/aufgabe\/(\d+)$/.exec(pfad);
@@ -364,6 +350,12 @@ function Einstellungen({ thema, setThema, onZu }: { thema: Thema; setThema: (t: 
         <h3>Funktionen</h3>
         <p className="hinweis">Was du ausschaltest, verschwindet aus der App, auf allen deinen Geräten. Mails und Mitteilungen dazu kommen dann auch nicht mehr. Deine Daten bleiben erhalten.</p>
         <FunktionenSchalter onHilfe={onZu} />
+      </section>
+
+      <section>
+        <h3>Menü</h3>
+        <p className="hinweis">Reihenfolge der Menüpunkte, auf allen deinen Geräten. Die ersten vier stehen auf dem iPhone in der unteren Leiste, der Rest unter „Mehr“.</p>
+        <MenueReihenfolge />
       </section>
 
       <WennFunktion f="push">

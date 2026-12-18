@@ -199,6 +199,7 @@ Streamable HTTP under `/roboter` (POST only, stateless, responses as JSON), auth
 | `aufgaben_suchen` (search tasks) | lesen | filter by text, role, status, person (one of the people or delegated to), tag, type, due date |
 | `alles_suchen` (search everything) | lesen | search across decisions, initiatives (milestones, shared tasks, history), meeting minutes and the personnel file; up to 50 hits per area with an excerpt, confidential content only with the right "vertraulich" (otherwise only the count `verdeckt`). See [Search across everything](features/search.md) |
 | `aufgabe_details` (task details) | lesen | one task with people's names, parent task, subtasks, prerequisites, `blockiert_durch`, `wird_gebraucht_von` and the last 20 history entries |
+| `doppelte_pruefen` (check for duplicates) | lesen | checks a planned task (shorthand or title) for duplicates and creates nothing (not even people); response `vorschau`, `aehnlich`, `doppelt_wahrscheinlich` |
 | `aufgabe_anlegen` (create task) | schreiben | via shorthand (`S >Martina IR-Playbook bis kw2 !`) or fields, also `personen`, `unteraufgabe_von`, `haengt_von` |
 | `aufgabe_aendern` (change task) | schreiben | status, due date, people, delegation, parent task, dependencies, note, tags, Top 3 … |
 | `aufgabe_erledigen` (complete task) | schreiben | done/discarded, optionally with a result in the history and `mit_unteraufgaben`; reports open subtasks and `jetzt_frei` |

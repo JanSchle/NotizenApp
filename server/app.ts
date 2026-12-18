@@ -145,7 +145,7 @@ const SICHERHEITS_HEADER: Record<string, string> = {
 };
 
 // Einstellungen, die die Oberfläche lesen und schreiben darf
-const EINSTELLUNG_ERLAUBT = /^(menue_aus|funktionen_aus|funktionen_an|alltag:[a-z_]{1,40}|wochenziel:\d{4}-W\d{2}:[A-Z]|tagesabschluss:\d{4}-\d{2}-\d{2}|wochenrueckblick:\d{4}-W\d{2})$/;
+const EINSTELLUNG_ERLAUBT = /^(menue_aus|menue_reihenfolge|funktionen_aus|funktionen_an|alltag:[a-z_]{1,40}|wochenziel:\d{4}-W\d{2}:[A-Z]|tagesabschluss:\d{4}-\d{2}-\d{2}|wochenrueckblick:\d{4}-W\d{2})$/;
 
 function cookies(req: IncomingMessage): Record<string, string> {
   const out: Record<string, string> = {};

@@ -23,6 +23,8 @@ The same thing easily ends up on the list twice: once from the notebook, once fr
 
 **Copilot import and Claude (MCP):** `aufgabe_anlegen` returns the field `aehnlich` with the similar tasks (id, title, status, similarity in percent). Claude then asks whether the new task should stay or whether it should rather attach the text to the existing one.
 
+**Checking without creating:** The MCP tool `doppelte_pruefen` compares a planned task (shorthand or title) with your tasks and creates nothing, not even unknown people. During a Copilot import Claude checks every line this way first, shows you the plan with "new" or "already exists" and only creates after your yes.
+
 **What counts as similar:**
 
 - The comparison covers **open** and **waiting** tasks and tasks **completed in the last 14 days** (the hint then says „erledigt vor 3 Tagen“, completed 3 days ago). Discarded tasks do not count.
@@ -42,6 +44,7 @@ Turn it on and off under **Einstellungen → Funktionen → Hinweis auf Doppelte
 
 ## Via API and MCP
 
+- MCP `doppelte_pruefen` (permission „lesen“ (read), creates nothing): input `kurzschrift` or `titel`, optionally `personen`. Response: `vorschau` (title, role, kind, due date, priority, delegation, follow-up, people), `aehnlich` (as below), `doppelt_wahrscheinlich`, and `unbekannte_personen` for unknown names. It checks even if the hint is switched off in the app and then says so in `funktion_aus`.
 - MCP `aufgabe_anlegen`: response with `aehnlich` (list with `id`, `titel`, `status`, if applicable `faellig` or `erledigt_am`, `aehnlichkeit` in percent, `gleiche_person`) and `aehnlich_hinweis`. The task has already been created at that point; if it should not stay, Claude discards it (`aufgabe_erledigen` with `status: verworfen`) and attaches the text to the existing one with `verlauf_eintragen`.
 - An access without the „vertraulich“ (confidential) permission only sees `titel: "eine vertrauliche Aufgabe"` and `verdeckt: true` for confidential matches.
 
