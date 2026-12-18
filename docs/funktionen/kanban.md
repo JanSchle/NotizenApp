@@ -32,7 +32,7 @@ Die Spalte **Erledigt** zeigt die letzten 14 Tage.
 ## Beispiele
 
 - Montagmorgen: Ziehe, was heute dran ist, aus „Diese Woche“ nach „Heute“. Deine Top 3 markierst du dann mit dem Stern.
-- Nach dem Jour fixe: Ziehe eine Karte nach „Wartet auf“ und wähle Martina, die App setzt das Nachhaken in drei Werktagen.
+- Nach dem Jour fixe: Ziehe eine Karte nach „Wartet auf“ und wähle Martina, die App setzt das Nachhaken nach ihrer üblichen Frist (ohne eigene Frist in drei Werktagen).
 - Spalten nach **Person**: zeigt vor einem 1:1, was zu wem gehört.
 
 ## Einstellungen

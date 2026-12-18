@@ -18,7 +18,7 @@ Wer freitags lieber gleich die nächste Woche plant, stellt den Planungstag auf 
 
 1. **Überfälliges:** Für jede überfällige Aufgabe eine Entscheidung:
    - neu terminieren: **Morgen** (nächster Werktag), **Freitag**, **Nächste Woche** (Montag) oder ein Datum,
-   - **Delegieren an …**: Person wählen; die Aufgabe wartet dann auf sie, Nachhaken in 3 Werktagen,
+   - **Delegieren an …**: Person wählen; die Aufgabe wartet dann auf sie, Nachhaken nach ihrer üblichen Frist (Standard 3 Werktage),
    - **Erledigt** oder **Verwerfen**.
    Eine Aufgabe verschwindet aus der Liste, sobald sie entschieden ist.
 2. **Wartet auf:** Delegiertes je Person, wer fälliges Nachhaken hat, steht oben. Der Name führt zur Person. **+3 WT** setzt das Nachhaken drei Werktage weiter und schreibt „Nachgehakt“ in den Verlauf.

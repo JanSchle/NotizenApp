@@ -64,7 +64,7 @@ Die Kurzbefehle-App gibt es auch auf dem Mac (ab macOS 12). Kurzbefehle, die du 
 |---|---|
 | „Firewall-Regeln prüfen bis Freitag“ | Aufgabe, fällig am Freitag, in deiner Standard-Rolle |
 | „S Patchstand Webserver prüfen“ | Rolle S, weil der Buchstabe am Anfang steht |
-| `>Max Angebot Pentest nachfassen` (getippt) | delegiert an Max, Nachhaken in drei Werktagen |
+| `>Max Angebot Pentest nachfassen` (getippt) | delegiert an Max, Nachhaken nach seiner üblichen Frist (Standard drei Werktage) |
 | `+Martina Weiterbildung besprechen` (getippt) | Gesprächsthema fürs nächste 1:1 mit Martina |
 | eine geteilte Mail „WG: Prüfbericht Rechenzentrum“ | Titel „WG: Prüfbericht Rechenzentrum“, Mailtext als Notiz |
 

@@ -639,3 +639,10 @@ Die Teile sind weitgehend unabhängig und können parallel gebaut werden: Entsch
 - [ ] Dashboards: Ältere erledigte Aufgaben aus dem Drill-down lassen sich noch nicht im Detail öffnen
 - [ ] Leser B (Claude-API auf dem Server) für einen zentralen Leser ohne eigenen Rechner
 - [ ] Post-Quanten-Signaturen (ML-DSA/SLH-DSA) für Zertifikate und SSH-Schlüssel einsetzen, sobald verfügbar; danach Passkeys neu bewerten
+- [ ] Suche über alles: Gesprächsprotokolle auch bei geschlossenem Auge ausblenden (heute nur Personalakte und vertrauliche Aufgaben)
+- [ ] Zugänge für Personen: Rückmeldungen (erledigt gemeldet, Rückfrage) zusätzlich per Mail an den Benutzer
+- [ ] Gesprächsmodus: Namensvorschläge und mehrzeilige Erfassung wie in der Schnellerfassung
+- [ ] Mehrfachauswahl: Nachweis-Frage beim gemeinsamen Erledigen; Auswahl auch im Kanban
+- [ ] Zusagen je Teilnehmer: Mail-Knopf, sobald Personen eine Mail-Adresse haben
+- [ ] Hinweis auf Doppeltes per MCP: Prüfen ohne Anlegen (heute erst nach dem Anlegen gemeldet)
+- [ ] Nachhakfrist: Feiertage beim Zählen der Werktage überspringen; Frist in der Personen-Ansicht anzeigen

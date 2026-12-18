@@ -188,9 +188,12 @@ export function parseErfassung(
       if (kontext.termine) {
         let j = i + 1;
         while (j < woerter.length - 1 && FUELLWOERTER.has(woerter[j].toLowerCase())) j++;
-        const art = terminArt(woerter[j], kontext.termine, personen);
+        // „bis zum Jour fixe“ (zwei Wörter, z. B. diktiert)
+        const jourFixe = woerter[j].toLowerCase() === 'jour' && /^fixe?[,;.]?$/i.test(woerter[j + 1] ?? '');
+        const art = jourFixe ? ({ typ: 'person' } as const) : terminArt(woerter[j], kontext.termine, personen);
         if (art) {
-          terminWort = { wort: woerter[j].replace(/[,;.]$/, ''), art };
+          terminWort = { wort: jourFixe ? 'Jour fixe' : woerter[j].replace(/[,;.]$/, ''), art };
+          if (jourFixe) j++;
           e.faellig = null;
           i = j;
           continue;

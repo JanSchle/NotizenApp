@@ -247,6 +247,7 @@ Streamable HTTP unter `/roboter` (nur POST, zustandslos, Antworten als JSON), An
 {"name": "aufgabe_erledigen", "arguments": {"id": 41, "mit_unteraufgaben": true}}
 ```
 - Datumsangaben: `YYYY-MM-DD` oder Kurzform (`heute`, `fr`, `15.1.`, `+3`, `kw3`). „Heute“ ist der Kalendertag des Servers (Container mit `TZ=Europe/Berlin`).
+- Kurzschrift mit `bis jf`, `bis weekly` (nächster Regeltermin) in `aufgabe_anlegen`, `/api/schnell` und `/api/aufgaben/zeilen`: Ohne passenden Termin bleibt `faellig` leer, die Antwort trägt `hinweis` bzw. `hinweise`. Delegieren ohne Nachhak-Datum nimmt die Frist der Person (`nachhak_tage`, Standard 3 Werktage). `aufgabe_anlegen` meldet ähnliche bestehende Aufgaben unter `aehnlich` (Funktion „Hinweis auf Doppeltes“, siehe [dubletten.md](funktionen/dubletten.md)).
 
 Nur im stdio-Client auf dem Mac (`mcp/stdio.ts`), weil sie Dateien im Benutzerverzeichnis schreiben, und nur mit Recht `sicherung`:
 

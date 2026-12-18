@@ -18,7 +18,7 @@ Am Montag planst du die Woche, nach dem Weekly sortierst du die offenen Punkte: 
 |---|---|
 | **Erledigen** | Alle ausgewählten offenen Aufgaben sind erledigt. Wiederkehrende legen wie sonst ihre nächste an. Offene Unteraufgaben bleiben offen (wie „Nur diese erledigen“). |
 | **Verschieben** | Neue Fälligkeit: **Heute**, **Morgen**, **Nächster Montag**, **+ 1 Woche**, **+ 1 Monat**, **Datum wählen** oder **Ohne Datum**. „+ 1 Woche“ und „+ 1 Monat“ rechnen je Aufgabe ab ihrer eigenen Fälligkeit; Überfälliges und Aufgaben ohne Datum ab heute, damit nichts in der Vergangenheit landet. |
-| **Delegieren** | An eine Person, mit Nachhak-Datum. Bleibt das Feld leer, gilt wie beim einzelnen Delegieren: ein vorhandenes Nachhak-Datum bleibt, sonst in 3 Werktagen. Ist die Person mit einem Kollegen in der App verknüpft, kannst du die Aufgaben gleich **in seiner App zuweisen**. |
+| **Delegieren** | An eine Person, mit Nachhak-Datum. Bleibt das Feld leer, gilt wie beim einzelnen Delegieren: ein vorhandenes Nachhak-Datum bleibt, sonst nach der üblichen Frist der Person (Standard 3 Werktage). Ist die Person mit einem Kollegen in der App verknüpft, kannst du die Aufgaben gleich **in seiner App zuweisen**. |
 | **Rolle** | Alle bekommen die gewählte Rolle. |
 | **Priorität** | normal, hoch (!) oder sehr hoch (!!). |
 | **Top 3** | Für heute als Top 3 setzen oder daraus entfernen. Mehr als drei Top-Aufgaben am Tag lehnt die App ab. |

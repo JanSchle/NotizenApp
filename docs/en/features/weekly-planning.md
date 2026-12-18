@@ -20,7 +20,7 @@ Open weekly planning via the **Wochenplanung (15 Min.)** (weekly planning) card 
 
 1. **Überfälliges** (overdue): For each overdue task, one decision:
    - reschedule: **Morgen** (tomorrow, next working day), **Freitag** (Friday), **Nächste Woche** (next week, Monday) or a date,
-   - **Delegieren an …** (delegate to …): choose a person; the task is then waiting for them, follow-up in 3 working days,
+   - **Delegieren an …** (delegate to …): choose a person; the task is then waiting for them, follow-up after their usual period (default 3 working days),
    - **Erledigt** (done) or **Verwerfen** (discard).
    A task disappears from the list as soon as it has been decided.
 2. **Wartet auf** (waiting for): delegated items per person; people with a follow-up due are at the top. The name leads to the person. **+3 WT** (+3 working days) moves the follow-up three working days ahead and writes „Nachgehakt“ (followed up) into the history.

@@ -6,6 +6,10 @@
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
+/* Titel als Fließtext, sonst würde jedes markierte Wortstück ein eigenes Flex-Element mit Abstand */
+.such-zeile .zeile-titel {
+  display: block;
+}
 .such-zeile mark {
   background: var(--gelb);
   color: #000;

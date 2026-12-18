@@ -301,6 +301,13 @@ test('Kommentar und Rückfrage: im Verlauf mit Namen, Rückfrage holt auf „Heu
   await bearer(s.schreiben, 'POST', `/api/extern/aufgaben/${t.delegiert}/kommentar`, { text: 'Format?', rueckfrage: true });
   assert.equal(repo.holeAufgabe(k, t.delegiert).nachhaken, tag);
   assert.equal(repo.holeAufgabe(k, t.delegiert).faellig, plusTage(tag, 7));
+  // volle Top 3: eine Rückfrage von außen verdrängt nie die eigene Auswahl, sie steht dann nur im Verlauf
+  repo.aendereAufgabe(k, t.betrifft, { fokus: null });
+  const eigene = [1, 2, 3].map((n) => repo.erstelleAufgabe(k, { titel: `Eigene Top ${n}`, rolle: repo.rollen(k)[0].code, fokus: tag } as never).id);
+  await bearer(s.schreiben, 'POST', `/api/extern/aufgaben/${t.betrifft}/kommentar`, { text: 'Noch offen?', rueckfrage: true });
+  assert.equal(repo.holeAufgabe(k, t.betrifft).fokus, null, 'Top 3 voll: kein vierter Platz');
+  assert.match(verlauf(t.betrifft)[0].text, /Rückfrage – Noch offen\?$/);
+  for (const id of eigene) repo.aendereAufgabe(k, id, { status: 'verworfen', fokus: null });
 
   assert.equal((await bearer(s.schreiben, 'POST', `/api/extern/aufgaben/${t.betrifft}/kommentar`, { text: 'x'.repeat(2001) })).status, 400);
   assert.equal((await bearer(s.schreiben, 'POST', `/api/extern/aufgaben/${t.betrifft}/kommentar`, { text: '  ' })).status, 400);
@@ -309,7 +316,7 @@ test('Kommentar und Rückfrage: im Verlauf mit Namen, Rückfrage holt auf „Heu
   repo.erstelleEintrag(k, t.betrifft, 'Interne Notiz des Besitzers');
   const d = await bearer(s.lesen, 'GET', `/api/extern/aufgaben/${t.betrifft}`);
   assert.ok(!JSON.stringify(d.daten).includes('Interne Notiz'));
-  assert.equal(d.daten.kommentare.length, 2, 'auch Kommentare über einen anderen Schlüssel derselben Person');
+  assert.equal(d.daten.kommentare.length, 3, 'auch Kommentare über einen anderen Schlüssel derselben Person');
   assert.equal((await bearer(s.tom, 'GET', `/api/extern/aufgaben/${t.wartetTom}`)).daten.kommentare.length, 0);
 });
 

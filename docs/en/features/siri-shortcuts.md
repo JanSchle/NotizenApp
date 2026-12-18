@@ -66,7 +66,7 @@ The Shortcuts app also exists on the Mac (from macOS 12). Shortcuts you create o
 |---|---|
 | „Firewall-Regeln prüfen bis Freitag“ (check firewall rules by Friday) | task due on Friday, in your default role |
 | „S Patchstand Webserver prüfen“ (check web server patch level) | role S, because the letter is at the beginning |
-| `>Max Angebot Pentest nachfassen` (follow up on pentest offer, typed) | delegated to Max, follow-up in three working days |
+| `>Max Angebot Pentest nachfassen` (follow up on pentest offer, typed) | delegated to Max, follow-up after his usual period (default three working days) |
 | `+Martina Weiterbildung besprechen` (discuss further training, typed) | meeting topic for the next one-on-one with Martina |
 | a shared email „WG: Prüfbericht Rechenzentrum“ (Fwd: data centre audit report) | title „WG: Prüfbericht Rechenzentrum“, email body as the note |
 

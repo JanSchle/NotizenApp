@@ -34,7 +34,7 @@ The **Erledigt** column shows the last 14 days.
 ## Examples
 
 - Monday morning: Drag what is due today from „Diese Woche“ to „Heute“. Then mark your Top 3 with the star.
-- After the Jour fixe (your regular one-on-one with your manager): Drag a card to „Wartet auf“ and choose Martina; the app sets the follow-up for three working days later.
+- After the Jour fixe (your regular one-on-one with your manager): Drag a card to „Wartet auf“ and choose Martina; the app sets the follow-up after her usual period (without one, three working days later).
 - Columns by **Person**: before a one-on-one, shows what belongs to whom.
 
 ## Settings

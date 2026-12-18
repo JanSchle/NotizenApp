@@ -89,19 +89,31 @@ const zuPerson = (k: Kontext, r: PersonRow): Person => ({
 });
 
 // Verknüpfter App-Benutzer: nur Anzeigename und ob er gerade Zuweisungen empfängt, nichts weiter aus dem fremden Konto
-const P_SPALTEN = `p.id, p.name, p.kuerzel, p.bereich, p.beziehung, p.aktiv, p.benutzer_id, p.mitglieder, p.anrede, p.nachhak_tage,
+const P_SPALTEN = `p.id, p.name, p.kuerzel, p.bereich, p.beziehung, p.aktiv, p.benutzer_id, p.mitglieder, p.anrede,
   CASE WHEN u.id IS NULL THEN NULL WHEN u.anzeigename != '' THEN u.anzeigename ELSE u.benutzername END AS b_name,
   CASE WHEN u.id IS NULL THEN NULL WHEN u.empfangen = 1 AND u.aktiv = 1 AND u.password_hash != '' THEN 1 ELSE 0 END AS b_zuweisbar`;
 const P_VON = 'persons p LEFT JOIN users u ON u.id = p.benutzer_id';
 
+/** Gibt es die Spalte persons.nachhak_tage (Migration 16)? Ältere Stände nur in Migrationstests; je Datenbank gemerkt. */
+const mitFristSpalte = new WeakMap<DB, boolean>();
+function hatFristSpalte(db: DB): boolean {
+  let da = mitFristSpalte.get(db);
+  if (da === undefined) {
+    da = (db.prepare('PRAGMA table_info(persons)').all() as { name: string }[]).some((s) => s.name === 'nachhak_tage');
+    mitFristSpalte.set(db, da);
+  }
+  return da;
+}
+const pSpalten = (db: DB) => `${P_SPALTEN}, ${hatFristSpalte(db) ? 'p.nachhak_tage' : 'NULL AS nachhak_tage'}`;
+
 export function listePersonen(k: Kontext): Person[] {
-  return (k.db.prepare(`SELECT ${P_SPALTEN} FROM ${P_VON} WHERE p.user_id = ?`).all(k.userId) as unknown as PersonRow[])
+  return (k.db.prepare(`SELECT ${pSpalten(k.db)} FROM ${P_VON} WHERE p.user_id = ?`).all(k.userId) as unknown as PersonRow[])
     .map((r) => zuPerson(k, r))
     .sort((a, b) => Number(b.aktiv) - Number(a.aktiv) || a.name.localeCompare(b.name, 'de'));
 }
 
 export function holePerson(k: Kontext, id: number): Person {
-  const r = k.db.prepare(`SELECT ${P_SPALTEN} FROM ${P_VON} WHERE p.id = ? AND p.user_id = ?`).get(id, k.userId) as PersonRow | undefined;
+  const r = k.db.prepare(`SELECT ${pSpalten(k.db)} FROM ${P_VON} WHERE p.id = ? AND p.user_id = ?`).get(id, k.userId) as PersonRow | undefined;
   if (!r) throw new Fehler(404, 'Person nicht gefunden');
   return zuPerson(k, r);
 }
@@ -156,7 +168,7 @@ export function erstellePerson(k: Kontext, p: Partial<Person>): Person {
   const benutzer = p.benutzer_id !== undefined ? zuweisung.pruefeVerknuepfung(k, p.benutzer_id, null) : null;
   const r = k.db
     .prepare(
-      'INSERT INTO persons(user_id, name, kuerzel, bereich, beziehung, benutzer_id, mitglieder, anrede, nachhak_tage) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
+      'INSERT INTO persons(user_id, name, kuerzel, bereich, beziehung, benutzer_id, mitglieder, anrede) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
     )
     .get(
       k.userId,
@@ -167,8 +179,10 @@ export function erstellePerson(k: Kontext, p: Partial<Person>): Person {
       benutzer,
       p.mitglieder !== undefined ? mitgliederSpalte(k, p.mitglieder, null) : null,
       p.anrede ?? 'du',
-      p.nachhak_tage !== undefined ? nachhakTageSpalte(p.nachhak_tage) : null,
     ) as { id: number };
+  // übliche Nachhakfrist (Standard NULL)
+  const frist = p.nachhak_tage !== undefined ? nachhakTageSpalte(p.nachhak_tage) : null;
+  if (frist !== null) k.db.prepare('UPDATE persons SET nachhak_tage = ? WHERE id = ? AND user_id = ?').run(frist, r.id, k.userId);
   return holePerson(k, r.id);
 }
 

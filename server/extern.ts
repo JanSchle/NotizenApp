@@ -212,15 +212,23 @@ function eintrag(x: Extern, id: number, satz: string): void {
 /**
  * Holt eine Aufgabe auf „Heute“ des Besitzers, ohne seine Fälligkeit zu ändern: Wartet er (delegiert),
  * rückt das Nachhak-Datum auf heute vor; ist sie offen und nicht ohnehin heute fällig oder überfällig,
- * kommt sie für heute in die Top 3 (Feld fokus, gilt nur für diesen Tag).
+ * kommt sie für heute in die Top 3 (Feld fokus, gilt nur für diesen Tag), aber nur, solange dort
+ * noch Platz ist. Eine Rückfrage von außen verdrängt nie, was der Benutzer selbst gewählt hat;
+ * ist die Top 3 voll, steht die Rückfrage nur im Verlauf.
  */
-function aufHeute(x: Extern, a: Aufgabe): void {
+const TOP3_PLAETZE = 3;
+function aufHeute(x: Extern, a: Aufgabe): boolean {
   const tag = heute();
   if (a.status === 'wartet') {
     if (!a.nachhaken || a.nachhaken > tag) aendereAufgabe(x.k, a.id, { nachhaken: tag });
-  } else if (a.status === 'offen') {
-    if (a.fokus !== tag && !(a.faellig && a.faellig <= tag)) aendereAufgabe(x.k, a.id, { fokus: tag });
+    return true;
   }
+  if (a.status !== 'offen') return false;
+  if (a.fokus === tag || (a.faellig && a.faellig <= tag)) return true;
+  const belegt = listeAufgaben(x.k).filter((b) => b.fokus === tag).length;
+  if (belegt >= TOP3_PLAETZE) return false;
+  aendereAufgabe(x.k, a.id, { fokus: tag });
+  return true;
 }
 
 function erledigtMelden(x: Extern, id: unknown, kommentarRoh: unknown): Record<string, unknown> {

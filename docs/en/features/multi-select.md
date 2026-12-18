@@ -20,7 +20,7 @@ On Monday you plan the week, after the weekly you sort the open items: five task
 |---|---|
 | **Erledigen** (Complete) | All selected open tasks are completed. Recurring tasks create their next occurrence as usual. Open subtasks stay open (like "Nur diese erledigen", complete only this one). |
 | **Verschieben** (Reschedule) | New due date: **Heute** (today), **Morgen** (tomorrow), **Nächster Montag** (next Monday), **+ 1 Woche** (+1 week), **+ 1 Monat** (+1 month), **Datum wählen** (pick a date) or **Ohne Datum** (no date). "+1 week" and "+1 month" count from each task's own due date; overdue tasks and tasks without a date count from today, so nothing ends up in the past. |
-| **Delegieren** (Delegate) | To one person, with a follow-up date. If you leave the field empty, the same rule as for a single delegation applies: an existing follow-up date stays, otherwise in 3 working days. If the person is linked to a colleague in the app, you can **assign the tasks in their app** right away. |
+| **Delegieren** (Delegate) | To one person, with a follow-up date. If you leave the field empty, the same rule as for a single delegation applies: an existing follow-up date stays, otherwise after the person's usual period (default 3 working days). If the person is linked to a colleague in the app, you can **assign the tasks in their app** right away. |
 | **Rolle** (Role) | All get the chosen role. |
 | **Priorität** (Priority) | normal, hoch (high, !) or sehr hoch (very high, !!). |
 | **Top 3** | Set as today's Top 3 or remove from it. The app refuses more than three top tasks per day. |

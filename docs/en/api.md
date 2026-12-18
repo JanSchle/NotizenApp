@@ -249,6 +249,7 @@ Streamable HTTP under `/roboter` (POST only, stateless, responses as JSON), auth
 {"name": "aufgabe_erledigen", "arguments": {"id": 41, "mit_unteraufgaben": true}}
 ```
 - Dates: `YYYY-MM-DD` or short form (`heute` = today, `fr` = Friday, `15.1.`, `+3`, `kw3` = calendar week 3). "Today" is the server's calendar day (container with `TZ=Europe/Berlin`).
+- Shorthand with `bis jf`, `bis weekly` (next regular meeting) in `aufgabe_anlegen`, `/api/schnell` and `/api/aufgaben/zeilen`: without a matching meeting `faellig` stays empty and the response carries `hinweis` or `hinweise`. Delegating without a follow-up date uses the person's period (`nachhak_tage`, default 3 working days). `aufgabe_anlegen` reports similar existing tasks under `aehnlich` (feature „Hinweis auf Doppeltes“, see [duplicates.md](features/duplicates.md)).
 
 Only in the stdio client on the Mac (`mcp/stdio.ts`), because they write files in the home directory, and only with the `sicherung` permission:
 

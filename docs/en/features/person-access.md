@@ -45,7 +45,7 @@ With the **write** right. Everything is in the task's history as "Martina Exampl
 |---|---|
 | **Report done** | Only for tasks delegated to them and topics. The task is completed as if you did it: recurring tasks create the next one, dependent tasks are unblocked, assignments are synchronised. |
 | **Comment** | An entry in the history. |
-| **Question** | An entry in the history, and the task shows up on **Heute** (Today): if it is waiting (delegated), the follow-up date moves to today; if it is open, it becomes one of today's top 3. Your due date stays. |
+| **Question** | An entry in the history, and the task shows up on **Heute** (Today): if it is waiting (delegated), the follow-up date moves to today; if it is open, it becomes one of today's top 3 as long as there is room. A question never pushes out your own choice; if the top 3 is full, it only appears in the history. Your due date stays. |
 | **Suggest a new date** | Does **not** change your due date. Entry "schlägt neues Datum vor: …" (suggests a new date) and the task shows up on Today (as with a question). You decide. |
 | **New topic** | A topic with this person for your next agenda. The role follows from the person's relationship, as in the shorthand. |
 
